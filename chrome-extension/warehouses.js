@@ -32,6 +32,9 @@
     "barcodeSearch",
     "picking",
     "expiryStock",
+    "findInProductList",
+    "findInShelfLabel",
+    "showProductStock",
     "tokenSync",
     "transferCapture",
   ];
@@ -53,6 +56,9 @@
     barcodeSearch: "Barkod eşleştirme ve arama",
     picking: "Toplama modu",
     expiryStock: "Sayımda stok sütunu (SKT)",
+    findInProductList: "Ürün listesinde bul",
+    findInShelfLabel: "Raf etiketinde bul",
+    showProductStock: "Stok göster",
     tokenSync: "Token gönderimi",
     transferCapture: "Sevkiyat yakalama",
   };
@@ -64,15 +70,11 @@
    *   old     Getir'in kendi eski görünümü (eklenti o sayfaya dokunmaz)
    *   hidden  Sayfanın içeriği gizlenir, yerinde kısa bir not görünür (yalnızca modes içinde "hidden" olanlar)
    * Seçimler `chrome.storage.local` içindeki `pageViews` alanında: { [depoKimliği]: { [sayfa]: mod } }
+   * Not: Sol menü / pano / sipariş detayı vb. artık ayarda yok; her zaman yeni görünüm.
    */
   const VIEW_MODES = ["new", "old", "hidden"];
   const VIEW_MODE_LABELS = { new: "Yeni görünüm", old: "Eski görünüm", hidden: "Gizli" };
   const PAGE_VIEWS = [
-    { key: "sidebar", label: "Sol menü", modes: ["new", "old"] },
-    { key: "tabs", label: "Kontrol Paneli üst sekmeleri", modes: ["new", "old"] },
-    { key: "board", label: "Sipariş panosu (sütunlar, kartlar)", modes: ["new", "old"] },
-    { key: "courier", label: "Kurye / toplayıcı paneli", modes: ["new", "old"] },
-    { key: "orderModal", label: "Sipariş detayı penceresi", modes: ["new", "old"] },
     { key: "removal", label: "Satıştan Kaldırma sayfası", modes: ["new", "old", "hidden"] },
     { key: "expiration", label: "Ürün Son Kullanma Tarihleri sayfası", modes: ["new", "old", "hidden"] },
     { key: "inventoryList", label: "Sayım Listesi sayfası", modes: ["new", "old", "hidden"] },
@@ -94,6 +96,9 @@
         barcodeSearch: true,
         picking: true,
         expiryStock: true,
+        findInProductList: true,
+        findInShelfLabel: true,
+        showProductStock: true,
         tokenSync: true,
         transferCapture: true,
       },
@@ -110,6 +115,9 @@
         barcodeSearch: false,
         picking: false,
         expiryStock: false,
+        findInProductList: true,
+        findInShelfLabel: true,
+        showProductStock: true,
         tokenSync: true,
         transferCapture: true,
       },
@@ -125,6 +133,9 @@
     barcodeSearch: false,
     picking: false,
     expiryStock: false,
+    findInProductList: false,
+    findInShelfLabel: false,
+    showProductStock: false,
     tokenSync: false,
     transferCapture: false,
   };

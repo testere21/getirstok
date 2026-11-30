@@ -5,197 +5,475 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Getir Token Yakalayıcı</title>
   <style>
+    :root {
+      --bg: #f3f0fa;
+      --card: #ffffff;
+      --ink: #1f1b2e;
+      --muted: #6b6580;
+      --line: #e4def4;
+      --purple: #5d3ebc;
+      --purple-soft: #f6f3ff;
+      --purple-mid: #efeafc;
+      --ok: #0f766e;
+      --ok-bg: #ecfdf8;
+      --ok-line: #99f6e4;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --bad-line: #fecaca;
+      --info: #1d4ed8;
+      --info-bg: #eff6ff;
+      --radius: 14px;
+      --shadow: 0 8px 24px -12px rgba(31, 27, 46, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      width: 350px;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      width: 380px;
       margin: 0;
+      padding: 14px;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(120% 80% at 0% 0%, #ebe4ff 0%, transparent 55%),
+        radial-gradient(90% 60% at 100% 0%, #fce7f3 0%, transparent 45%),
+        var(--bg);
     }
-    h1 {
-      font-size: 18px;
-      margin: 0 0 16px 0;
-      color: #1f2937;
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 4px 2px;
     }
-    .panel-section {
-      margin-bottom: 16px;
-      padding: 12px;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      background: #f9fafb;
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #7c5cff, var(--purple));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.03em;
+      box-shadow: 0 6px 16px -6px rgba(93, 62, 188, 0.55);
+      flex: 0 0 auto;
     }
-    .panel-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: #374151;
-      margin-bottom: 8px;
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
     }
-    .status {
-      padding: 12px;
-      border-radius: 6px;
-      margin-bottom: 8px;
-      font-size: 13px;
-    }
-    .status.success {
-      background: #d1fae5;
-      color: #065f46;
-    }
-    .status.error {
-      background: #fee2e2;
-      color: #991b1b;
-    }
-    .status.info {
-      background: #dbeafe;
-      color: #1e40af;
-    }
-    .token-info {
+
+    .brand-text .version {
+      margin: 2px 0 0;
       font-size: 12px;
-      color: #6b7280;
-      margin-top: 8px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .card-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--purple-soft);
+      color: var(--purple);
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      flex: 0 0 auto;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card-sub {
+      margin: 1px 0 0;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .status {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      border: 1px solid transparent;
+      margin-bottom: 8px;
+    }
+
+    .status .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex: 0 0 auto;
+    }
+
+    .status.success {
+      background: var(--ok-bg);
+      border-color: var(--ok-line);
+      color: var(--ok);
+    }
+    .status.success .dot { background: #14b8a6; }
+
+    .status.error {
+      background: var(--bad-bg);
+      border-color: var(--bad-line);
+      color: var(--bad);
+    }
+    .status.error .dot { background: #ef4444; }
+
+    .status.info {
+      background: var(--info-bg);
+      border-color: #bfdbfe;
+      color: var(--info);
+    }
+    .status.info .dot { background: #3b82f6; }
+
+    .status small {
+      display: block;
+      margin-top: 4px;
+      opacity: 0.85;
+      font-size: 11.5px;
+    }
+
+    .meta {
+      display: grid;
+      gap: 4px;
+      margin: 0 0 8px;
+    }
+
+    .meta-row {
+      display: flex;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
       word-break: break-all;
     }
-    .last-captured {
-      font-size: 12px;
-      color: #6b7280;
+
+    .meta-row strong {
+      flex: 0 0 72px;
+      font-weight: 650;
+      color: #4b4560;
+    }
+
+    .actions {
+      display: grid;
+      gap: 6px;
       margin-top: 4px;
     }
+
+    .actions.two {
+      grid-template-columns: 1fr 1fr;
+    }
+
     button {
-      width: 100%;
-      padding: 8px 16px;
-      background: #3b82f6;
-      color: white;
+      appearance: none;
       border: none;
-      border-radius: 6px;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      font-weight: 650;
       cursor: pointer;
-      font-size: 13px;
-      margin-top: 8px;
+      font-family: inherit;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
     }
-    button:hover {
-      background: #2563eb;
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
     }
+
+    button.primary {
+      background: var(--purple);
+      color: #fff;
+      box-shadow: 0 4px 12px -4px rgba(93, 62, 188, 0.55);
+    }
+    button.primary:hover:not(:disabled) {
+      background: #4c329b;
+    }
+
+    button.secondary {
+      background: var(--purple-mid);
+      color: var(--purple);
+    }
+    button.secondary:hover:not(:disabled) {
+      background: #e4def4;
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+    button.ghost:hover:not(:disabled) {
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+
     button:disabled {
-      background: #9ca3af;
+      background: #d8d3e6;
+      color: #9b93b5;
       cursor: not-allowed;
+      box-shadow: none;
     }
-    .divider {
-      height: 1px;
-      background: #e5e7eb;
-      margin: 16px 0;
+
+    .lock-gate {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--purple-soft);
+      border: 1px dashed #d4caf0;
     }
-    select {
-      font-size: 12px;
-      padding: 4px 6px;
-      border: 1px solid #d1d5db;
-      border-radius: 6px;
-      background: #fff;
-      color: #111827;
+
+    .lock-gate p {
+      margin: 0 0 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
     }
+
     .lock-row {
       display: flex;
       gap: 8px;
-      align-items: center;
+      align-items: stretch;
     }
+
     .lock-row input {
       flex: 1;
       min-width: 0;
-      padding: 6px 8px;
+      padding: 9px 12px;
       font-size: 13px;
-      border: 1px solid #d1d5db;
-      border-radius: 6px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font-family: inherit;
+      outline: none;
     }
+    .lock-row input:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 3px rgba(93, 62, 188, 0.15);
+    }
+
     .lock-row button {
-      width: auto;
-      margin-top: 0;
+      flex: 0 0 auto;
       white-space: nowrap;
+      background: var(--purple);
+      color: #fff;
     }
-    select:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+
+    .settings-hint {
+      margin: 0 0 8px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
     }
+
+    .settings-hint b { color: #4b4560; }
+
+    .section-label {
+      margin: 14px 0 6px;
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--purple);
+    }
+
     .feature-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 4px 0;
-      border-top: 1px solid #e5e7eb;
-      font-size: 12px;
-      color: #374151;
+      gap: 10px;
+      padding: 9px 0;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--ink);
     }
+
+    .feature-row:first-child {
+      border-top: none;
+      padding-top: 2px;
+    }
+
+    .feature-row span {
+      flex: 1;
+      min-width: 0;
+      line-height: 1.3;
+    }
+
     .feature-row select {
-      flex: 0 0 150px;
+      flex: 0 0 148px;
+      font-size: 12px;
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font-family: inherit;
     }
+
     .feature-row.changed select {
-      border-color: #3b82f6;
-      background: #eff6ff;
+      border-color: var(--purple);
+      background: var(--purple-soft);
     }
+
+    select:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
     .settings-note {
       font-size: 12px;
-      margin-top: 8px;
-      color: #6b7280;
+      margin-top: 10px;
+      color: var(--muted);
+      line-height: 1.4;
     }
+
     .settings-note.warn {
       color: #92400e;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 8px 10px;
     }
-    button.secondary {
-      background: #e5e7eb;
-      color: #374151;
+
+    #settingsBody[hidden],
+    #settingsLock[hidden] {
+      display: none !important;
     }
-    button.secondary:hover {
-      background: #d1d5db;
+
+    .warehouse-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--purple-mid);
+      color: var(--purple);
+      font-size: 12px;
+      font-weight: 650;
+      margin-bottom: 10px;
     }
   </style>
 </head>
 <body>
-  <h1>Getir Token Yakalayıcı</h1>
-  <p id="extensionVersion" class="last-captured" style="margin: -8px 0 12px; display: block;">Sürüm …</p>
-  
-  <!-- Bayi Paneli (Franchise) -->
-  <div class="panel-section">
-    <div class="panel-title">🏪 Bayi Paneli (Franchise)</div>
+  <header class="app-header">
+    <div class="brand-mark" aria-hidden="true">G</div>
+    <div class="brand-text">
+      <h1>Getir Token Yakalayıcı</h1>
+      <p id="extensionVersion" class="version">Sürüm …</p>
+    </div>
+  </header>
+
+  <section class="card" aria-labelledby="franchiseTitle">
+    <div class="card-head">
+      <div class="card-icon" aria-hidden="true">🏪</div>
+      <div>
+        <h2 id="franchiseTitle" class="card-title">Bayi Paneli</h2>
+        <p class="card-sub">franchise-v2.getir.com</p>
+      </div>
+    </div>
     <div id="franchiseStatus" class="status info">
-      Token bekleniyor...
+      <span class="dot" aria-hidden="true"></span>
+      <div>Token bekleniyor…</div>
     </div>
-    <div id="franchiseTokenInfo" class="token-info" style="display: none;"></div>
-    <div id="franchiseLastCaptured" class="last-captured" style="display: none;"></div>
-    <div id="franchiseWarehouseId" class="last-captured" style="display: none;"></div>
-    <button id="franchiseTestButton" disabled>Token Test Et</button>
-  </div>
+    <div class="meta">
+      <div id="franchiseTokenInfo" class="meta-row" style="display: none;"></div>
+      <div id="franchiseLastCaptured" class="meta-row" style="display: none;"></div>
+      <div id="franchiseWarehouseId" class="meta-row" style="display: none;"></div>
+    </div>
+    <div class="actions">
+      <button id="franchiseTestButton" class="primary" disabled>Token test et</button>
+    </div>
+  </section>
 
-  <div class="divider"></div>
-
-  <!-- Depo Paneli (Warehouse) -->
-  <div class="panel-section">
-    <div class="panel-title">📦 Depo Paneli (Warehouse)</div>
+  <section class="card" aria-labelledby="warehouseTitle">
+    <div class="card-head">
+      <div class="card-icon" aria-hidden="true">📦</div>
+      <div>
+        <h2 id="warehouseTitle" class="card-title">Depo Paneli</h2>
+        <p class="card-sub">warehouse.getir.com</p>
+      </div>
+    </div>
     <div id="warehouseStatus" class="status info">
-      Token bekleniyor...
+      <span class="dot" aria-hidden="true"></span>
+      <div>Token bekleniyor…</div>
     </div>
-    <div id="warehouseTokenInfo" class="token-info" style="display: none;"></div>
-    <div id="warehouseLastCaptured" class="last-captured" style="display: none;"></div>
-    <div id="warehouseSession" class="last-captured" style="display: none;"></div>
-    <button id="warehouseTestButton" disabled>Token Test Et</button>
-    <button id="warehouseRefreshButton" disabled>Token'ı Şimdi Yenile</button>
-  </div>
-
-  <div class="divider"></div>
-
-  <!-- Depo özellikleri -->
-  <div class="panel-section">
-    <div class="panel-title">⚙ Depo Özellikleri</div>
-    <div id="settingsDetected" class="last-captured" style="margin: 0 0 8px;"></div>
-    <div class="last-captured" style="margin: 0 0 8px;">Aşağıdaki seçimler yalnızca <b>bu bilgisayardaki</b> tarayıcıya ve yukarıda görünen depoya uygulanır. Token gönderimi ve sevkiyat yakalama her zaman açıktır, değiştirilemez.</div>
-    <div id="settingsLock" class="lock-row">
-      <input type="password" id="settingsPassword" placeholder="Parola" autocomplete="off">
-      <button id="settingsUnlockButton">Kilidi aç</button>
+    <div class="meta">
+      <div id="warehouseTokenInfo" class="meta-row" style="display: none;"></div>
+      <div id="warehouseLastCaptured" class="meta-row" style="display: none;"></div>
+      <div id="warehouseSession" class="meta-row" style="display: none;"></div>
     </div>
-    <div id="settingsLockMsg" class="settings-note" style="margin: 0 0 8px;"></div>
-    <div id="settingsList"></div>
-    <div class="panel-title" style="margin: 14px 0 4px;">Sayfa Görünümleri</div>
-    <div class="last-captured" style="margin: 0 0 6px;">Yeni görünüm: eklentinin sadeleştirilmiş hali. Eski görünüm: Getir'in kendi hali. Gizli: sayfa içeriği gizlenir. "Sadeleştirilmiş görünüm" kapalıysa hepsi eski görünümdür.</div>
-    <div id="settingsViews"></div>
-    <div id="settingsNote" class="settings-note"></div>
-    <button id="settingsResetButton" class="secondary">Bu depoyu varsayılana döndür</button>
-  </div>
-  
+    <div class="actions two">
+      <button id="warehouseTestButton" class="primary" disabled>Token test et</button>
+      <button id="warehouseRefreshButton" class="secondary" disabled>Şimdi yenile</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="settingsTitle">
+    <div class="card-head">
+      <div class="card-icon" aria-hidden="true">⚙</div>
+      <div>
+        <h2 id="settingsTitle" class="card-title">Depo ayarları</h2>
+        <p class="card-sub">Bu bilgisayara özel özellikler</p>
+      </div>
+    </div>
+
+    <div id="settingsDetected" class="warehouse-chip" style="display: none;"></div>
+
+    <div id="settingsLock" class="lock-gate">
+      <p>Ayarları görmek ve değiştirmek için parola girin. Popup kapanınca kilit yeniden aktif olur.</p>
+      <div class="lock-row">
+        <input type="password" id="settingsPassword" placeholder="Parola" autocomplete="off" aria-label="Ayarlar parolası">
+        <button type="button" id="settingsUnlockButton" class="primary">Kilidi aç</button>
+      </div>
+      <div id="settingsLockMsg" class="settings-note" style="margin-top: 8px;"></div>
+    </div>
+
+    <div id="settingsBody" hidden>
+      <p class="settings-hint">Seçimler yalnızca <b>bu tarayıcıya</b> ve algılanan depoya uygulanır. Token gönderimi ve sevkiyat yakalama her zaman açıktır.</p>
+      <div id="settingsList"></div>
+      <div class="section-label">Sayfa görünümleri</div>
+      <p class="settings-hint">Tablo sayfaları için Yeni / Eski / Gizli. Sadeleştirilmiş görünüm kapalıysa hepsi eski görünümdür.</p>
+      <div id="settingsViews"></div>
+      <div id="settingsNote" class="settings-note"></div>
+      <div class="actions" style="margin-top: 10px;">
+        <button type="button" id="settingsResetButton" class="ghost">Bu depoyu varsayılana döndür</button>
+        <button type="button" id="settingsLockAgainButton" class="secondary">Ayarları kilitle</button>
+      </div>
+    </div>
+  </section>
+
   <script src="warehouses.js"></script>
   <script src="popup.js"></script>
 </body>

@@ -1,11 +1,12 @@
 ﻿{
   "manifest_version": 3,
   "name": "Getir Token Yakalayıcı",
-  "version": "2.2.9",
+  "version": "2.2.36",
   "description": "Getir Bayi ve Depo Paneli (Soğukkuyu, Bostanlı) için token yakalama, sadeleştirilmiş görünüm ve depo başına özellikler; getirware.netlify.app'a gönderir",
   "permissions": [
     "webRequest",
     "tabs",
+    "windows",
     "scripting",
     "storage",
     "alarms"
@@ -17,6 +18,7 @@
     "https://warehouse.getir.com/*",
     "https://warehouse-panel-api-gateway.getirapi.com/*",
     "https://stockid.getirapi.com/*",
+    "https://barkodist.com/*",
     "https://getirware.netlify.app/*",
     "http://localhost:3000/*",
     "http://127.0.0.1:3000/*"
@@ -52,6 +54,11 @@
         "http://127.0.0.1:3000/*"
       ],
       "js": ["panel-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://barkodist.com/barkod-olusturma*"],
+      "js": ["barkodist-content.js"],
       "run_at": "document_idle"
     }
   ],

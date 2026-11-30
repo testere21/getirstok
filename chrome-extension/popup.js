@@ -24,44 +24,63 @@ const API_BASE = USE_LOCAL_API
   : "https://getirware.netlify.app";
 const API_ENDPOINT = `${API_BASE}/api/token/save`;
 
+function setStatus(el, tone, html) {
+  el.className = `status ${tone}`;
+  el.innerHTML = `<span class="dot" aria-hidden="true"></span><div>${html}</div>`;
+}
+
+function setMetaRow(el, label, value) {
+  if (!value) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
+  }
+  el.style.display = "flex";
+  el.innerHTML = `<strong>${label}</strong><span>${value}</span>`;
+}
+
 // Bayi Paneli (Franchise) token durumunu yükle
 function loadFranchiseTokenStatus() {
   chrome.storage.local.get(
     ["lastToken_franchise", "lastCapturedAt_franchise", "lastWarehouseId", "lastWarehouseIdCapturedAt"],
     (result) => {
     if (result.lastToken_franchise) {
-      // Token var
-      franchiseStatusDiv.className = "status success";
-      franchiseStatusDiv.innerHTML = "✓ Bayi Paneli token yakalandı!";
-      
-      franchiseTokenInfoDiv.style.display = "block";
-      franchiseTokenInfoDiv.textContent = `Token: ${result.lastToken_franchise.substring(0, 30)}...`;
-      
+      setStatus(franchiseStatusDiv, "success", "Bayi paneli token yakalandı");
+      setMetaRow(franchiseTokenInfoDiv, "Token", `${result.lastToken_franchise.substring(0, 28)}…`);
       if (result.lastCapturedAt_franchise) {
-        const date = new Date(result.lastCapturedAt_franchise);
-        franchiseLastCapturedDiv.style.display = "block";
-        franchiseLastCapturedDiv.textContent = `Yakalanma: ${date.toLocaleString("tr-TR")}`;
+        setMetaRow(
+          franchiseLastCapturedDiv,
+          "Yakalanma",
+          new Date(result.lastCapturedAt_franchise).toLocaleString("tr-TR")
+        );
+      } else {
+        setMetaRow(franchiseLastCapturedDiv, "", "");
       }
-      
       franchiseTestButton.disabled = false;
     } else {
-      // Token yok
-      franchiseStatusDiv.className = "status error";
-      franchiseStatusDiv.innerHTML = "⚠ Bayi Paneli token henüz yakalanmadı<br><small>franchise-v2.getir.com'u açıp herhangi bir sayfaya girin</small>";
-      franchiseTokenInfoDiv.style.display = "none";
-      franchiseLastCapturedDiv.style.display = "none";
+      setStatus(
+        franchiseStatusDiv,
+        "error",
+        'Bayi tokenı yok<small>franchise-v2.getir.com’u açıp herhangi bir sayfaya girin</small>'
+      );
+      setMetaRow(franchiseTokenInfoDiv, "", "");
+      setMetaRow(franchiseLastCapturedDiv, "", "");
       franchiseTestButton.disabled = true;
     }
 
     if (result.lastWarehouseId) {
-      franchiseWarehouseIdDiv.style.display = "block";
       const when = result.lastWarehouseIdCapturedAt
-        ? ` (${new Date(result.lastWarehouseIdCapturedAt).toLocaleString("tr-TR")})`
+        ? new Date(result.lastWarehouseIdCapturedAt).toLocaleString("tr-TR")
         : "";
       const warehouseLabel = GETIRSTOK_WAREHOUSES.warehouseName(result.lastWarehouseId);
-      franchiseWarehouseIdDiv.textContent = `Depo: ${warehouseLabel ? `${warehouseLabel} · ` : ""}${result.lastWarehouseId}${when}`;
+      const idShort = `${result.lastWarehouseId.slice(0, 8)}…`;
+      setMetaRow(
+        franchiseWarehouseIdDiv,
+        "Depo",
+        `${warehouseLabel || "Bilinmeyen"} · ${idShort}${when ? ` · ${when}` : ""}`
+      );
     } else {
-      franchiseWarehouseIdDiv.style.display = "none";
+      setMetaRow(franchiseWarehouseIdDiv, "", "");
     }
   }
   );
@@ -73,30 +92,29 @@ function loadWarehouseTokenStatus() {
     ["lastToken_warehouse", "lastCapturedAt_warehouse", "lastRefreshedAt_warehouse"],
     (result) => {
     if (result.lastToken_warehouse) {
-      // Token var
-      warehouseStatusDiv.className = "status success";
-      warehouseStatusDiv.innerHTML = "✓ Depo Paneli token yakalandı!";
-      
-      warehouseTokenInfoDiv.style.display = "block";
-      warehouseTokenInfoDiv.textContent = `Token: ${result.lastToken_warehouse.substring(0, 30)}...`;
-      
+      setStatus(warehouseStatusDiv, "success", "Depo paneli token yakalandı");
+      setMetaRow(warehouseTokenInfoDiv, "Token", `${result.lastToken_warehouse.substring(0, 28)}…`);
+
       const stamps = [result.lastCapturedAt_warehouse, result.lastRefreshedAt_warehouse]
         .filter(Boolean)
         .map((s) => new Date(s))
         .filter((d) => !Number.isNaN(d.getTime()))
         .sort((a, b) => b - a);
       if (stamps.length > 0) {
-        warehouseLastCapturedDiv.style.display = "block";
-        warehouseLastCapturedDiv.textContent = `Güncelleme: ${stamps[0].toLocaleString("tr-TR")}`;
+        setMetaRow(warehouseLastCapturedDiv, "Güncelleme", stamps[0].toLocaleString("tr-TR"));
+      } else {
+        setMetaRow(warehouseLastCapturedDiv, "", "");
       }
 
       warehouseTestButton.disabled = false;
     } else {
-      // Token yok
-      warehouseStatusDiv.className = "status error";
-      warehouseStatusDiv.innerHTML = "⚠ Depo Paneli token henüz yakalanmadı<br><small>warehouse.getir.com açıkken sayfayı yenileyin veya Transfer Teslimat Listesi / ürün listesini açın</small>";
-      warehouseTokenInfoDiv.style.display = "none";
-      warehouseLastCapturedDiv.style.display = "none";
+      setStatus(
+        warehouseStatusDiv,
+        "error",
+        'Depo tokenı yok<small>warehouse.getir.com açıkken sayfayı yenileyin veya ürün / transfer listesini açın</small>'
+      );
+      setMetaRow(warehouseTokenInfoDiv, "", "");
+      setMetaRow(warehouseLastCapturedDiv, "", "");
       warehouseTestButton.disabled = true;
     }
     }
@@ -120,20 +138,25 @@ function loadWarehouseSessionStatus() {
       const hasSession = !!result.oidcRefreshToken && refreshExpiresAt > now;
 
       warehouseRefreshButton.disabled = !hasSession;
-      warehouseSessionDiv.style.display = "block";
 
       if (!hasSession) {
-        warehouseSessionDiv.textContent = result.oidcSessionEndedAt
-          ? "Oturum sonlandı — depo paneline tekrar giriş yapın"
-          : "Otomatik yenileme pasif — depo paneline giriş yapın";
+        setMetaRow(
+          warehouseSessionDiv,
+          "Oturum",
+          result.oidcSessionEndedAt
+            ? "Sonlandı — depo paneline tekrar giriş yapın"
+            : "Yenileme pasif — depo paneline giriş yapın"
+        );
         return;
       }
 
       const expiresAt = Number(result.oidcExpiresAt) || 0;
       const tokenLeft = expiresAt > now ? formatMinutes(expiresAt - now) : "süresi doldu";
-      warehouseSessionDiv.textContent = `Otomatik yenileme aktif · Token: ${tokenLeft} · Oturum: ${formatMinutes(
-        refreshExpiresAt - now
-      )}`;
+      setMetaRow(
+        warehouseSessionDiv,
+        "Oturum",
+        `Aktif · Token ${tokenLeft} · Kalan ${formatMinutes(refreshExpiresAt - now)}`
+      );
     }
   );
 }
@@ -191,8 +214,10 @@ let settingsWarehouseId = null;
 
 const settingsDetectedDiv = document.getElementById("settingsDetected");
 const settingsLockDiv = document.getElementById("settingsLock");
+const settingsBodyDiv = document.getElementById("settingsBody");
 const settingsPasswordInput = document.getElementById("settingsPassword");
 const settingsUnlockButton = document.getElementById("settingsUnlockButton");
+const settingsLockAgainButton = document.getElementById("settingsLockAgainButton");
 const settingsLockMsgDiv = document.getElementById("settingsLockMsg");
 const settingsListDiv = document.getElementById("settingsList");
 const settingsViewsDiv = document.getElementById("settingsViews");
@@ -223,13 +248,23 @@ async function tryUnlockSettings() {
   const hash = await hashSettingsPassword(entered);
   if (hash === SETTINGS_PASSWORD_HASH) {
     settingsUnlocked = true;
+    settingsLockMsgDiv.className = "settings-note";
     settingsLockMsgDiv.textContent = "";
   } else {
     settingsUnlocked = false;
     settingsLockMsgDiv.className = "settings-note warn";
-    settingsLockMsgDiv.textContent = "Parola yanlış. Ayarlar değiştirilmedi.";
+    settingsLockMsgDiv.textContent = "Parola yanlış. Ayarlar açılmadı.";
   }
   renderSettings();
+}
+
+function lockSettingsAgain() {
+  settingsUnlocked = false;
+  settingsJustSaved = false;
+  settingsLockMsgDiv.className = "settings-note";
+  settingsLockMsgDiv.textContent = "";
+  renderSettings();
+  settingsPasswordInput?.focus();
 }
 
 function settingsNote() {
@@ -253,21 +288,52 @@ function settingsNote() {
   settingsNoteDiv.textContent = [...warnings, base].join(" ");
 }
 
+function popupScrollY() {
+  return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+}
+
+function restorePopupScroll(y) {
+  const apply = () => {
+    window.scrollTo(0, y);
+    document.documentElement.scrollTop = y;
+    document.body.scrollTop = y;
+  };
+  apply();
+  requestAnimationFrame(apply);
+}
+
+function markRowChanged(selectEl, changed) {
+  const row = selectEl?.closest?.(".feature-row");
+  if (!row) return;
+  row.classList.toggle("changed", !!changed);
+}
+
 function renderSettings() {
-  settingsLockDiv.style.display = settingsUnlocked ? "none" : "flex";
-  if (settingsUnlocked) {
-    settingsLockMsgDiv.className = "settings-note";
-    settingsLockMsgDiv.textContent = "Kilit açık: popup kapanınca tekrar kilitlenir.";
-  } else if (!settingsLockMsgDiv.textContent) {
-    settingsLockMsgDiv.className = "settings-note";
-    settingsLockMsgDiv.textContent = "Ayarları değiştirmek için parolayı girin.";
+  const scrollY = popupScrollY();
+  // Parola girilene kadar ayarlar gizlenir; yalnızca kilit kapısı görünür
+  if (settingsLockDiv) settingsLockDiv.hidden = settingsUnlocked;
+  if (settingsBodyDiv) settingsBodyDiv.hidden = !settingsUnlocked;
+
+  if (!settingsUnlocked) {
+    settingsListDiv.textContent = "";
+    settingsViewsDiv.textContent = "";
+    if (settingsNoteDiv) settingsNoteDiv.textContent = "";
+    if (settingsResetButton) settingsResetButton.disabled = true;
+    return;
   }
+
   const editable = !!settingsWarehouseId && GETIRSTOK_WAREHOUSES.isEditableWarehouse(settingsWarehouseId);
-  settingsResetButton.disabled = !settingsUnlocked || !editable;
+  settingsResetButton.disabled = !editable;
   settingsListDiv.textContent = "";
   settingsViewsDiv.textContent = "";
   if (!editable) {
     settingsNote();
+    if (settingsNoteDiv && !settingsNoteDiv.textContent) {
+      settingsNoteDiv.className = "settings-note warn";
+      settingsNoteDiv.textContent =
+        "Düzenlenebilir depo algılanamadı. Getir depo paneli sekmesini açıp tekrar deneyin.";
+    }
+    restorePopupScroll(scrollY);
     return;
   }
 
@@ -280,7 +346,6 @@ function renderSettings() {
     label.textContent = GETIRSTOK_WAREHOUSES.FEATURE_LABELS[name] || name;
     const select = document.createElement("select");
     for (const [value, text] of [
-      ["", `Varsayılan (${defaults[name] ? "açık" : "kapalı"})`],
       ["on", "Açık"],
       ["off", "Kapalı"],
     ]) {
@@ -289,10 +354,13 @@ function renderSettings() {
       option.textContent = text;
       select.appendChild(option);
     }
-    select.value = typeof mine[name] === "boolean" ? (mine[name] ? "on" : "off") : "";
-    select.disabled = !settingsUnlocked;
-    if (select.value) row.classList.add("changed");
-    select.addEventListener("change", () => saveFeatureChoice(name, select.value));
+    const on =
+      typeof mine[name] === "boolean" ? mine[name] === true : defaults[name] === true;
+    select.value = on ? "on" : "off";
+    if (typeof mine[name] === "boolean" && mine[name] !== (defaults[name] === true)) {
+      row.classList.add("changed");
+    }
+    select.addEventListener("change", () => saveFeatureChoice(name, select.value, select));
     row.append(label, select);
     settingsListDiv.appendChild(row);
   }
@@ -312,24 +380,22 @@ function renderSettings() {
     }
     const current = page.modes.includes(chosenViews[page.key]) ? chosenViews[page.key] : "new";
     select.value = current;
-    select.disabled = !settingsUnlocked;
     if (current !== "new") row.classList.add("changed");
-    select.addEventListener("change", () => savePageView(page.key, select.value));
+    select.addEventListener("change", () => savePageView(page.key, select.value, select));
     row.append(label, select);
     settingsViewsDiv.appendChild(row);
   }
   settingsNote();
+  restorePopupScroll(scrollY);
 }
 
-function savePageView(pageKey, mode) {
+function savePageView(pageKey, mode, selectEl) {
   const warehouseId = settingsWarehouseId;
   if (!settingsUnlocked || !warehouseId || !GETIRSTOK_WAREHOUSES.isEditableWarehouse(warehouseId)) {
-    renderSettings();
     return;
   }
   const page = GETIRSTOK_WAREHOUSES.PAGE_VIEWS.find((p) => p.key === pageKey);
   if (!page || !page.modes.includes(mode)) {
-    renderSettings();
     return;
   }
   chrome.storage.local.get(["pageViews"], (result) => {
@@ -342,35 +408,41 @@ function savePageView(pageKey, mode) {
     chrome.storage.local.set({ pageViews: all }, () => {
       settingsPageViews = all;
       settingsJustSaved = true;
-      renderSettings();
+      // Listeyi yeniden çizme — popup en üste zıplamasın
+      markRowChanged(selectEl, mode !== "new");
+      settingsNote();
     });
   });
 }
 
-function saveFeatureChoice(name, value) {
+function saveFeatureChoice(name, value, selectEl) {
   // Kilit kapalıysa ya da depo değiştirilemezse hiçbir şey yazılmaz
   const warehouseId = settingsWarehouseId;
   if (
     !settingsUnlocked ||
     !warehouseId ||
     !GETIRSTOK_WAREHOUSES.isEditableWarehouse(warehouseId) ||
-    GETIRSTOK_WAREHOUSES.LOCKED_FEATURES.includes(name)
+    GETIRSTOK_WAREHOUSES.LOCKED_FEATURES.includes(name) ||
+    (value !== "on" && value !== "off")
   ) {
-    renderSettings();
     return;
   }
+  const defaults = GETIRSTOK_WAREHOUSES.WAREHOUSES[warehouseId]?.features || {};
+  const wantOn = value === "on";
   chrome.storage.local.get(["featureOverrides"], (result) => {
     const all = { ...cleanOverrides(result.featureOverrides) };
     const mine = { ...cleanOverrides(all[warehouseId]) };
-    if (value === "on") mine[name] = true;
-    else if (value === "off") mine[name] = false;
-    else delete mine[name];
+    // Depo varsayılanıyla aynıysa kaydı sil (gereksiz override birikmesin)
+    if (wantOn === (defaults[name] === true)) delete mine[name];
+    else mine[name] = wantOn;
     if (Object.keys(mine).length > 0) all[warehouseId] = mine;
     else delete all[warehouseId];
     chrome.storage.local.set({ featureOverrides: all }, () => {
       settingsOverrides = all;
       settingsJustSaved = true;
-      renderSettings();
+      // Listeyi yeniden çizme — popup en üste zıplamasın
+      markRowChanged(selectEl, wantOn !== (defaults[name] === true));
+      settingsNote();
     });
   });
 }
@@ -391,7 +463,11 @@ function loadWarehouseSettings() {
       settingsPageViews = cleanOverrides(result.pageViews);
       const detectedId = tabWarehouseId || GETIRSTOK_WAREHOUSES.normalizeId(result.lastWarehouseId);
       settingsWarehouseId = detectedId && GETIRSTOK_WAREHOUSES.isEditableWarehouse(detectedId) ? detectedId : null;
-      settingsDetectedDiv.textContent = describeDetectedWarehouse(detectedId, tabWarehouseId ? "tab" : "stored");
+      const text = describeDetectedWarehouse(detectedId, tabWarehouseId ? "tab" : "stored");
+      if (settingsDetectedDiv) {
+        settingsDetectedDiv.style.display = "inline-flex";
+        settingsDetectedDiv.textContent = text;
+      }
       renderSettings();
     });
   };
@@ -409,6 +485,7 @@ settingsUnlockButton.addEventListener("click", tryUnlockSettings);
 settingsPasswordInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") tryUnlockSettings();
 });
+settingsLockAgainButton?.addEventListener("click", lockSettingsAgain);
 
 settingsResetButton.addEventListener("click", () => {
   const warehouseId = settingsWarehouseId;

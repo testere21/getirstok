@@ -792,6 +792,80 @@ async function refreshWarehouseToken(reason) {
   }
 }
 
+const BARKODIST_URL = "https://barkodist.com/barkod-olusturma";
+const BARKODIST_URL_PATTERNS = ["https://barkodist.com/barkod-olusturma*"];
+const BARKODIST_PENDING_KEY = "getirstok.barkodistPending";
+
+/** Raf Etiketi barkoduna tıklanınca: açık barkodist sekmesine yaz / yoksa yeni sekme aç */
+async function openBarkodistWithBarcode(barcode) {
+  const code = String(barcode || "").trim();
+  if (!/^\d{7,18}$/.test(code)) return { ok: false, error: "geçersiz barkod" };
+
+  await chrome.storage.local.set({
+    [BARKODIST_PENDING_KEY]: { barcode: code, at: Date.now() },
+  });
+
+  let tabs = [];
+  try {
+    tabs = await chrome.tabs.query({ url: BARKODIST_URL_PATTERNS });
+  } catch {
+    tabs = [];
+  }
+  let tab = tabs.find((t) => t.id != null) || null;
+
+  if (tab) {
+    await chrome.tabs.update(tab.id, { active: true });
+    try {
+      if (tab.windowId != null) await chrome.windows.update(tab.windowId, { focused: true });
+    } catch {
+      /* ignore */
+    }
+  } else {
+    tab = await chrome.tabs.create({ url: BARKODIST_URL, active: true });
+  }
+
+  const tabId = tab.id;
+  if (typeof tabId !== "number") return { ok: false, error: "sekme yok" };
+
+  // Yeni sekme veya yenilenmemiş sayfa: yüklenmesini bekle
+  try {
+    const info = await chrome.tabs.get(tabId);
+    if (info.status !== "complete") await waitForTabComplete(tabId, 15000);
+  } catch {
+    await waitForTabComplete(tabId, 15000);
+  }
+  await new Promise((r) => setTimeout(r, 350));
+
+  const sendFill = async () => {
+    await chrome.tabs.sendMessage(tabId, { type: "GETIRSTOK_BARKODIST_FILL", barcode: code });
+  };
+
+  try {
+    await sendFill();
+  } catch {
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        files: ["barkodist-content.js"],
+      });
+      await sendFill();
+    } catch (e) {
+      // Content script sayfa yüklenince pending'den de okur
+      console.warn("[GetirStok] barkodist mesajı:", e);
+    }
+  }
+  return { ok: true };
+}
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (!msg || msg.type !== "GETIRSTOK_BARKODIST_OPEN") return;
+  (async () => {
+    const result = await openBarkodistWithBarcode(msg.barcode);
+    sendResponse(result);
+  })();
+  return true;
+});
+
 // Sayfadan (content script üzerinden) gelen giriş/yenileme cevabı
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== "WAREHOUSE_OIDC_TOKEN") return;
@@ -977,15 +1051,216 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.runtime.onStartup.addListener(() => {
   ensureRefreshAlarm();
   ensureBarcodeOverridesAlarm();
+  ensureRemoteFeaturesAlarm();
+  ensureFeatureUsageAlarm();
   refreshBarcodeOverrides().catch(() => {});
+  refreshRemoteFeatures().catch(() => {});
+  flushFeatureUsage().catch(() => {});
 });
 chrome.runtime.onInstalled.addListener(() => {
   ensureRefreshAlarm();
   ensureBarcodeOverridesAlarm();
+  ensureRemoteFeaturesAlarm();
+  ensureFeatureUsageAlarm();
   refreshBarcodeOverrides().catch(() => {});
+  refreshRemoteFeatures().catch(() => {});
+  flushFeatureUsage().catch(() => {});
 });
 ensureRefreshAlarm();
 ensureBarcodeOverridesAlarm();
+
+// -----------------------------
+// Uzaktan özellik kill-switch (panel "hebele" → Ayarlar)
+// Firestore → GET /api/extension-remote-features → chrome.storage.local.remoteFeatureOverrides
+// content.js featureOn: depo için anahtar varsa yerel ayarı ezer
+// -----------------------------
+
+const REMOTE_FEATURES_PATH = "/api/extension-remote-features";
+const REMOTE_FEATURES_ALARM = "extension-remote-features-refresh";
+/** ~1–2 dk; chrome.alarms alt sınırı 1 dk */
+const REMOTE_FEATURES_PERIOD_MINUTES = 1;
+
+function remoteFeaturesEndpoints() {
+  const bases = [API_BASE];
+  if (!USE_LOCAL_API) bases.push("http://localhost:3000");
+  return bases.map((b) => `${b}${REMOTE_FEATURES_PATH}`);
+}
+
+async function fetchRemoteFeaturesFromServer() {
+  let lastError = "Sunucuya ulaşılamadı";
+  for (const endpoint of remoteFeaturesEndpoints()) {
+    try {
+      const res = await fetch(endpoint, { method: "GET", cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success && data.warehouses && typeof data.warehouses === "object") {
+        return data.warehouses;
+      }
+      lastError = data?.error || `HTTP ${res.status}`;
+      if (res.status !== 404) break;
+    } catch (e) {
+      lastError = String((e && e.message) || e);
+    }
+  }
+  throw new Error(lastError);
+}
+
+async function refreshRemoteFeatures() {
+  try {
+    const warehouses = await fetchRemoteFeaturesFromServer();
+    await chrome.storage.local.set({
+      remoteFeatureOverrides: warehouses,
+      remoteFeatureOverridesSyncedAt: new Date().toISOString(),
+    });
+    return { ok: true };
+  } catch (e) {
+    console.warn("[Getir Token Yakalayıcı] Uzaktan özellikler yenilenemedi:", e);
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+}
+
+async function ensureRemoteFeaturesAlarm() {
+  try {
+    if (await chrome.alarms.get(REMOTE_FEATURES_ALARM)) return;
+    chrome.alarms.create(REMOTE_FEATURES_ALARM, {
+      delayInMinutes: 1,
+      periodInMinutes: REMOTE_FEATURES_PERIOD_MINUTES,
+    });
+  } catch (e) {
+    console.warn("[Getir Token Yakalayıcı] Uzaktan özellik alarmı kurulamadı:", e);
+  }
+}
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm?.name !== REMOTE_FEATURES_ALARM) return;
+  refreshRemoteFeatures().catch(() => {});
+});
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (!msg || msg.type !== "GETIRSTOK_REMOTE_FEATURES_REFRESH") return;
+  refreshRemoteFeatures().then(sendResponse, (e) => sendResponse({ ok: false, error: String(e) }));
+  return true;
+});
+
+ensureRemoteFeaturesAlarm();
+refreshRemoteFeatures().catch(() => {});
+
+// -----------------------------
+// Özellik kullanım logu (anlamlı aksiyonlar → yerel sayaç → ~2 dk flush)
+// content: GETIRSTOK_FEATURE_USAGE_TRACK → chrome.storage.local.featureUsagePending
+// -----------------------------
+
+const FEATURE_USAGE_PATH = "/api/extension-feature-usage";
+const FEATURE_USAGE_ALARM = "extension-feature-usage-flush";
+const FEATURE_USAGE_PERIOD_MINUTES = 2;
+const FEATURE_USAGE_PENDING_KEY = "featureUsagePending";
+
+function featureUsageEndpoints() {
+  const bases = [API_BASE];
+  if (!USE_LOCAL_API) bases.push("http://localhost:3000");
+  return bases.map((b) => `${b}${FEATURE_USAGE_PATH}`);
+}
+
+async function postFeatureUsage(warehouseId, increments) {
+  let lastError = "Sunucuya ulaşılamadı";
+  for (const endpoint of featureUsageEndpoints()) {
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ warehouseId, increments }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) return { ok: true };
+      lastError = data?.error || `HTTP ${res.status}`;
+      if (res.status !== 404) break;
+    } catch (e) {
+      lastError = String((e && e.message) || e);
+    }
+  }
+  return { ok: false, error: lastError };
+}
+
+async function trackFeatureUsageLocal(warehouseId, feature) {
+  if (!warehouseId || !feature) return;
+  const store = await chrome.storage.local.get(FEATURE_USAGE_PENDING_KEY);
+  const pending = store[FEATURE_USAGE_PENDING_KEY] && typeof store[FEATURE_USAGE_PENDING_KEY] === "object"
+    ? { ...store[FEATURE_USAGE_PENDING_KEY] }
+    : {};
+  const wh = pending[warehouseId] && typeof pending[warehouseId] === "object" ? { ...pending[warehouseId] } : {};
+  wh[feature] = (Number(wh[feature]) || 0) + 1;
+  pending[warehouseId] = wh;
+  await chrome.storage.local.set({ [FEATURE_USAGE_PENDING_KEY]: pending });
+}
+
+async function flushFeatureUsage() {
+  const store = await chrome.storage.local.get(FEATURE_USAGE_PENDING_KEY);
+  const pending = store[FEATURE_USAGE_PENDING_KEY];
+  if (!pending || typeof pending !== "object") return { ok: true, flushed: 0 };
+
+  let flushed = 0;
+  const remaining = { ...pending };
+
+  for (const [warehouseId, increments] of Object.entries(pending)) {
+    if (!increments || typeof increments !== "object") {
+      delete remaining[warehouseId];
+      continue;
+    }
+    const cleaned = {};
+    for (const [feature, count] of Object.entries(increments)) {
+      const n = Math.floor(Number(count) || 0);
+      if (n > 0) cleaned[feature] = n;
+    }
+    if (Object.keys(cleaned).length === 0) {
+      delete remaining[warehouseId];
+      continue;
+    }
+    const result = await postFeatureUsage(warehouseId, cleaned);
+    if (result.ok) {
+      delete remaining[warehouseId];
+      flushed += 1;
+    }
+  }
+
+  await chrome.storage.local.set({ [FEATURE_USAGE_PENDING_KEY]: remaining });
+  return { ok: true, flushed };
+}
+
+async function ensureFeatureUsageAlarm() {
+  try {
+    if (await chrome.alarms.get(FEATURE_USAGE_ALARM)) return;
+    chrome.alarms.create(FEATURE_USAGE_ALARM, {
+      delayInMinutes: 1,
+      periodInMinutes: FEATURE_USAGE_PERIOD_MINUTES,
+    });
+  } catch (e) {
+    console.warn("[Getir Token Yakalayıcı] Kullanım logu alarmı kurulamadı:", e);
+  }
+}
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm?.name !== FEATURE_USAGE_ALARM) return;
+  flushFeatureUsage().catch((e) =>
+    console.warn("[Getir Token Yakalayıcı] Kullanım logu flush başarısız:", e)
+  );
+});
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (!msg || msg.type !== "GETIRSTOK_FEATURE_USAGE_TRACK") return;
+  trackFeatureUsageLocal(msg.warehouseId, msg.feature)
+    .then(() => sendResponse({ ok: true }))
+    .catch((e) => sendResponse({ ok: false, error: String(e) }));
+  return true;
+});
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (!msg || msg.type !== "GETIRSTOK_FEATURE_USAGE_FLUSH") return;
+  flushFeatureUsage()
+    .then(sendResponse)
+    .catch((e) => sendResponse({ ok: false, error: String(e) }));
+  return true;
+});
+
+ensureFeatureUsageAlarm();
 
 // -----------------------------
 // Sayım penceresi: SKT kayıtlarından ürün stoğu (Getir sayımdaki ürünün stoğunu gizliyor)
@@ -1012,6 +1287,45 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         }
         lastError = data?.error || `HTTP ${res.status}`;
         // Getir tarafı hatası (token vb.) her uçta aynı olur
+        if (res.status !== 404) break;
+      } catch (e) {
+        lastError = String((e && e.message) || e);
+      }
+    }
+    sendResponse({ ok: false, error: lastError });
+  })();
+  return true;
+});
+
+// Sipariş detayı: seçilen ürünün aktif depo stoğu
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (!msg || msg.type !== "GETIRSTOK_PRODUCT_STOCK") return;
+  (async () => {
+    const barcode = typeof msg.barcode === "string" ? msg.barcode.trim() : "";
+    const warehouseId = WH.normalizeId(msg.warehouseId);
+    if (!barcode) {
+      sendResponse({ ok: false, error: "Barkod yok." });
+      return;
+    }
+    if (!warehouseId || !WH.isKnownWarehouse(warehouseId)) {
+      sendResponse({ ok: false, error: "Geçersiz depo." });
+      return;
+    }
+    const bases = [API_BASE];
+    if (!USE_LOCAL_API) bases.push("http://localhost:3000");
+    let lastError = "Sunucuya ulaşılamadı";
+    for (const base of bases) {
+      try {
+        const url = new URL(`${base}/api/getir-stock`);
+        url.searchParams.set("barcode", barcode);
+        url.searchParams.set("warehouseId", warehouseId);
+        const res = await fetch(url.toString(), { method: "GET" });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.success) {
+          sendResponse({ ok: true, stock: data.stock ?? null, warehouseId });
+          return;
+        }
+        lastError = data?.error || `HTTP ${res.status}`;
         if (res.status !== 404) break;
       } catch (e) {
         lastError = String((e && e.message) || e);

@@ -67,6 +67,8 @@ let pageWarehouseSeen = null;
 let storedWarehouseId = null;
 /** Ayarlardan gelen seçimler: { depo: { özellik: true | false } } */
 let featureOverrides = {};
+/** Panel "hebele" uzaktan kill-switch: { depo: { özellik: true | false } } — anahtar varsa yerel ayarı ezer */
+let remoteFeatureOverrides = {};
 let featureCache = null;
 /** Ayarlardan gelen sayfa görünümü seçimleri: { depo: { sayfa: "new" | "old" | "hidden" } } */
 let pageViewOverrides = {};
@@ -105,10 +107,69 @@ function currentWarehouseId() {
   return activeWarehouseId() || WH.SOGUKKUYU_ID;
 }
 
+/** Uzaktan izlenen özellikler (panel hebele kullanım logu) */
+const TRACKED_FEATURE_NAMES = new Set([
+  "barcodeSearch",
+  "findInProductList",
+  "findInShelfLabel",
+  "showProductStock",
+  "bakery",
+]);
+
+/**
+ * Anlamlı kullanıcı aksiyonunu yerelde biriktirir; arka plan ~2 dk’da sunucuya yollar.
+ * featureOn / decoration tick buraya gelmez.
+ */
+function trackFeatureUse(name) {
+  if (!TRACKED_FEATURE_NAMES.has(name)) return;
+  const id = activeWarehouseId();
+  if (!id || !WH.isKnownWarehouse(id)) return;
+  try {
+    chrome.runtime.sendMessage({ type: "GETIRSTOK_FEATURE_USAGE_TRACK", warehouseId: id, feature: name }, () => {
+      void chrome.runtime.lastError;
+    });
+  } catch {
+    /* eklenti bağlamı yok */
+  }
+}
+
+function flushFeatureUsageSoon() {
+  try {
+    chrome.runtime.sendMessage({ type: "GETIRSTOK_FEATURE_USAGE_FLUSH" }, () => {
+      void chrome.runtime.lastError;
+    });
+  } catch {
+    /* eklenti bağlamı yok */
+  }
+}
+
+try {
+  window.addEventListener("pagehide", () => flushFeatureUsageSoon());
+} catch {
+  /* ignore */
+}
+
 function featureOn(name) {
   const id = activeWarehouseId();
-  if (!featureCache || featureCache.id !== id || featureCache.overrides !== featureOverrides) {
-    featureCache = { id, overrides: featureOverrides, features: WH.featuresFor(id, featureOverrides) };
+  // Uzaktan override: o depo için özellik anahtarı varsa panel kararı zorunlu
+  if (id && remoteFeatureOverrides && typeof remoteFeatureOverrides === "object") {
+    const remoteWh = remoteFeatureOverrides[id];
+    if (remoteWh && typeof remoteWh === "object" && typeof remoteWh[name] === "boolean") {
+      return remoteWh[name];
+    }
+  }
+  if (
+    !featureCache ||
+    featureCache.id !== id ||
+    featureCache.overrides !== featureOverrides ||
+    featureCache.remote !== remoteFeatureOverrides
+  ) {
+    featureCache = {
+      id,
+      overrides: featureOverrides,
+      remote: remoteFeatureOverrides,
+      features: WH.featuresFor(id, featureOverrides),
+    };
   }
   return featureCache.features[name] === true;
 }
@@ -123,20 +184,34 @@ function pageViewMode(pageKey) {
 }
 
 try {
-  chrome.storage.local.get(["lastWarehouseId", "featureOverrides", "pageViews"], (store) => {
-    const id = WH.normalizeId(store?.lastWarehouseId);
-    if (id && WH.isKnownWarehouse(id)) storedWarehouseId = id;
-    featureOverrides = store?.featureOverrides && typeof store.featureOverrides === "object" ? store.featureOverrides : {};
-    pageViewOverrides = store?.pageViews && typeof store.pageViews === "object" ? store.pageViews : {};
-    settingsLoaded = true;
-    refreshDecorationsNow();
-  });
+  chrome.storage.local.get(
+    ["lastWarehouseId", "featureOverrides", "pageViews", "remoteFeatureOverrides"],
+    (store) => {
+      const id = WH.normalizeId(store?.lastWarehouseId);
+      if (id && WH.isKnownWarehouse(id)) storedWarehouseId = id;
+      featureOverrides =
+        store?.featureOverrides && typeof store.featureOverrides === "object" ? store.featureOverrides : {};
+      pageViewOverrides = store?.pageViews && typeof store.pageViews === "object" ? store.pageViews : {};
+      remoteFeatureOverrides =
+        store?.remoteFeatureOverrides && typeof store.remoteFeatureOverrides === "object"
+          ? store.remoteFeatureOverrides
+          : {};
+      settingsLoaded = true;
+      refreshDecorationsNow();
+    }
+  );
   // Depolama cevap vermezse sayfa gizli kalmasın
   setTimeout(() => {
     if (settingsLoaded) return;
     settingsLoaded = true;
     refreshDecorationsNow();
   }, 1500);
+  // Arka plan poll'undan hemen güncelle (alarm beklemeden)
+  try {
+    chrome.runtime.sendMessage({ type: "GETIRSTOK_REMOTE_FEATURES_REFRESH" }, () => void chrome.runtime.lastError);
+  } catch {
+    /* eklenti bağlamı yok */
+  }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes.featureOverrides) {
@@ -147,7 +222,14 @@ try {
       const next = changes.pageViews.newValue;
       pageViewOverrides = next && typeof next === "object" ? next : {};
     }
-    if (changes.featureOverrides || changes.pageViews) refreshDecorationsNow();
+    if (changes.remoteFeatureOverrides) {
+      const next = changes.remoteFeatureOverrides.newValue;
+      remoteFeatureOverrides = next && typeof next === "object" ? next : {};
+      featureCache = null;
+    }
+    if (changes.featureOverrides || changes.pageViews || changes.remoteFeatureOverrides) {
+      refreshDecorationsNow();
+    }
     if (changes.lastWarehouseId) {
       const id = WH.normalizeId(changes.lastWarehouseId.newValue);
       if (id && WH.isKnownWarehouse(id)) storedWarehouseId = id;
@@ -164,6 +246,9 @@ try {
 // çizilir (stiller bunlara bağlı). "Eski görünüm" = bunların kaldırılması; Getir'in sayfası olduğu gibi kalır.
 // "Gizli" = sayfanın ana kartı gizlenir, yerine kısa bir not gelir.
 // -----------------------------
+
+// Pencerenin kutusu: eski antd'de .ant-modal-content, yeni antd'de .ant-modal-container
+const MODAL_BOX_SELECTOR = ".ant-modal-content, .ant-modal-container";
 
 const PAGE_VIEW_SCRUB = {
   sidebar: {},
@@ -441,8 +526,108 @@ function ensureStyleOnce() {
       color: #ffffff;
       box-shadow: 0 2px 5px rgba(92, 62, 188, 0.35);
     }
+
+    /* Sipariş detayı: ürün ara — başlıkta ortada, yana genişleyen */
+    #getirstok-order-search {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      max-width: min(380px, 52%);
+      margin: 0;
+    }
+    #getirstok-order-search .getirstok-order-search-shell {
+      display: inline-flex;
+      align-items: center;
+      height: 34px;
+      border: 1px solid #d9d2ee;
+      border-radius: 999px;
+      background: #fff;
+      overflow: hidden;
+      transition: border-color 0.18s, box-shadow 0.18s, max-width 0.28s ease;
+      max-width: 100%;
+    }
+    #getirstok-order-search[data-open="1"] .getirstok-order-search-shell {
+      border-color: #5d3ebc;
+      box-shadow: 0 0 0 2px rgba(93, 62, 188, 0.12);
+    }
+    #getirstok-order-search .getirstok-order-search-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border: none;
+      background: transparent;
+      color: #5d3ebc;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    #getirstok-order-search[data-open="1"] .getirstok-order-search-toggle {
+      background: #5d3ebc;
+      color: #fff;
+      border-radius: 999px 0 0 999px;
+    }
+    #getirstok-order-search .getirstok-order-search-expand {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: 0;
+      min-width: 0;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transition: width 0.28s ease, opacity 0.2s ease, padding 0.28s ease;
+    }
+    #getirstok-order-search[data-open="1"] .getirstok-order-search-expand {
+      width: min(220px, 42vw);
+      opacity: 1;
+      padding: 0 8px 0 2px;
+      pointer-events: auto;
+    }
+    #getirstok-order-search .getirstok-order-search-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 28px;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 13px;
+      color: #1f1b2e;
+      font-family: inherit;
+    }
+    #getirstok-order-search .getirstok-order-search-clear {
+      flex: 0 0 auto;
+      height: 24px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 999px;
+      background: #efeafc;
+      color: #5d3ebc;
+      font-size: 11px;
+      font-weight: 650;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    #getirstok-order-search .getirstok-order-search-clear[hidden] { display: none; }
+    #getirstok-order-search .getirstok-order-search-status {
+      flex: 0 0 auto;
+      font-size: 11px;
+      font-weight: 650;
+      color: #5d3ebc;
+      white-space: nowrap;
+    }
+    tr[data-getirstok-order-search-hide="1"] { display: none !important; }
+
     /* Toplama modu: pencerenin sağ alt köşesinde küçük "TM" */
-    .ant-modal-content:has(> #getirstok-picking-btn) {
+    :is(.ant-modal-content, .ant-modal-container):has(> #getirstok-picking-btn) {
+      position: relative;
       padding-bottom: 50px !important;
     }
     #getirstok-picking-btn {
@@ -663,6 +848,25 @@ function ensureStyleOnce() {
       margin-left: 4px;
       white-space: nowrap;
     }
+    .getirstok-product-stock {
+      display: block;
+      margin-top: 4px;
+      padding: 3px 9px;
+      width: fit-content;
+      max-width: 100%;
+      border-radius: 8px;
+      background: #1f1b2e;
+      color: #ffffff;
+      font: 600 12px/1.35 system-ui, sans-serif;
+      white-space: nowrap;
+    }
+    .getirstok-product-stock[data-tone="loading"] {
+      background: #5d3ebc;
+      opacity: 0.85;
+    }
+    .getirstok-product-stock[data-tone="error"] {
+      background: #7f1d1d;
+    }
     .getirstok-bc-choice {
       border: none;
       cursor: pointer;
@@ -701,23 +905,25 @@ function ensureStyleOnce() {
 
     /* ── Sipariş detayı penceresi (yalnızca decorateOrderModal ile işaretlenen modal) ──
        Ant Design stilleri sonradan yüklendiği için !important gerekiyor. */
-    .ant-modal-content.getirstok-order-modal {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal {
       border-radius: 18px !important;
       padding: 18px 20px 20px !important;
       box-shadow: 0 24px 56px -16px rgba(31, 27, 46, 0.35) !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-modal-header {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-modal-header {
+      position: relative !important;
+      min-height: 36px !important;
       margin-bottom: 12px !important;
       padding: 0 !important;
       border: none !important;
       background: transparent !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-modal-title {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-modal-title {
       font-size: 17px !important;
       font-weight: 700 !important;
       color: #1f1b2e !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-modal-title .ant-tag {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-modal-title .ant-tag {
       margin: 0 !important;
       padding: 1px 10px !important;
       font: 600 11.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
@@ -728,31 +934,31 @@ function ensureStyleOnce() {
     }
 
     /* Genel bilgiler: tek panel, 4 sütun, etiket ve değer yan yana */
-    .ant-modal-content.getirstok-order-modal .ant-descriptions {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions {
       margin: 0 0 14px !important;
       padding: 0 !important;
       background: transparent !important;
       border: none !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-view {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-view {
       padding: 10px 14px !important;
       background: #faf9fd !important;
       border: 1px solid #eeebf6 !important;
       border-radius: 14px !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-view > table {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-view > table {
       display: block !important;
       width: 100% !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-view > table > tbody {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-view > table > tbody {
       display: grid !important;
       grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
       gap: 6px 18px !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-row {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-row {
       display: contents !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item {
       display: block !important;
       min-width: 0;
       order: 20;
@@ -761,30 +967,30 @@ function ensureStyleOnce() {
       border: none !important;
     }
     /* Satır 1: müşteri · adres · durum — Satır 2: adres açıklaması · lokasyon · adet — Satır 3: toplayıcı · kurye · not */
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="customer"] { order: 1; }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="address"] { order: 2; }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="status"] { order: 3; }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="address-note"] { order: 4; }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="location"] { order: 5; }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="count"] { order: 6; }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="picker"] { order: 7; }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="courier"] { order: 8; }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="note"] { order: 9; }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="bag"] {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="customer"] { order: 1; }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="address"] { order: 2; }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="status"] { order: 3; }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="address-note"] { order: 4; }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="location"] { order: 5; }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="count"] { order: 6; }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="picker"] { order: 7; }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="courier"] { order: 8; }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="note"] { order: 9; }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="bag"] {
       display: none !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item[data-getirstok-field="address"],
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item[data-getirstok-field="address-note"],
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item[data-getirstok-field="note"] {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item[data-getirstok-field="address"],
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item[data-getirstok-field="address-note"],
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item[data-getirstok-field="note"] {
       grid-column: span 2 !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item-container {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item-container {
       display: flex !important;
       flex-wrap: nowrap !important;
       align-items: baseline !important;
       gap: 6px !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item-label {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item-label {
       margin: 0 !important;
       padding: 0 !important;
       font-size: 11.5px !important;
@@ -793,11 +999,11 @@ function ensureStyleOnce() {
       color: #9a94ad !important;
       white-space: nowrap !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item-label::after {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item-label::after {
       display: none !important;
       content: none !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item-content {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item-content {
       flex: 1 1 auto;
       min-width: 0;
       font-size: 13px !important;
@@ -806,7 +1012,7 @@ function ensureStyleOnce() {
       color: #1f1b2e !important;
       word-break: break-word;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item-content .ant-tag {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item-content .ant-tag {
       margin: 0 !important;
       padding: 0 7px !important;
       font-size: 11.5px !important;
@@ -814,19 +1020,19 @@ function ensureStyleOnce() {
       font-weight: 700 !important;
       border-radius: 6px !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item-content [class*="avatarSection"] {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item-content [class*="avatarSection"] {
       display: inline-flex !important;
       align-items: center !important;
       gap: 5px !important;
       vertical-align: middle;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item-content .ant-avatar {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item-content .ant-avatar {
       width: 18px !important;
       height: 18px !important;
       font-size: 10px !important;
       margin: 0 !important;
     }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="status"] .ant-descriptions-item-content {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="status"] .ant-descriptions-item-content {
       flex: none !important;
       width: max-content !important;
       max-width: 100% !important;
@@ -839,57 +1045,57 @@ function ensureStyleOnce() {
       font-weight: 700 !important;
       line-height: 20px !important;
     }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="note"][data-getirstok-filled="1"] {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="note"][data-getirstok-filled="1"] {
       margin: -1px -8px !important;
       padding: 3px 8px !important;
       background: #fffbeb !important;
       border-radius: 8px !important;
       box-shadow: inset 0 0 0 1px #fde68a !important;
     }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="note"][data-getirstok-filled="1"] .ant-descriptions-item-label {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="note"][data-getirstok-filled="1"] .ant-descriptions-item-label {
       color: #b45309 !important;
     }
 
-    .ant-modal-content.getirstok-order-modal [class*="missingProductContainer"] {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [class*="missingProductContainer"] {
       margin: 0 0 12px !important;
     }
 
     /* Ürün listeleri */
-    .ant-modal-content.getirstok-order-modal .ant-row:has(.ant-table-wrapper) {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-row:has(.ant-table-wrapper) {
       margin-left: -6px !important;
       margin-right: -6px !important;
       row-gap: 12px !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-row:has(.ant-table-wrapper) > .ant-col {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-row:has(.ant-table-wrapper) > .ant-col {
       padding-left: 6px !important;
       padding-right: 6px !important;
     }
     /* Ürün sayısı tekse sağdaki boş "Veri Yok" tablosunu gizle, dolu tabloyu tam genişliğe yay */
-    .ant-modal-content.getirstok-order-modal .ant-row:has(.ant-table:not(.ant-table-empty)) > .ant-col:has(.ant-table-empty) {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-row:has(.ant-table:not(.ant-table-empty)) > .ant-col:has(.ant-table-empty) {
       display: none !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-row:has(.ant-table-empty) > .ant-col {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-row:has(.ant-table-empty) > .ant-col {
       flex: 0 0 100% !important;
       max-width: 100% !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table {
       background: transparent !important;
     }
     /* Her ürün satırı ayrı bir kart: border-spacing ile aralık, kenarlıklar hücrelerde */
-    .ant-modal-content.getirstok-order-modal .ant-table-container {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-container {
       background: transparent !important;
       border: none !important;
       border-radius: 0 !important;
       box-shadow: none !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-container table {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-container table {
       border: none !important;
       border-radius: 0 !important;
       border-collapse: separate !important;
       border-spacing: 0 8px !important;
       margin-top: -8px !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-thead > tr > th {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-thead > tr > th {
       padding: 4px 14px 0 !important;
       text-align: left !important;
       background: transparent !important;
@@ -898,18 +1104,18 @@ function ensureStyleOnce() {
       font-weight: 600 !important;
       color: #a19bb5 !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-thead > tr > th:first-child {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-thead > tr > th:first-child {
       width: 1% !important;
       white-space: nowrap !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-thead > tr > th::before {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-thead > tr > th::before {
       display: none !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody > tr.ant-table-row {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row {
       transition: transform 0.18s ease, filter 0.18s ease;
       filter: drop-shadow(0 1px 1.5px rgba(31, 27, 46, 0.06));
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody > tr.ant-table-row > td {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row > td {
       padding: 10px 14px !important;
       vertical-align: middle !important;
       background: #f8f6fd !important;
@@ -921,32 +1127,32 @@ function ensureStyleOnce() {
       color: #1f1b2e !important;
       transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody > tr.ant-table-row > td:first-child {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row > td:first-child {
       padding-left: 10px !important;
       border-left: 1px solid #ebe6f7 !important;
       border-radius: 14px 0 0 14px !important;
       box-shadow: inset 4px 0 0 transparent;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody > tr.ant-table-row > td:last-child {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row > td:last-child {
       border-right: 1px solid #ebe6f7 !important;
       border-radius: 0 14px 14px 0 !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody > tr.ant-table-row:hover {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row:hover {
       transform: translateY(-2px);
       filter: drop-shadow(0 8px 14px rgba(93, 62, 188, 0.16));
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody > tr.ant-table-row:hover > td {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row:hover > td {
       background: #f2eefc !important;
       border-color: #cfc3f5 !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody > tr.ant-table-row:hover > td:first-child {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row:hover > td:first-child {
       box-shadow: inset 4px 0 0 #7c5ce0;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody > tr.ant-table-row:hover > td:not(:first-child):not(:has(> .getirstok-search-btn)) {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row:hover > td:not(:first-child):not(:has(> .getirstok-search-btn)) {
       color: #4c2fa8 !important;
     }
     /* Görsel: renkli kutu + multiply → fotoğrafın beyaz zemini kutunun rengine karışır */
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody .ant-image {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody .ant-image {
       width: 52px !important;
       height: 52px !important;
       padding: 5px;
@@ -959,7 +1165,7 @@ function ensureStyleOnce() {
       overflow: hidden;
       transition: transform 0.2s ease, background 0.2s ease;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody .ant-image-img {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody .ant-image-img {
       box-sizing: border-box;
       width: 42px !important;
       height: 42px !important;
@@ -969,21 +1175,21 @@ function ensureStyleOnce() {
       border: none;
       mix-blend-mode: multiply;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody .ant-image-mask {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody .ant-image-mask {
       border-radius: 14px;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody > tr.ant-table-row:hover .ant-image {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row:hover .ant-image {
       transform: scale(1.06);
       background: linear-gradient(145deg, #e4dcfa, #d8cff4);
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody > tr.ant-table-row > td:has(> .getirstok-search-btn) {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row > td:has(> .getirstok-search-btn) {
       width: 1% !important;
       white-space: nowrap !important;
       font-size: 16px !important;
       font-weight: 800 !important;
       color: #5d3ebc !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-tbody td:has(> .getirstok-search-btn)::before {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody td:has(> .getirstok-search-btn)::before {
       content: "×";
       margin-right: 2px;
       font-size: 13px;
@@ -991,62 +1197,62 @@ function ensureStyleOnce() {
       color: #a19bb5;
     }
     /* Barkod kartı beyaz kalır (okutmak için kontrast), lavanta satırın üstünde ayrı kart */
-    .ant-modal-content.getirstok-order-modal .getirstok-bc-card {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .getirstok-bc-card {
       border-color: #e2dbf5;
       box-shadow: 0 2px 6px -2px rgba(93, 62, 188, 0.18);
     }
-    .ant-modal-content.getirstok-order-modal .getirstok-bc-copy,
-    .ant-modal-content.getirstok-order-modal .getirstok-bc-edit-btn:not(.getirstok-bc-edit-btn--text) {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .getirstok-bc-copy,
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .getirstok-bc-edit-btn:not(.getirstok-bc-edit-btn--text) {
       border-color: #e6e0f6;
       background: #f6f3fd;
       color: #7a6fa0;
     }
-    .ant-modal-content.getirstok-order-modal .getirstok-bc-missing {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .getirstok-bc-missing {
       background: #ffffff;
       border: 1px solid #ebe6f7;
       color: #8a849d;
     }
-    .ant-modal-content.getirstok-order-modal .ant-table-placeholder > td {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-placeholder > td {
       background: #ffffff !important;
       border: 1px dashed #e4dff0 !important;
       border-radius: 14px !important;
     }
 
     /* Hover efektleri: bilgi alanları, butonlar, kapatma */
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item {
       margin: 0 -8px !important;
       padding: 3px 8px !important;
       border-radius: 8px !important;
       transition: background 0.15s ease;
     }
-    .ant-modal-content.getirstok-order-modal .ant-descriptions-item:hover {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-item:hover {
       background: #f1edfb !important;
     }
-    .ant-modal-content.getirstok-order-modal [data-getirstok-field="note"][data-getirstok-filled="1"]:hover {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal [data-getirstok-field="note"][data-getirstok-filled="1"]:hover {
       background: #fef3c7 !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-btn {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-btn {
       transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-btn:not(:disabled):hover {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-btn:not(:disabled):hover {
       transform: translateY(-1px);
       filter: brightness(1.06);
       box-shadow: 0 6px 14px -4px rgba(93, 62, 188, 0.45) !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-btn:not(:disabled):active {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-btn:not(:disabled):active {
       transform: translateY(0);
     }
-    .ant-modal-content.getirstok-order-modal .ant-modal-close {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-modal-close {
       border-radius: 10px !important;
       transition: background 0.18s ease, color 0.18s ease, transform 0.25s ease !important;
     }
-    .ant-modal-content.getirstok-order-modal .ant-modal-close:hover {
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-modal-close:hover {
       background: #f1edfb !important;
       color: #5d3ebc !important;
       transform: rotate(90deg);
     }
     @media (max-width: 900px) {
-      .ant-modal-content.getirstok-order-modal .ant-descriptions-view > table > tbody {
+      :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-descriptions-view > table > tbody {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       }
     }
@@ -1075,7 +1281,9 @@ function getCleanProductNameFromCell(cell) {
   }
   const clone = cell.cloneNode(true);
   clone
-    .querySelectorAll(".getirstok-search-btn, .getirstok-barcode-wrap, .getirstok-size, button")
+    .querySelectorAll(
+      ".getirstok-search-btn, .getirstok-barcode-wrap, .getirstok-size, .getirstok-product-stock, button"
+    )
     .forEach((el) => el.remove());
   const name = normalizeText(clone.innerText || "");
   if (looksLikeProductName(name)) {
@@ -1205,6 +1413,7 @@ function injectButtonIntoCell(cell, name) {
     e.stopPropagation();
     const q = btn.dataset.query || "";
     if (!q) return;
+    trackFeatureUse("barcodeSearch");
     try {
       await navigator.clipboard.writeText(q);
       btn.classList.add("copied");
@@ -1712,9 +1921,207 @@ function tryInjectBarcodeToggleButton() {
   const container = document.createElement("div");
   container.id = "getirstok-barcode-toggle-container";
   container.style.cssText =
-    "display: flex; justify-content: flex-start; margin-bottom: 8px; width: 100%;";
+    "display: flex; justify-content: flex-start; align-items: center; margin-bottom: 8px; width: 100%;";
   container.appendChild(toggleBtn);
   orderTable.parentElement.insertBefore(container, orderTable);
+}
+
+// ── Sipariş detayı: ürün ara (yana genişler, satırları filtreler) ──
+let orderProductSearchOpen = false;
+let orderProductSearchQuery = "";
+let orderProductSearchTimer = null;
+
+function findOrderProductTables(root) {
+  const scope = root || document;
+  return Array.from(scope.querySelectorAll("table")).filter((table) => {
+    const header = normalizeText(table.querySelector("thead")?.textContent).toLocaleLowerCase("tr-TR");
+    return header.includes("ürün adı") && header.includes("adet");
+  });
+}
+
+function orderProductSearchModal() {
+  return (
+    document.getElementById("getirstok-order-search")?.closest(MODAL_BOX_SELECTOR) ||
+    document.querySelector(".getirstok-order-modal") ||
+    findOrderProductTables()[0]?.closest(MODAL_BOX_SELECTOR) ||
+    null
+  );
+}
+
+function applyOrderProductSearchFilter() {
+  const modal = orderProductSearchModal();
+  const bar = document.getElementById("getirstok-order-search");
+  const status = bar?.querySelector(".getirstok-order-search-status");
+  const clear = bar?.querySelector(".getirstok-order-search-clear");
+  const tokens = foldSearchText(orderProductSearchQuery).split(" ").filter(Boolean);
+  if (clear) clear.hidden = tokens.length === 0;
+
+  let total = 0;
+  let shown = 0;
+  const tables = findOrderProductTables(modal || document);
+  for (const table of tables) {
+    const ths = Array.from(table.querySelector("thead")?.querySelectorAll("th") ?? []);
+    const heads = ths.map((th) => normalizeText(th.textContent).toLocaleLowerCase("tr-TR"));
+    const nameCols = heads.flatMap((h, i) => (h.includes("ürün adı") ? [i] : []));
+    for (const tr of table.querySelectorAll("tbody tr")) {
+      if (tr.classList.contains("ant-table-placeholder")) continue;
+      const tds = Array.from(tr.querySelectorAll("td"));
+      let name = "";
+      for (const idx of nameCols) {
+        name = getCleanProductNameFromCell(tds[idx]);
+        if (looksLikeProductName(name)) break;
+      }
+      if (!name) name = normalizeText(tr.textContent);
+      total += 1;
+      const hay = foldSearchText(name);
+      const match = tokens.length === 0 || tokens.every((t) => hay.includes(t));
+      setDataAttr(tr, "data-getirstok-order-search-hide", match ? null : "1");
+      if (match) shown += 1;
+    }
+  }
+  if (status) {
+    status.textContent = tokens.length === 0 ? "" : `${shown}/${total}`;
+  }
+}
+
+function setOrderProductSearchOpen(open) {
+  const bar = document.getElementById("getirstok-order-search");
+  orderProductSearchOpen = open;
+  if (!bar) return;
+  bar.dataset.open = open ? "1" : "0";
+  const input = bar.querySelector(".getirstok-order-search-input");
+  const toggle = bar.querySelector(".getirstok-order-search-toggle");
+  toggle?.setAttribute("aria-expanded", String(open));
+  if (open) {
+    setTimeout(() => input?.focus(), 80);
+    return;
+  }
+  clearTimeout(orderProductSearchTimer);
+  orderProductSearchQuery = "";
+  if (input) {
+    input.value = "";
+    input.blur();
+  }
+  applyOrderProductSearchFilter();
+}
+
+function onOrderProductSearchInput(value) {
+  orderProductSearchQuery = value;
+  clearTimeout(orderProductSearchTimer);
+  orderProductSearchTimer = setTimeout(() => applyOrderProductSearchFilter(), 120);
+}
+
+function buildOrderProductSearchBar() {
+  const bar = document.createElement("div");
+  bar.id = "getirstok-order-search";
+  bar.dataset.open = orderProductSearchOpen ? "1" : "0";
+
+  const shell = document.createElement("div");
+  shell.className = "getirstok-order-search-shell";
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "getirstok-order-search-toggle";
+  toggle.setAttribute("aria-expanded", String(orderProductSearchOpen));
+  toggle.innerHTML =
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Ürün ara</span>';
+  toggle.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setOrderProductSearchOpen(!orderProductSearchOpen);
+  });
+
+  const expand = document.createElement("div");
+  expand.className = "getirstok-order-search-expand";
+  const input = document.createElement("input");
+  input.type = "search";
+  input.className = "getirstok-order-search-input";
+  input.placeholder = "Ürün adı…";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.value = orderProductSearchQuery;
+  input.addEventListener("input", () => onOrderProductSearchInput(input.value));
+  input.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Escape") setOrderProductSearchOpen(false);
+  });
+  const clear = document.createElement("button");
+  clear.type = "button";
+  clear.className = "getirstok-order-search-clear";
+  clear.textContent = "Temizle";
+  clear.hidden = !normalizeText(orderProductSearchQuery);
+  clear.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    input.value = "";
+    onOrderProductSearchInput("");
+    input.focus();
+  });
+  const status = document.createElement("span");
+  status.className = "getirstok-order-search-status";
+  expand.append(input, clear, status);
+  shell.append(toggle, expand);
+  bar.append(shell);
+  return bar;
+}
+
+function ensureOrderProductSearchStyleOnce() {
+  let style = document.getElementById("getirstok-order-search-style");
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "getirstok-order-search-style";
+    (document.head || document.documentElement).appendChild(style);
+  }
+  // Eski #getirstok-search-style sayfada kalsa bile arama stilleri gelsin
+  style.textContent = `
+    :is(.ant-modal-content,.ant-modal-container).getirstok-order-modal .ant-modal-header{position:relative!important;min-height:36px!important}
+    #getirstok-order-search{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:inline-flex;align-items:center;max-width:min(380px,52%);margin:0}
+    #getirstok-order-search .getirstok-order-search-shell{display:inline-flex;align-items:center;height:34px;border:1px solid #d9d2ee;border-radius:999px;background:#fff;overflow:hidden;transition:border-color .18s,box-shadow .18s;max-width:100%;box-shadow:0 1px 4px rgba(93,62,188,.08)}
+    #getirstok-order-search[data-open="1"] .getirstok-order-search-shell{border-color:#5d3ebc;box-shadow:0 0 0 2px rgba(93,62,188,.12)}
+    #getirstok-order-search .getirstok-order-search-toggle{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:none;background:transparent;color:#5d3ebc;font-size:12.5px;font-weight:650;cursor:pointer;white-space:nowrap;font-family:inherit}
+    #getirstok-order-search[data-open="1"] .getirstok-order-search-toggle{background:#5d3ebc;color:#fff;border-radius:999px 0 0 999px}
+    #getirstok-order-search .getirstok-order-search-expand{display:flex;align-items:center;gap:4px;width:0;min-width:0;opacity:0;overflow:hidden;pointer-events:none;transition:width .28s ease,opacity .2s ease,padding .28s ease}
+    #getirstok-order-search[data-open="1"] .getirstok-order-search-expand{width:min(220px,36vw);opacity:1;padding:0 8px 0 2px;pointer-events:auto}
+    #getirstok-order-search .getirstok-order-search-input{flex:1 1 auto;min-width:0;height:28px;border:none;outline:none;background:transparent;font-size:13px;color:#1f1b2e;font-family:inherit}
+    #getirstok-order-search .getirstok-order-search-clear{flex:0 0 auto;height:24px;padding:0 8px;border:none;border-radius:999px;background:#efeafc;color:#5d3ebc;font-size:11px;font-weight:650;cursor:pointer;font-family:inherit}
+    #getirstok-order-search .getirstok-order-search-clear[hidden]{display:none}
+    #getirstok-order-search .getirstok-order-search-status{flex:0 0 auto;font-size:11px;font-weight:650;color:#5d3ebc;white-space:nowrap}
+    tr[data-getirstok-order-search-hide="1"]{display:none!important}
+  `;
+}
+
+function tryInjectOrderProductSearch() {
+  if (!isFranchisePanel && !isWarehousePanel) return;
+  ensureStyleOnce();
+  ensureOrderProductSearchStyleOnce();
+
+  let bar = document.getElementById("getirstok-order-search");
+  const tables = findOrderProductTables();
+  if (tables.length === 0) {
+    if (bar) {
+      setOrderProductSearchOpen(false);
+      bar.remove();
+    }
+    return;
+  }
+
+  const modal =
+    tables[0].closest(".getirstok-order-modal") ||
+    tables[0].closest(MODAL_BOX_SELECTOR);
+  if (!modal) return;
+
+  // Başlık satırının ortası (Sipariş Detayları ↔ kapat)
+  const header =
+    modal.querySelector(".ant-modal-header") ||
+    modal.querySelector(".ant-modal-title")?.parentElement ||
+    null;
+  if (!header) return;
+
+  if (!bar) bar = buildOrderProductSearchBar();
+  bar.dataset.open = orderProductSearchOpen ? "1" : "0";
+  if (bar.parentElement !== header) header.appendChild(bar);
+
+  if (orderProductSearchQuery) applyOrderProductSearchFilter();
 }
 
 // ── Toplama modu: siparişin ürünlerini bizim paneldeki geçici toplama listesine gönder ──
@@ -1776,7 +2183,7 @@ function setPickingButtonState(btn, state, label, title = "") {
 function tryInjectPickingButton() {
   if (!isWarehousePanel) return;
   const toggle = document.getElementById("getirstok-toggle-barcodes-btn");
-  const modal = toggle?.closest(".ant-modal-content");
+  const modal = toggle?.closest(MODAL_BOX_SELECTOR);
   if (!toggle || !modal) return;
   const orderId = collectOrderIdOnly(modal);
   let btn = document.getElementById("getirstok-picking-btn");
@@ -1793,7 +2200,7 @@ function tryInjectPickingButton() {
       e.preventDefault();
       e.stopPropagation();
       if (btn.dataset.state === "sending") return;
-      const order = collectOrderForPicking(btn.closest(".ant-modal-content"));
+      const order = collectOrderForPicking(btn.closest(MODAL_BOX_SELECTOR));
       if (!order.orderId || order.items.length === 0) {
         setPickingButtonState(btn, "error", `! ${PICKING_LABEL}`, "Sipariş kimliği ya da ürünler bulunamadı");
         return;
@@ -1851,7 +2258,7 @@ const ORDER_FIELD_BY_LABEL = {
  * Stiller yalnızca `.getirstok-order-modal` altında geçerli; panelin geri kalanı etkilenmez.
  */
 function decorateOrderModal(orderTable) {
-  const modal = orderTable.closest(".ant-modal-content");
+  const modal = orderTable.closest(MODAL_BOX_SELECTOR);
   if (!modal) return;
   if (pageViewMode("orderModal") !== "new") {
     // Eski görünüm: pencere Getir'in kendi haliyle kalır
@@ -1893,6 +2300,7 @@ function tryInjectButtons() {
   ensureStyleOnce();
   const barcodeSearchOn = featureOn("barcodeSearch");
   if (barcodeSearchOn) tryInjectBarcodeToggleButton();
+  tryInjectOrderProductSearch();
   if (featureOn("picking")) tryInjectPickingButton();
 
   // 1) Eğer gerçek <table> varsa: ÜRÜN ADI sütunlarına buton ve barkod ekle
@@ -2058,7 +2466,10 @@ let bakeAudioCtx = null;
 
 function setBakeAlertTotal(total) {
   if (total === bakeAlertTotal) return;
+  const prev = bakeAlertTotal;
   bakeAlertTotal = total;
+  // Uyarı yeni belirdiğinde 1 kez (poll spam yok)
+  if (total > 0 && prev <= 0) trackFeatureUse("bakery");
   decorateBakeTabBadge();
   if (total > 0 && !bakeBeepTimer) {
     playBakeBeep();
@@ -3665,16 +4076,17 @@ const LAYOUT_CSS = `
     [class*="orderCard--"] {
       position: relative;
       margin: 0 !important;
-      border: 1px solid #ebe7f5 !important;
-      border-radius: 12px !important;
-      background: #ffffff !important;
-      box-shadow: 0 1px 3px rgba(31, 27, 46, 0.07) !important;
+      border: 1px solid #e9e4f7 !important;
+      border-radius: 14px !important;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfaff 100%) !important;
+      box-shadow: 0 1px 2px rgba(31, 27, 46, 0.05), 0 4px 12px -6px rgba(93, 62, 188, 0.16) !important;
       overflow: hidden;
-      transition: box-shadow 0.15s ease, transform 0.15s ease;
+      transition: box-shadow 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
     }
     [class*="orderCard--"]:hover {
-      box-shadow: 0 6px 16px -6px rgba(93, 62, 188, 0.3) !important;
-      transform: translateY(-1px);
+      border-color: #cfc3f5 !important;
+      box-shadow: 0 10px 22px -8px rgba(93, 62, 188, 0.38) !important;
+      transform: translateY(-2px);
     }
     [class*="orderCard--"]:has([class*="bgDanger"]) {
       box-shadow: inset 4px 0 0 #dc2626, 0 1px 3px rgba(31, 27, 46, 0.07) !important;
@@ -3687,7 +4099,7 @@ const LAYOUT_CSS = `
     }
     [class*="orderCard--"] [class*="cardBody--"] {
       border: none !important;
-      padding: 8px 6px 4px 10px !important;
+      padding: 12px 10px 6px 14px !important;
     }
     /* Kartın başındaki boş yer tutucu */
     [class*="orderCard--"] > div:first-child:empty {
@@ -3761,15 +4173,22 @@ const LAYOUT_CSS = `
     [class*="orderCard--"] [class*="textWithIcons--"] {
       display: flex !important;
       align-items: center !important;
-      gap: 4px !important;
-      margin: 2px 0 !important;
+      gap: 8px !important;
+      margin: 5px 0 !important;
       min-width: 0;
     }
     [class*="orderCard--"] [class*="textIcon--"] {
       flex-shrink: 0;
-      width: 14px !important;
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      width: 22px !important;
+      height: 22px !important;
       margin: 0 !important;
-      opacity: 0.5;
+      border-radius: 8px;
+      background: #f3f0ff;
+      color: #7c5ce0;
+      opacity: 1;
     }
     [class*="orderCard--"] [class*="textIcon--"] svg {
       width: 13px !important;
@@ -3780,7 +4199,7 @@ const LAYOUT_CSS = `
       overflow: hidden;
     }
     [class*="orderCard--"] [class*="textWithIcons--"] .ant-typography {
-      font-size: 12.5px !important;
+      font-size: 13px !important;
       font-weight: 600 !important;
       color: #3b3550 !important;
       white-space: nowrap;
@@ -3793,6 +4212,21 @@ const LAYOUT_CSS = `
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
       font-weight: 700 !important;
       color: #5d3ebc !important;
+    }
+    /* Sipariş kodu satırı: hap şeklinde etiket */
+    [class*="orderCard--"] [class*="cardBody--"] > :not([class*="textWithIcons--"]) + [class*="textWithIcons--"],
+    [class*="orderCard--"] [class*="cardBody--"] > [class*="textWithIcons--"]:first-child {
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 0 8px !important;
+      padding: 2px 11px 2px 3px;
+      border: 1px solid #e4dcfb;
+      border-radius: 999px;
+      background: #f3f0ff;
+    }
+    [class*="orderCard--"] [class*="cardBody--"] > :not([class*="textWithIcons--"]) + [class*="textWithIcons--"] [class*="textIcon--"],
+    [class*="orderCard--"] [class*="cardBody--"] > [class*="textWithIcons--"]:first-child [class*="textIcon--"] {
+      background: #ffffff;
     }
     [class*="orderCard--"] [class*="batched--"] {
       margin-top: 6px !important;
@@ -3815,18 +4249,22 @@ const LAYOUT_CSS = `
     [class*="orderCard--"] [class*="locationContainer--"] {
       display: flex !important;
       justify-content: flex-end !important;
-      padding: 0 10px 8px !important;
+      margin: 4px 14px 0 !important;
+      padding: 8px 0 11px !important;
       border: none !important;
+      border-top: 1px dashed #e4def5 !important;
     }
     [class*="orderCard--"] [class*="locationContainer--"] .ant-tag {
       margin: 0 !important;
-      border: none !important;
-      border-radius: 6px !important;
-      background: #f3f2f7 !important;
-      color: #5b556e !important;
+      padding: 1px 9px !important;
+      border: 1px solid #e4dcfb !important;
+      border-radius: 999px !important;
+      background: #f3f0ff !important;
+      color: #5d3ebc !important;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
       font-size: 11px !important;
-      font-weight: 600 !important;
+      font-weight: 700 !important;
+      line-height: 18px !important;
     }
 
     /* ── Kurye / toplayıcı paneli ── */
@@ -3986,7 +4424,10 @@ function navigateInPanel(url) {
 // Seçimin altında iki buton çıkar; tıklanınca sayfaya geçilir, ürün filtresine ad yazılıp
 // eşleşen öneri seçilir ve Uygula'ya basılır. Geçiş sayfa yenilese de iş sessionStorage'da bekler.
 const PRODUCT_FIND_STORAGE_KEY = "getirstok.productFind";
-const PRODUCT_FIND_MAX_AGE_MS = 30 * 1000;
+/** Ürün listesi → raf → barkodist zinciri 30sn'yi aşabilir */
+const PRODUCT_FIND_MAX_AGE_MS = 90 * 1000;
+/** Elle Uygula sonrası zincire devam (ürün listesi→raf veya raf→barkodist) */
+let afterManualProductApply = null;
 const PRODUCT_FIND_TARGETS = {
   products: {
     label: "Ürün listesinde bul",
@@ -4095,18 +4536,197 @@ function productFindSelectionText() {
   const sel = window.getSelection();
   if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
   const anchor = sel.anchorNode?.nodeType === 1 ? sel.anchorNode : sel.anchorNode?.parentElement;
-  if (!anchor?.closest?.(".ant-modal-content.getirstok-order-modal")) return null;
+  if (!anchor?.closest?.(".getirstok-order-modal")) return null;
   if (anchor.closest("input, textarea, [contenteditable='true'], .getirstok-find-pop")) return null;
   const raw = sel.toString();
   if (/\n.*\S/.test(raw.trim())) return null;
   const text = normalizeText(raw);
   if (text.length < 3 || text.length > 150 || /^\d+$/.test(text)) return null;
-  return { text, rect: sel.getRangeAt(0).getBoundingClientRect() };
+  // Stok rozeti için: seçimin olduğu ürün adı hücresi (gramaj span'i seçime karışsa bile)
+  const cell =
+    anchor.closest("td.ant-table-cell") ||
+    anchor.closest("td") ||
+    null;
+  return { text, rect: sel.getRangeAt(0).getBoundingClientRect(), cell };
 }
+
+function productNamesMatchForStock(a, b) {
+  const fa = foldProductName(a);
+  const fb = foldProductName(b);
+  if (!fa || !fb) return false;
+  if (fa === fb) return true;
+  const ba = foldProductName(productNameBase(a));
+  const bb = foldProductName(productNameBase(b));
+  return !!ba && ba === bb;
+}
+
+/** Sipariş detayında ürün adı hücresi */
+function findOrderProductNameCell(name, preferredCell = null) {
+  if (preferredCell?.isConnected) return preferredCell;
+  const roots = [document.querySelector(".getirstok-order-modal")].filter(Boolean);
+  for (const root of roots) {
+    for (const wrap of root.querySelectorAll(".getirstok-barcode-wrap")) {
+      if (productNamesMatchForStock(wrap.dataset.name || "", name)) {
+        return wrap.parentElement || wrap.closest("td");
+      }
+    }
+    for (const table of root.querySelectorAll("table")) {
+      const header = normalizeText(table.querySelector("thead")?.textContent).toLocaleLowerCase("tr-TR");
+      if (!header.includes("ürün adı")) continue;
+      for (const td of table.querySelectorAll("tbody td")) {
+        const cellName = getCleanProductNameFromCell(td);
+        if (cellName && productNamesMatchForStock(cellName, name)) return td;
+        // Gramaj span seçime dahilse ham metin de eşleşir
+        const raw = normalizeText(td.textContent);
+        if (raw.length >= 3 && !/^\d+$/.test(raw) && productNamesMatchForStock(raw, name)) return td;
+      }
+    }
+  }
+  return null;
+}
+
+/** Stok bilgisini ürün adının altına yazar (toast yerine) */
+function setProductStockBadge(name, text, tone = "ok", preferredCell = null) {
+  ensureProductStockStyleOnce();
+  let cell = findOrderProductNameCell(name, preferredCell);
+  // preferredCell adet hücresi olabilir; satırdaki ürün adı hücresine kaydır
+  if (cell) {
+    const row = cell.closest("tr");
+    if (row) {
+      const nameTd = Array.from(row.querySelectorAll("td")).find((td) => {
+        const n = getCleanProductNameFromCell(td);
+        return n && productNamesMatchForStock(n, name);
+      });
+      if (nameTd) cell = nameTd;
+    }
+  }
+  if (!cell) return false;
+  let badge = cell.querySelector(":scope > .getirstok-product-stock");
+  if (!badge) {
+    badge = document.createElement("span");
+    badge.className = "getirstok-product-stock";
+    const wrap = cell.querySelector(":scope > .getirstok-barcode-wrap");
+    if (wrap) cell.insertBefore(badge, wrap);
+    else cell.appendChild(badge);
+  }
+  badge.textContent = text;
+  if (tone === "ok") badge.removeAttribute("data-tone");
+  else badge.setAttribute("data-tone", tone);
+  return true;
+}
+
+/** Eski stil bloğu sayfada kalmış olabilir; stok CSS'ini ayrı id ile her seferinde yazar */
+function ensureProductStockStyleOnce() {
+  let style = document.getElementById("getirstok-product-stock-style");
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "getirstok-product-stock-style";
+    document.head.appendChild(style);
+  }
+  style.textContent = `
+    .getirstok-product-stock {
+      display: block !important;
+      margin-top: 6px !important;
+      padding: 4px 10px !important;
+      width: fit-content !important;
+      max-width: 100% !important;
+      border-radius: 8px !important;
+      background: #1f1b2e !important;
+      color: #ffffff !important;
+      font: 600 12px/1.35 system-ui, sans-serif !important;
+      white-space: nowrap !important;
+      box-shadow: 0 4px 12px -4px rgba(31, 27, 46, 0.45) !important;
+    }
+    .getirstok-product-stock[data-tone="loading"] {
+      background: #5d3ebc !important;
+      opacity: 0.9 !important;
+    }
+    .getirstok-product-stock[data-tone="error"] {
+      background: #7f1d1d !important;
+    }
+  `;
+}
+
+/** Seçilen ürün satırındaki barkod (gösterilmişse) veya katalogdan çözüm */
+function resolveBarcodeForStockLookup(name) {
+  const want = foldProductName(name);
+  const modal = document.querySelector(".getirstok-order-modal");
+  if (modal) {
+    for (const wrap of modal.querySelectorAll(".getirstok-barcode-wrap")) {
+      if (foldProductName(wrap.dataset.name || "") !== want) continue;
+      const fromChoice = wrap.dataset.choice;
+      if (fromChoice && /^\d{7,18}$/.test(fromChoice)) return fromChoice;
+      const num = normalizeText(wrap.querySelector(".getirstok-bc-num")?.textContent).match(/\d{7,18}/);
+      if (num) return num[0];
+      const info = resolveBarcodeInfo(name, wrap.dataset.image || "");
+      if (info.barcode) return info.barcode;
+      if (info.candidates?.length) return { ambiguous: true, candidates: info.candidates };
+    }
+  }
+  const info = resolveBarcodeInfo(name, "");
+  if (info.barcode) return info.barcode;
+  if (info.candidates?.length) return { ambiguous: true, candidates: info.candidates };
+  return null;
+}
+
+function showStockStatus(name, text, tone = "ok", cell = null) {
+  if (!setProductStockBadge(name, text, tone, cell)) showProductFindToast(text);
+}
+
+async function showSelectedProductStock(name, cell = null) {
+  const warehouseId = currentWarehouseId();
+  const depName = WH.warehouseName(warehouseId) || "Depo";
+  const resolved = resolveBarcodeForStockLookup(name);
+  if (!resolved) {
+    showStockStatus(name, `Barkod yok — stok sorulamıyor`, "error", cell);
+    return;
+  }
+  if (resolved.ambiguous) {
+    showStockStatus(name, "Gramaj seç (barkod satırı)", "error", cell);
+    return;
+  }
+  const barcode = resolved;
+  showStockStatus(name, `${depName} stoğu…`, "loading", cell);
+  try {
+    const res = await new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage(
+          { type: "GETIRSTOK_PRODUCT_STOCK", barcode, warehouseId },
+          (r) => resolve(chrome.runtime.lastError ? { ok: false, error: chrome.runtime.lastError.message } : r)
+        );
+      } catch (e) {
+        resolve({ ok: false, error: String(e && e.message) || e });
+      }
+    });
+    if (!res?.ok) {
+      showStockStatus(name, res?.error || "Stok alınamadı", "error", cell);
+      return;
+    }
+    if (res.stock == null) {
+      showStockStatus(name, `${depName}: stok yok`, "error", cell);
+      return;
+    }
+    showStockStatus(name, `${depName} stok: ${res.stock}`, "ok", cell);
+  } catch (e) {
+    showStockStatus(name, `Stok hatası`, "error", cell);
+  }
+}
+
+const PRODUCT_FIND_FEATURE = {
+  products: "findInProductList",
+  shelf: "findInShelfLabel",
+};
 
 function showProductFindPopup() {
   const found = productFindSelectionText();
   if (!found) {
+    hideProductFindPopup();
+    return;
+  }
+  const showProducts = featureOn(PRODUCT_FIND_FEATURE.products);
+  const showShelf = featureOn(PRODUCT_FIND_FEATURE.shelf);
+  const showStock = featureOn("showProductStock");
+  if (!showProducts && !showShelf && !showStock) {
     hideProductFindPopup();
     return;
   }
@@ -4117,6 +4737,7 @@ function showProductFindPopup() {
   // Butona basınca seçim kaybolmasın
   pop.addEventListener("mousedown", (e) => e.preventDefault());
   for (const [target, def] of Object.entries(PRODUCT_FIND_TARGETS)) {
+    if (!featureOn(PRODUCT_FIND_FEATURE[target])) continue;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.textContent = def.label;
@@ -4129,6 +4750,25 @@ function showProductFindPopup() {
     });
     pop.appendChild(btn);
   }
+  if (showStock) {
+    const stockBtn = document.createElement("button");
+    stockBtn.type = "button";
+    stockBtn.textContent = "Stok göster";
+    stockBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const cell = found.cell;
+      hideProductFindPopup();
+      window.getSelection()?.removeAllRanges();
+      trackFeatureUse("showProductStock");
+      void showSelectedProductStock(found.text, cell);
+    });
+    pop.appendChild(stockBtn);
+  }
+  if (!pop.childElementCount) {
+    hideProductFindPopup();
+    return;
+  }
   document.body.appendChild(pop);
   const width = pop.offsetWidth;
   const left = Math.max(8, Math.min(found.rect.left, window.innerWidth - width - 8));
@@ -4139,10 +4779,71 @@ function showProductFindPopup() {
   productFindPopup = pop;
 }
 
-function startProductFind(target, name, productId = null) {
+function closeOpenOrderModalsForNavigation() {
+  for (const btn of document.querySelectorAll(".ant-modal-close, .ant-drawer-close")) {
+    try {
+      btn.click();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/** Bekleyen ürün bulma işini sayfa hazır olunca tekrar dene (zincirde productFindRunning engel olmasın) */
+function kickPendingProductFind(path, delays = [0, 400, 1000, 2000, 3500, 5500, 8000]) {
+  for (const delay of delays) {
+    setTimeout(() => {
+      if (!productFindPending) return;
+      if (path && window.location.pathname !== path) return;
+      if (productFindRunning) {
+        // Önceki adım henüz finally'ye gelmemiş olabilir; kısa sonra bir kez daha dene
+        setTimeout(() => {
+          if (!productFindPending || productFindRunning) return;
+          if (path && window.location.pathname !== path) return;
+          void runPendingProductFind();
+        }, 600);
+        return;
+      }
+      void runPendingProductFind();
+    }, delay);
+  }
+}
+
+function productFindPathLooksLike(target) {
+  const p = window.location.pathname;
+  if (target === "shelf") return p.includes("/shelf-label");
+  if (target === "products") return p.includes("/product/list") || /\/product\/?$/.test(p);
+  return true;
+}
+
+function jobPathMatches(job) {
+  if (!job?.path) return false;
+  const cur = window.location.pathname.replace(/\/+$/, "") || "/";
+  const want = String(job.path).replace(/\/+$/, "") || "/";
+  if (cur === want) return true;
+  // Getir path'i hafif sapsa bile hedef sayfadayız
+  return productFindPathLooksLike(job.target);
+}
+
+function startProductFind(target, name, productId = null, extras = null) {
+  const feat = target === "products" ? "findInProductList" : target === "shelf" ? "findInShelfLabel" : null;
+  if (feat && !featureOn(feat)) {
+    showProductFindToast("Bu özellik ayarlarda kapalı.");
+    return;
+  }
+  if (feat) trackFeatureUse(feat);
+  closeOpenOrderModalsForNavigation();
   const url = PRODUCT_FIND_TARGETS[target].url(currentWarehouseId());
   const path = new URL(url, window.location.origin).pathname;
-  const job = { target, name, productId, path, at: Date.now() };
+  const job = {
+    target,
+    name,
+    productId,
+    path,
+    at: Date.now(),
+    // Ürün listesinde bul → raf sonrası barkodist'e kadar devam
+    openBarkodist: !!(extras && extras.openBarkodist),
+  };
   try {
     sessionStorage.setItem(PRODUCT_FIND_STORAGE_KEY, JSON.stringify(job));
     productFindPending = true;
@@ -4150,17 +4851,32 @@ function startProductFind(target, name, productId = null) {
     /* depolama kapalı */
   }
   if (window.location.pathname === path) {
-    void runPendingProductFind();
+    kickPendingProductFind(path);
+    return;
+  }
+  // Raf Etiketi: SPA pushState eski Ürün Listesi DOM'uyla job'u yiyordu (Uygula yedeği).
+  // Tam yükleme sessionStorage'daki job'u temiz sayfada çalıştırır.
+  if (target === "shelf") {
+    window.location.assign(url);
     return;
   }
   window.history.pushState(window.history.state, "", url);
   window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
-  // Yönlendirici tepki vermezse (sayfa başlığı gelmezse) normal sayfa yüklemesine düş;
-  // bu arada başka sayfaya geçildiyse (ör. Ürün Listesi → Raf Etiketi) dokunma
+  // Yönlendirici tepki vermezse (sayfa başlığı gelmezse) normal sayfa yüklemesine düş
   const title = PRODUCT_FIND_TARGETS[target].title;
   setTimeout(() => {
-    if (window.location.pathname === path && !findCardByTitle(title)) window.location.assign(url);
+    if (window.location.pathname === path && !findProductFindPageCard(title, target)) window.location.assign(url);
   }, 2500);
+  kickPendingProductFind(path);
+}
+
+// Tam sayfa yüklemesinde (raf zinciri location.assign) bekleyen job'u hemen dene
+if (isWarehousePanel && productFindPending) {
+  setTimeout(() => {
+    const job = readPendingProductFind();
+    if (job) kickPendingProductFind(job.path);
+    else if (productFindPending && !productFindRunning) void runPendingProductFind();
+  }, 500);
 }
 
 function findCardByTitle(title) {
@@ -4168,6 +4884,86 @@ function findCardByTitle(title) {
     if (normalizeText(head.textContent).toLocaleLowerCase("tr-TR") === title) return head.closest(".ant-card");
   }
   return null;
+}
+
+/** Başlık kartta veya sayfa üstünde olabilir; filtre paneli olan kapsayıcıyı döner */
+function findProductFindPageCard(title, target = null) {
+  const byHead = findCardByTitle(title);
+  if (byHead) return byHead;
+  const want = normalizeText(title).toLocaleLowerCase("tr-TR");
+  for (const el of document.querySelectorAll(
+    "h1, h2, .ant-page-header-heading-title, [class*='pageTitle'], [class*='PageTitle'], .ant-breadcrumb-link, nav[aria-label] li"
+  )) {
+    const text = normalizeText(el.textContent).toLocaleLowerCase("tr-TR");
+    if (text !== want && !text.includes(want)) continue;
+    const scoped =
+      el.closest(".ant-card") ||
+      el.closest("main") ||
+      el.closest('[class*="layout"]') ||
+      document.body;
+    if (scoped.querySelector(".layout__filter .ant-select, .onboarding-apply-filter, .ant-btn")) return scoped;
+  }
+  // SPA geçişinde eski sayfanın .onboarding-apply-filter'ını asla yeme:
+  // yalnız hedef URL + sayfada doğru başlık metni varken uygula yedeği
+  if (target && !productFindPathLooksLike(target)) return null;
+  const other = target === "shelf" ? "ürün listesi" : target === "products" ? "raf etiketi" : "";
+  if (other && findCardByTitle(other)) return null;
+  const titleStillMissing = !want
+    ? false
+    : !Array.from(
+        document.querySelectorAll(
+          "h1, h2, .ant-card-head-title, .ant-page-header-heading-title, .ant-breadcrumb, [class*='breadcrumb']"
+        )
+      ).some((el) => normalizeText(el.textContent).toLocaleLowerCase("tr-TR").includes(want));
+  if (titleStillMissing) return null;
+  const apply = document.querySelector(".onboarding-apply-filter");
+  if (apply) {
+    return (
+      apply.closest(".ant-card") ||
+      apply.closest("main") ||
+      apply.closest('[class*="layout"]') ||
+      document.body
+    );
+  }
+  return null;
+}
+
+/** Eski: ant-select-selection-search-input — yeni: ant-select-input */
+function findSelectSearchInput(select) {
+  return (
+    select.querySelector("input.ant-select-selection-search-input") ||
+    select.querySelector("input.ant-select-input") ||
+    select.querySelector('input[role="combobox"]') ||
+    select.querySelector("input")
+  );
+}
+
+function findSelectClickTarget(select) {
+  return (
+    select.querySelector(".ant-select-selector") ||
+    select.querySelector(".ant-select-content") ||
+    select
+  );
+}
+
+function selectHasSelectedItems(select) {
+  return !!(
+    select.querySelector(".ant-select-selection-item") ||
+    select.querySelector(".ant-select-content-item .ant-select-selection-item") ||
+    select.querySelector('.ant-select-content-item:not(.ant-select-content-item-suffix)')
+  );
+}
+
+function openSelectOptionList() {
+  return Array.from(
+    document.querySelectorAll(
+      [
+        ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option",
+        ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item",
+        "[class*='ant-select-dropdown']:not([class*='hidden']) [role='option']",
+      ].join(", ")
+    )
+  );
 }
 
 function readPendingProductFind() {
@@ -4187,22 +4983,53 @@ function typeIntoInput(input, value) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-/** Ürün filtresi: arama yapılabilen, kilitli olmayan ilk seçim kutusu */
+/** Ürün filtresi: arama yapılabilen, kilitli olmayan seçim kutusu (Ürün / Ürünler) */
 function findProductFilterSelect(card) {
+  const root =
+    card.querySelector(".layout__filter") ||
+    card.querySelector("form") ||
+    card.querySelector('[class*="filter"]') ||
+    card;
   const selects = Array.from(
-    card.querySelectorAll(".layout__filter .ant-select.ant-select-show-search:not(.ant-select-disabled)")
+    root.querySelectorAll(
+      [
+        ".ant-select.ant-select-show-search:not(.ant-select-disabled)",
+        ".ant-select:not(.ant-select-disabled):has(input)",
+      ].join(", ")
+    )
   ).filter(
     (s) =>
       !s.closest('[aria-label="saved-queries-dropdown"]') &&
-      !s.querySelector('input[aria-label="saved-queries-dropdown"]')
+      !s.querySelector('input[aria-label="saved-queries-dropdown"]') &&
+      !s.closest(".ant-pagination") &&
+      !s.closest(".ant-table")
   );
+  const placeholderText = (s) =>
+    normalizeText(
+      s.querySelector(".ant-select-selection-placeholder, .ant-select-placeholder")?.textContent ||
+        s.querySelector("input[aria-label]")?.getAttribute("aria-label") ||
+        s.getAttribute("aria-label") ||
+        ""
+    ).toLocaleLowerCase("tr-TR");
   return (
-    selects.find((s) =>
-      normalizeText(s.querySelector(".ant-select-selection-placeholder")?.textContent)
-        .toLocaleLowerCase("tr-TR")
-        .includes("ürün")
-    ) || selects[0] || null
+    selects.find((s) => /ürün/.test(placeholderText(s))) ||
+    selects.find((s) => !/soğuk|raf|depo|durum|kapsam|kategori|market/i.test(placeholderText(s))) ||
+    selects[0] ||
+    null
   );
+}
+
+function findFilterActionButton(card, label) {
+  const want = normalizeText(label).toLocaleLowerCase("tr-TR");
+  const nodes = card.querySelectorAll(
+    ".onboarding-apply-filter, .onboarding-clear-filter, button, .ant-btn, a.ant-btn"
+  );
+  for (const el of nodes) {
+    if (normalizeText(el.textContent).toLocaleLowerCase("tr-TR") === want) return el;
+  }
+  if (want === "uygula") return card.querySelector(".onboarding-apply-filter");
+  if (want === "temizle") return card.querySelector(".onboarding-clear-filter");
+  return null;
 }
 
 async function runPendingProductFind() {
@@ -4212,19 +5039,62 @@ async function runPendingProductFind() {
     productFindPending = false;
     return;
   }
-  if (window.location.pathname !== job.path) return;
-  const card = findCardByTitle(PRODUCT_FIND_TARGETS[job.target]?.title || "");
-  const select = card && findProductFilterSelect(card);
-  if (!select) return;
+  if (!jobPathMatches(job)) return;
   productFindRunning = true;
-  productFindPending = false;
-  sessionStorage.removeItem(PRODUCT_FIND_STORAGE_KEY);
   try {
+    const title = PRODUCT_FIND_TARGETS[job.target]?.title || "";
+    showProductFindToast(
+      job.target === "shelf" ? "Raf Etiketi sayfası hazırlanıyor…" : "Ürün listesi hazırlanıyor…"
+    );
+    // Başlık eşleşmeden job silinmesin (SPA'da eski sayfa Uygula'sı yanıltmasın)
+    const card = await waitForElement(() => findProductFindPageCard(title, job.target), 15000);
+    const select = card && (await waitForElement(() => findProductFilterSelect(card), 5000));
+    if (!card || !select) {
+      productFindPending = true;
+      showProductFindToast("Filtre paneli bulunamadı; sayfayı yenileyip tekrar dene.");
+      return;
+    }
+    productFindPending = false;
+    sessionStorage.removeItem(PRODUCT_FIND_STORAGE_KEY);
+
+    if (job.target === "shelf") {
+      showProductFindToast(
+        job.productId
+          ? `Raf Etiketi'nde aranıyor: ${job.productId}`
+          : `Raf Etiketi'nde aranıyor: ${job.name}`
+      );
+    }
+
+    // Elle seçim olursa zincire devam et
+    afterManualProductApply = async () => {
+      if (job.target === "products") {
+        if (featureOn("findInShelfLabel")) await continueToShelfWithProductId(card, job.name);
+      } else if (job.target === "shelf" && job.openBarkodist) await continueToBarkodistFromShelf(card);
+    };
+
     const picked = await findProductInFilter(card, select, job);
-    if (picked && job.target === "products") await continueToShelfWithProductId(card, picked);
+    if (picked) {
+      afterManualProductApply = null;
+      if (job.target === "products") {
+        // Raf adımı ayrı bir job; ayarda kapalıysa zinciri bitir
+        if (!featureOn("findInShelfLabel")) return;
+        productFindRunning = false;
+        await continueToShelfWithProductId(card, picked);
+        return;
+      }
+      if (job.target === "shelf" && job.openBarkodist) await continueToBarkodistFromShelf(card);
+    }
   } catch (error) {
     console.warn("[GetirStok] Ürün bulma:", error);
     showProductFindToast("Ürün otomatik seçilemedi; filtreden elle seçebilirsin.");
+    try {
+      const title = PRODUCT_FIND_TARGETS[job.target]?.title || "";
+      const card = findProductFindPageCard(title, job.target);
+      const select = card && findProductFilterSelect(card);
+      if (card && select) armApplyOnProductSelect(card, select);
+    } catch {
+      /* ignore */
+    }
   } finally {
     productFindRunning = false;
   }
@@ -4232,16 +5102,140 @@ async function runPendingProductFind() {
 
 const openOptionText = (o) => normalizeText(o.textContent).toLocaleLowerCase("tr-TR");
 
+/** `8'li(100 g)` ile `8'li (100 g)` aynı sayılsın; Getir listesi boşluksuz aramayı bulamıyor */
+function foldProductName(s) {
+  return normalizeText(s)
+    .replace(/\s*\(/g, " (")
+    .replace(/\(\s+/g, "(")
+    .replace(/\s+\)/g, ")")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase("tr-TR");
+}
+
+function productNameBase(s) {
+  return normalizeText(String(s || "").replace(/\s*\([^)]*\)\s*$/, "")).trim();
+}
+
+function productNameSize(s) {
+  const m = String(s || "").match(/\(([^)]*)\)\s*$/);
+  return m ? normalizeText(m[1]).toLocaleLowerCase("tr-TR") : "";
+}
+
+/**
+ * Birden çok öneride: birebir → tek gramaj eşleşmesi → tek önek.
+ * Birden fazla aday varsa null (kullanıcı seçsin; seçince Uygula otomatik).
+ */
+function pickBestProductOption(options, jobName) {
+  if (!options?.length) return null;
+  const want = foldProductName(jobName);
+  const base = foldProductName(productNameBase(jobName));
+  const size = productNameSize(jobName);
+
+  const exact = options.find((o) => foldProductName(o.textContent) === want);
+  if (exact) return exact;
+
+  if (size) {
+    const bySize = options.filter((o) => {
+      const t = foldProductName(o.textContent);
+      return (t.startsWith(base) || t.includes(base)) && productNameSize(o.textContent) === size;
+    });
+    if (bySize.length === 1) return bySize[0];
+    // Aynı gramajda birden çok farklı ürün (ör. Dimes Elma vs Vişne&Elma) → elle seçim
+    if (bySize.length > 1) return null;
+  }
+
+  const prefixed = options.filter((o) => foldProductName(o.textContent).startsWith(base));
+  if (prefixed.length === 1) return prefixed[0];
+  if (options.length === 1) return options[0];
+  // Karper gibi: önek ortak, gramaj seçimde ayırt eder; gramaj yoksa en üsttekini al
+  if (prefixed.length > 1 && !size) return prefixed[0];
+  if (prefixed.length > 1 && size) {
+    // Gramajlı aramada önekli çok sonuç ama size filtresi tutmadı → en yakın üst
+    return prefixed[0];
+  }
+  return null;
+}
+
+/** Otomatik seçilemeyen durumda: kullanıcı ürün seçince bir kez Uygula'ya bas */
+let productFindApplyArm = null;
+
+function disarmApplyOnProductSelect() {
+  if (!productFindApplyArm) return;
+  try {
+    productFindApplyArm.mo?.disconnect();
+  } catch {
+    /* ignore */
+  }
+  if (productFindApplyArm.onClick) {
+    document.removeEventListener("click", productFindApplyArm.onClick, true);
+  }
+  productFindApplyArm = null;
+}
+
+function armApplyOnProductSelect(card, select) {
+  disarmApplyOnProductSelect();
+  if (!card || !select) return;
+  const until = Date.now() + 90 * 1000;
+  let armedHadSelection = selectHasSelectedItems(select);
+
+  const tryApply = () => {
+    if (!productFindApplyArm || Date.now() > until) {
+      disarmApplyOnProductSelect();
+      return;
+    }
+    if (!selectHasSelectedItems(select)) return;
+    // Zaten seçiliyken arm'landıysa, yeni bir seçim gelmesini bekle
+    if (armedHadSelection) {
+      armedHadSelection = false;
+      return;
+    }
+    const apply = card.querySelector(".onboarding-apply-filter");
+    if (!apply) return;
+    disarmApplyOnProductSelect();
+    simulateClick(apply);
+    showProductFindToast("Ürün seçildi — filtre uygulandı.");
+    const next = afterManualProductApply;
+    afterManualProductApply = null;
+    if (typeof next === "function") {
+      void (async () => {
+        await sleep(500);
+        try {
+          await next();
+        } catch (e) {
+          console.warn("[GetirStok] Elle seçim sonrası zincir:", e);
+        }
+      })();
+    }
+  };
+
+  const mo = new MutationObserver(() => {
+    setTimeout(tryApply, 50);
+  });
+  mo.observe(select, { childList: true, subtree: true, characterData: true, attributes: true });
+
+  const onClick = (e) => {
+    const opt = e.target?.closest?.(
+      ".ant-select-item-option, .ant-select-item, [role='option']"
+    );
+    if (!opt) return;
+    setTimeout(tryApply, 120);
+  };
+  document.addEventListener("click", onClick, true);
+  productFindApplyArm = { mo, onClick, until };
+  showProductFindToast("Listeden ürünü seç; Uygula otomatik basılacak.");
+}
+
 /** Arama kutusuna yazıp açılan önerileri bekler; `accept` uymayan (eski) öneriler sayılmaz */
 async function searchSelectOptions(select, input, keyword, accept) {
-  simulateClick(select.querySelector(".ant-select-selector") || select);
+  simulateClick(findSelectClickTarget(select));
   input.focus();
   typeIntoInput(input, "");
   typeIntoInput(input, keyword);
+  // Yeni antd bazen input event yetmez; change de gönder
+  input.dispatchEvent(new Event("change", { bubbles: true }));
   return waitForElement(() => {
-    const list = Array.from(
-      document.querySelectorAll(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option")
-    ).filter(accept);
+    const list = openSelectOptionList().filter(accept);
     return list.length > 0 ? list : null;
   }, 8000);
 }
@@ -4252,54 +5246,74 @@ async function searchSelectOptions(select, input, keyword, accept) {
  * sonuç yoksa adla aranır. @returns seçilen önerinin adı; seçilemediyse null
  */
 async function findProductInFilter(card, select, job) {
-  const want = normalizeText(job.name).toLocaleLowerCase("tr-TR");
-  // Getir araması parantezli gramajla bulamayabilir; yazarken gramaj atılır, seçerken kullanılır
-  const keyword = normalizeText(job.name.replace(/\s*\([^)]*\)\s*$/, ""));
-  const keywordLower = keyword.toLocaleLowerCase("tr-TR");
+  const wantFolded = foldProductName(job.name);
+  // Getir: parantez yapışık aramada "Veri Yok"; gramajı yazma, yalnız ürün adı
+  const keyword = productNameBase(job.name);
+  const keywordLower = foldProductName(keyword);
 
   // Önceki filtre (seçili ürünler) kalmasın
-  const clear = card.querySelector(".onboarding-clear-filter");
-  if (clear && select.querySelector(".ant-select-selection-item")) {
+  const clear = findFilterActionButton(card, "temizle");
+  if (clear && selectHasSelectedItems(select)) {
     simulateClick(clear);
     await sleep(400);
   }
-  const input = select.querySelector("input.ant-select-selection-search-input");
+  const input = findSelectSearchInput(select);
   if (!input) throw new Error("arama kutusu yok");
 
   let pick = null;
   let options = null;
   if (job.productId) {
-    // Arama sonucu gelmeden görünen varsayılan liste seçilmesin: yalnız aynı ad kabul
-    options = await searchSelectOptions(select, input, job.productId, (o) => openOptionText(o) === want);
-    if (options) pick = options[0];
+    const idLower = String(job.productId).toLowerCase();
+    // Ürün ID ile ara; öneride ad veya ID geçebilir
+    options = await searchSelectOptions(select, input, job.productId, (o) => {
+      const t = foldProductName(o.textContent);
+      return t === wantFolded || t.includes(idLower) || t.includes(keywordLower);
+    });
+    if (options) {
+      pick =
+        options.length === 1
+          ? options[0]
+          : pickBestProductOption(options, job.name) ||
+            options.find((o) => foldProductName(o.textContent).includes(idLower)) ||
+            null;
+    }
   }
   if (!pick) {
-    options = await searchSelectOptions(select, input, keyword, (o) => openOptionText(o).includes(keywordLower));
+    options = await searchSelectOptions(select, input, keyword, (o) =>
+      foldProductName(o.textContent).includes(keywordLower)
+    );
     if (!options) {
-      showProductFindToast(`"${keyword}" için ürün bulunamadı.`);
+      showProductFindToast(`"${keyword}" için ürün bulunamadı — elle arayıp seç.`);
+      armApplyOnProductSelect(card, select);
       return null;
     }
-    const exact = options.find((o) => openOptionText(o) === want);
-    const prefixed = options.filter((o) => openOptionText(o).startsWith(keywordLower));
-    pick = exact || (prefixed.length === 1 ? prefixed[0] : options.length === 1 ? options[0] : null);
+    pick = pickBestProductOption(options, job.name);
   }
   if (!pick) {
-    showProductFindToast("Birden çok ürün var; listeden doğru olanı seç.");
+    armApplyOnProductSelect(card, select);
     return null;
   }
   const pickedName = normalizeText(pick.textContent);
   simulateClick(pick);
-  await sleep(250);
+  await sleep(300);
+  if (!selectHasSelectedItems(select)) {
+    // Tıklama tutmadı; kullanıcı seçince Uygula basılsın
+    armApplyOnProductSelect(card, select);
+    return null;
+  }
   // Çoklu seçimde liste açık kalır; kapat
   input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
-  const apply = card.querySelector(".onboarding-apply-filter");
+  const apply = findFilterActionButton(card, "uygula");
   if (apply) simulateClick(apply);
+  else showProductFindToast("Ürün seçildi; Uygula'ya bas.");
+  disarmApplyOnProductSelect();
   return pickedName;
 }
 
 /** Ürün Listesi sonucundan ürün kimliğini okur (tablo filtreyle yenilenene kadar bekler) */
 async function readProductIdFromList(card, name) {
-  const want = normalizeText(name).toLocaleLowerCase("tr-TR");
+  const want = foldProductName(name);
+  const wantBase = foldProductName(productNameBase(name));
   return waitForElement(() => {
     const table = card.querySelector(".ant-table-wrapper table");
     if (!table) return null;
@@ -4307,14 +5321,22 @@ async function readProductIdFromList(card, name) {
       normalizeText(th.textContent).toLocaleLowerCase("tr-TR")
     );
     const idCol = headers.findIndex((h) => h === "ürün ıd" || h === "ürün id");
-    const nameCol = headers.indexOf("ürün adı");
-    if (idCol < 0 || nameCol < 0) return null;
+    const nameCol = headers.findIndex((h) => h.includes("ürün adı"));
+    if (idCol < 0) return null;
     const rows = Array.from(table.querySelectorAll(":scope > tbody > tr.ant-table-row"));
     // Filtre uygulanmadan önceki liste de bu ürünü içerebilir; yalnız tek satır kalınca okunur
     if (rows.length !== 1) return null;
     const cells = rows[0].children;
-    if (normalizeText(cells[nameCol]?.textContent).toLocaleLowerCase("tr-TR") !== want) return null;
-    return normalizeText(cells[idCol]?.textContent).match(/[a-f0-9]{24}/i)?.[0] || null;
+    const id = normalizeText(cells[idCol]?.textContent).match(/[a-f0-9]{24}/i)?.[0] || null;
+    if (!id) return null;
+    if (nameCol >= 0) {
+      const rowName = foldProductName(cells[nameCol]?.textContent);
+      // Tam / önek uyumu yoksa da tek satır filtrelenmişse ID'yi kabul et
+      if (rowName && rowName !== want && !rowName.includes(wantBase) && !want.includes(foldProductName(productNameBase(cells[nameCol]?.textContent)))) {
+        /* yine de tek satır — devam */
+      }
+    }
+    return id;
   }, 10000);
 }
 
@@ -4336,6 +5358,7 @@ async function copyText(text) {
 }
 
 async function continueToShelfWithProductId(card, name) {
+  if (!featureOn("findInShelfLabel")) return;
   const productId = await readProductIdFromList(card, name);
   if (!productId) {
     showProductFindToast("Ürün ID okunamadı; raf etiketine geçilmedi.");
@@ -4344,7 +5367,52 @@ async function continueToShelfWithProductId(card, name) {
   const copied = await copyText(productId);
   showProductFindToast(`${copied ? "Ürün ID kopyalandı" : "Ürün ID"}: ${productId} — raf etiketine geçiliyor`);
   await sleep(700);
-  startProductFind("shelf", name, productId);
+  // Raf sonrası barkodu alıp Barkodist'e gidecek
+  startProductFind("shelf", name, productId, { openBarkodist: true });
+}
+
+/** Raf Etiketi tablosundan tek satırın barkodunu okur */
+async function readBarcodeFromShelfTable(card) {
+  return waitForElement(() => {
+    const table =
+      card.querySelector(".ant-table-wrapper table") ||
+      card.querySelector("table") ||
+      document.querySelector(".ant-table-wrapper table");
+    if (!table) return null;
+    const headers = Array.from(table.querySelectorAll(":scope > thead > tr > th"), (th) =>
+      normalizeText(th.textContent).toLocaleLowerCase("tr-TR")
+    );
+    const barcodeCol = headers.findIndex((h) => h.includes("barkod"));
+    if (barcodeCol < 0) return null;
+    const rows = Array.from(table.querySelectorAll(":scope > tbody > tr.ant-table-row"));
+    if (rows.length !== 1) return null;
+    const cell = rows[0].children[barcodeCol];
+    if (!cell) return null;
+    for (const tag of cell.querySelectorAll(".ant-tag")) {
+      const t = normalizeText(tag.textContent);
+      if (/^\d{7,18}$/.test(t)) return t;
+    }
+    const m = normalizeText(cell.textContent).match(/\d{7,18}/);
+    return m?.[0] || null;
+  }, 12000);
+}
+
+/** Raf filtresi uygulandıktan sonra barkodu al → Barkodist */
+async function continueToBarkodistFromShelf(card) {
+  showProductFindToast("Barkod okunuyor…");
+  const barcode = await readBarcodeFromShelfTable(card);
+  if (!barcode) {
+    showProductFindToast("Barkod okunamadı; tablodan elle tıklayabilirsin.");
+    return;
+  }
+  const copied = await copyText(barcode);
+  showProductFindToast(`${copied ? "Barkod kopyalandı" : "Barkod"}: ${barcode} — Barkodist açılıyor`);
+  await sleep(400);
+  try {
+    chrome.runtime.sendMessage({ type: "GETIRSTOK_BARKODIST_OPEN", barcode }, () => void chrome.runtime.lastError);
+  } catch {
+    showProductFindToast("Barkodist açılamadı; eklentiyi yenile.");
+  }
 }
 
 if (isWarehousePanel) {
@@ -4360,6 +5428,76 @@ if (isWarehousePanel) {
     if (!e.target.closest?.(".getirstok-find-pop")) hideProductFindPopup();
   });
   window.addEventListener("scroll", hideProductFindPopup, true);
+
+  // Raf Etiketi (ve benzeri) tablolarında barkod etiketine tık → barkodist.com
+  ensureBarkodistClickStyleOnce();
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const barcode = extractShelfBarcodeFromClick(e.target);
+      if (!barcode) return;
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        chrome.runtime.sendMessage({ type: "GETIRSTOK_BARKODIST_OPEN", barcode }, () => void chrome.runtime.lastError);
+      } catch {
+        /* eklenti bağlamı yok */
+      }
+      showProductFindToast(`Barkodist: ${barcode}`);
+    },
+    true
+  );
+}
+
+/** Ürün barkodu gibi görünen metin (BNK.xxx lokasyonlarını eleme) */
+function looksLikeProductBarcodeText(text) {
+  return /^\d{7,18}$/.test(normalizeText(text));
+}
+
+function extractShelfBarcodeFromClick(target) {
+  if (!target?.closest) return null;
+  // Sipariş detayı / eklenti barkod kartı kendi akışına kalsın
+  if (target.closest(".getirstok-order-modal, .getirstok-bc-card, .getirstok-find-pop")) {
+    return null;
+  }
+  const tag =
+    target.closest(".ant-tag") ||
+    (looksLikeProductBarcodeText(target.textContent) && target.childElementCount === 0 ? target : null);
+  if (!tag) return null;
+  const text = normalizeText(tag.textContent);
+  if (!looksLikeProductBarcodeText(text)) return null;
+  // Tabloda Barkodlar sütunu tercihen; yoksa yine de sayısal etiket kabul
+  const cell = tag.closest("td, th");
+  if (cell) {
+    const table = cell.closest("table");
+    const headers = Array.from(table?.querySelectorAll(":scope > thead th") || []).map((th) =>
+      normalizeText(th.textContent).toLocaleLowerCase("tr-TR")
+    );
+    const col = cell.cellIndex;
+    if (headers.length && col >= 0 && headers[col] && !headers[col].includes("barkod")) {
+      // Başlık barkod değilse yine de saf barkod etiketine izin ver (tek sütunluk özel gridler)
+      if (!/barkod/i.test(headers.join(" "))) return text;
+      return null;
+    }
+  }
+  return text;
+}
+
+function ensureBarkodistClickStyleOnce() {
+  if (document.getElementById("getirstok-barkodist-style")) return;
+  const style = document.createElement("style");
+  style.id = "getirstok-barkodist-style";
+  style.textContent = `
+    .ant-table-tbody .ant-tag {
+      cursor: pointer;
+    }
+    .ant-table-tbody .ant-tag:hover {
+      filter: brightness(0.97);
+      box-shadow: 0 0 0 1px #5d3ebc55;
+    }
+  `;
+  document.head.appendChild(style);
 }
 
 function createDashboardLinkTab(tab) {
@@ -4447,6 +5585,11 @@ const BOARD_SEARCH_CACHE_MS = 15 * 60 * 1000;
 const BOARD_SEARCH_FAIL_MS = 2 * 60 * 1000;
 let boardSearchQuery = "";
 let boardSearchTimer = null;
+/** Son yazımdan 15 sn sonra aramayı temizle */
+const BOARD_SEARCH_IDLE_CLEAR_MS = 15 * 1000;
+let boardSearchIdleTimer = null;
+/** Sayfa/sekme değişince temizlik için son path */
+let boardSearchLastPath = "";
 let boardScanRunning = false;
 let boardScanDone = 0;
 let boardScanTotal = 0;
@@ -4515,7 +5658,7 @@ function applyBoardFilter() {
 function visibleOrderModalContent() {
   for (const wrap of document.querySelectorAll(".ant-modal-wrap")) {
     if (getComputedStyle(wrap).display === "none") continue;
-    const content = wrap.querySelector(".ant-modal-content");
+    const content = wrap.querySelector(MODAL_BOX_SELECTOR);
     if (content) return content;
   }
   return null;
@@ -4618,6 +5761,21 @@ async function runBoardScan() {
   }
 }
 
+function clearBoardSearchIdleTimer() {
+  clearTimeout(boardSearchIdleTimer);
+  boardSearchIdleTimer = null;
+}
+
+/** Yazım/açılıştan 15 sn sonra kutuyu kapatıp temizler */
+function armBoardSearchIdleClear() {
+  clearBoardSearchIdleTimer();
+  boardSearchIdleTimer = setTimeout(() => {
+    boardSearchIdleTimer = null;
+    if (!boardSearchOpen && !boardSearchQuery) return;
+    setBoardSearchOpen(false);
+  }, BOARD_SEARCH_IDLE_CLEAR_MS);
+}
+
 function onBoardSearchInput(value) {
   boardSearchQuery = value;
   clearTimeout(boardSearchTimer);
@@ -4625,23 +5783,34 @@ function onBoardSearchInput(value) {
     applyBoardFilter();
     if (boardSearchTokens().length > 0) void runBoardScan();
   }, 220);
+  if (normalizeText(value)) armBoardSearchIdleClear();
+  else clearBoardSearchIdleTimer();
 }
 
 let boardSearchOpen = false;
-let boardSearchOutsideBound = false;
 
-/** Arama çubuğunu açar/kapatır. Kapanınca arama temizlenir ve pano varsayılan görünümüne döner. */
+/** Arama çubuğunu açar/kapatır. Kapanınca arama temizlenir ve pano varsayılan görünümüne döner.
+ * Dışarı tıklayınca kapanmaz; yalnız Paket ara düğmesi, Escape, 15 sn idle veya sayfa değişince kapanır. */
 function setBoardSearchOpen(open) {
   const bar = document.getElementById(BOARD_SEARCH_ID);
   boardSearchOpen = open;
-  if (!bar) return;
+  if (!bar) {
+    if (!open) {
+      clearBoardSearchIdleTimer();
+      clearTimeout(boardSearchTimer);
+      boardSearchQuery = "";
+    }
+    return;
+  }
   bar.dataset.open = open ? "1" : "0";
   bar.querySelector(".getirstok-board-search-toggle")?.setAttribute("aria-expanded", String(open));
   const input = bar.querySelector(".getirstok-board-search-input");
   if (open) {
+    if (boardSearchQuery) armBoardSearchIdleClear();
     setTimeout(() => input?.focus(), 80);
     return;
   }
+  clearBoardSearchIdleTimer();
   clearTimeout(boardSearchTimer);
   boardSearchQuery = "";
   if (input) {
@@ -4656,6 +5825,9 @@ function buildBoardSearchBar() {
   bar.id = BOARD_SEARCH_ID;
   bar.dataset.open = boardSearchOpen ? "1" : "0";
 
+  const shell = document.createElement("div");
+  shell.className = "getirstok-board-search-shell";
+
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "getirstok-board-search-toggle";
@@ -4664,20 +5836,18 @@ function buildBoardSearchBar() {
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Paket ara</span>';
   toggle.addEventListener("click", () => setBoardSearchOpen(!boardSearchOpen));
 
-  const panel = document.createElement("div");
-  panel.className = "getirstok-board-search-panel";
-  const row = document.createElement("div");
-  row.className = "getirstok-board-search-row";
+  const expand = document.createElement("div");
+  expand.className = "getirstok-board-search-expand";
   const input = document.createElement("input");
   input.type = "search";
   input.className = "getirstok-board-search-input";
-  input.placeholder = "Ürün (eker ayran), BNK.050, kurye veya toplayıcı adı…";
+  input.placeholder = "Ürün, BNK, kurye veya toplayıcı…";
   input.autocomplete = "off";
   input.spellcheck = false;
   input.value = boardSearchQuery;
   input.addEventListener("input", () => onBoardSearchInput(input.value));
   input.addEventListener("keydown", (e) => {
-    e.stopPropagation(); // panelin kısayolları yazarken devreye girmesin
+    e.stopPropagation();
     if (e.key === "Escape") setBoardSearchOpen(false);
   });
   const clear = document.createElement("button");
@@ -4692,50 +5862,40 @@ function buildBoardSearchBar() {
   });
   const status = document.createElement("span");
   status.className = "getirstok-board-search-status";
-  row.append(input, clear, status);
-  panel.append(row);
-  bar.append(toggle, panel);
-
-  // Çubuğun dışına (gerçek) dokunma/tıklama kapatır; taramanın sahte tıklamaları (isTrusted=false) sayılmaz
-  if (!boardSearchOutsideBound) {
-    boardSearchOutsideBound = true;
-    document.addEventListener(
-      "pointerdown",
-      (e) => {
-        if (!e.isTrusted || !boardSearchOpen) return;
-        const current = document.getElementById(BOARD_SEARCH_ID);
-        if (current && !current.contains(e.target)) setBoardSearchOpen(false);
-      },
-      true
-    );
-  }
+  expand.append(input, clear, status);
+  shell.append(toggle, expand);
+  bar.append(shell);
   return bar;
 }
 
 const BOARD_SEARCH_CSS = `
-#${BOARD_SEARCH_ID}{display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:0 0 8px}
-#${BOARD_SEARCH_ID} .getirstok-board-search-toggle{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid #d9d2ee;border-radius:999px;background:#fff;color:#5d3ebc;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(93,62,188,.1);transition:background .15s,box-shadow .15s}
+#${BOARD_SEARCH_ID}{display:flex;align-items:center;margin:0 0 8px;max-width:100%}
+#${BOARD_SEARCH_ID} .getirstok-board-search-shell{display:inline-flex;align-items:center;max-width:min(560px,100%);height:34px;padding:0;border:1px solid #d9d2ee;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(93,62,188,.1);overflow:hidden;transition:border-color .18s,box-shadow .18s,max-width .28s ease}
+#${BOARD_SEARCH_ID}[data-open="1"] .getirstok-board-search-shell{max-width:min(560px,100%);border-color:#5d3ebc;box-shadow:0 0 0 2px rgba(93,62,188,.12),0 1px 3px rgba(93,62,188,.1)}
+#${BOARD_SEARCH_ID} .getirstok-board-search-toggle{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;height:34px;padding:0 14px;border:none;border-radius:999px;background:transparent;color:#5d3ebc;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 #${BOARD_SEARCH_ID} .getirstok-board-search-toggle:hover{background:#f6f3ff}
-#${BOARD_SEARCH_ID}[data-open="1"] .getirstok-board-search-toggle{background:#5d3ebc;border-color:#5d3ebc;color:#fff}
-#${BOARD_SEARCH_ID} .getirstok-board-search-panel{align-self:stretch;max-height:0;opacity:0;overflow:hidden;visibility:hidden;transition:max-height .22s ease,opacity .18s ease,margin-top .22s ease,visibility 0s linear .22s}
-#${BOARD_SEARCH_ID}[data-open="1"] .getirstok-board-search-panel{max-height:72px;opacity:1;visibility:visible;margin-top:8px;transition:max-height .22s ease,opacity .18s ease,margin-top .22s ease,visibility 0s}
-#${BOARD_SEARCH_ID} .getirstok-board-search-row{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff;border:1px solid #e6e0f5;border-radius:12px;box-shadow:0 1px 4px rgba(93,62,188,.08)}
-#${BOARD_SEARCH_ID} .getirstok-board-search-input{flex:1 1 auto;min-width:160px;height:36px;padding:0 12px;border:1px solid #d9d2ee;border-radius:8px;font-size:14px;outline:none;background:#fff}
-#${BOARD_SEARCH_ID} .getirstok-board-search-input:focus{border-color:#5d3ebc;box-shadow:0 0 0 2px rgba(93,62,188,.15)}
-#${BOARD_SEARCH_ID} .getirstok-board-search-clear{height:36px;padding:0 12px;border:1px solid #d9d2ee;border-radius:8px;background:#f6f3ff;color:#5d3ebc;font-weight:600;cursor:pointer}
+#${BOARD_SEARCH_ID}[data-open="1"] .getirstok-board-search-toggle{background:#5d3ebc;color:#fff;border-radius:999px 0 0 999px}
+#${BOARD_SEARCH_ID} .getirstok-board-search-expand{display:flex;align-items:center;gap:6px;width:0;min-width:0;opacity:0;overflow:hidden;padding:0;pointer-events:none;transition:width .28s ease,opacity .2s ease,padding .28s ease}
+#${BOARD_SEARCH_ID}[data-open="1"] .getirstok-board-search-expand{width:min(420px,70vw);opacity:1;padding:0 10px 0 4px;pointer-events:auto}
+#${BOARD_SEARCH_ID} .getirstok-board-search-input{flex:1 1 auto;min-width:0;width:100%;height:28px;padding:0 8px;border:none;border-radius:0;font-size:13.5px;outline:none;background:transparent;color:#1f1b2e}
+#${BOARD_SEARCH_ID} .getirstok-board-search-input::placeholder{color:#9b93b5}
+#${BOARD_SEARCH_ID} .getirstok-board-search-clear{flex:0 0 auto;height:26px;padding:0 10px;border:none;border-radius:999px;background:#efeafc;color:#5d3ebc;font-size:12px;font-weight:600;cursor:pointer}
 #${BOARD_SEARCH_ID} .getirstok-board-search-clear[hidden]{display:none}
-#${BOARD_SEARCH_ID} .getirstok-board-search-status{font-size:13px;font-weight:600;color:#5d3ebc;white-space:nowrap}
+#${BOARD_SEARCH_ID} .getirstok-board-search-status{flex:0 0 auto;font-size:12px;font-weight:600;color:#5d3ebc;white-space:nowrap;max-width:7em;overflow:hidden;text-overflow:ellipsis}
 [data-getirstok-search-hide]{display:none!important}
 html[data-getirstok-scanning] .ant-modal-root,html[data-getirstok-scanning] .ant-modal-mask,html[data-getirstok-scanning] .ant-modal-wrap{opacity:0!important;pointer-events:none!important}
 html[data-getirstok-scanning] body{overflow:auto!important;width:auto!important}
 `;
 
 function ensureBoardSearchStyleOnce() {
-  if (document.getElementById("getirstok-board-search-style")) return;
-  const style = document.createElement("style");
-  style.id = "getirstok-board-search-style";
+  let style = document.getElementById("getirstok-board-search-style");
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "getirstok-board-search-style";
+    (document.head || document.documentElement).appendChild(style);
+  }
+  // Eski dikey panel CSS'i sayfada kalmasın
   style.textContent = BOARD_SEARCH_CSS;
-  (document.head || document.documentElement).appendChild(style);
 }
 
 function removeBoardSearch() {
@@ -4746,14 +5906,27 @@ function removeBoardSearch() {
 }
 
 function decorateBoardSearch() {
+  const path = window.location.pathname;
+  if (boardSearchLastPath && boardSearchLastPath !== path && (boardSearchOpen || boardSearchQuery)) {
+    setBoardSearchOpen(false);
+  }
+  boardSearchLastPath = path;
+
   const board = document.querySelector('[class*="ordersList--"]');
   let bar = document.getElementById(BOARD_SEARCH_ID);
   if (!board) {
     bar?.remove(); // sipariş panosu olmayan sekmelerde (harita vb.) görünmesin
+    if (boardSearchOpen || boardSearchQuery) setBoardSearchOpen(false);
     return;
   }
   ensureBoardSearchStyleOnce();
+  // Eski dikey panel yapısı kaldıysa yeniden kur (yan genişleyen kabuk)
+  if (bar && !bar.querySelector(".getirstok-board-search-shell")) {
+    bar.remove();
+    bar = null;
+  }
   if (!bar) bar = buildBoardSearchBar();
+  bar.dataset.open = boardSearchOpen ? "1" : "0";
   const tabs = board.closest('.ant-tabs[aria-label="Main navigation tabs"]');
   const holder = tabs?.querySelector(":scope > .ant-tabs-content-holder");
   if (tabs && holder) {

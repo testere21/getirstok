@@ -21,6 +21,14 @@ import {
   Scale,
   Plus,
   ShoppingBasket,
+  PackageSearch,
+  PackageX,
+  PackagePlus,
+  CalendarClock,
+  Calendar,
+  AlertTriangle,
+  CheckCircle2,
+  Settings2,
 } from "lucide-react";
 import { AddProductModal } from "./components/AddProductModal";
 import { ManualAddProductModal } from "./components/ManualAddProductModal";
@@ -34,19 +42,11 @@ import { ListSkeleton } from "./components/ListSkeleton";
 import { EmptyState } from "./components/EmptyState";
 import { ErrorMessage } from "./components/ErrorMessage";
 import { Toast, type ToastType } from "./components/Toast";
-import {
-  PackageSearch,
-  PackageX,
-  PackagePlus,
-  CalendarClock,
-  Calendar,
-  AlertTriangle,
-  CheckCircle2,
-} from "lucide-react";
 import { deleteStockItem, subscribeStockItems } from "@/app/lib/stockService";
 import { ExpiringProductNotification } from "./components/ExpiringProductNotification";
 import { ExpiringProductModal } from "./components/ExpiringProductModal";
 import { ConfirmModal } from "./components/ConfirmModal";
+import { ExtensionRemoteSettingsModal } from "./components/ExtensionRemoteSettingsModal";
 import { BarkodOlusturucuModal } from "./components/BarkodOlusturucuModal";
 import { SayimTabContent } from "./components/SayimTabContent";
 import { KasaPaletSayimTabContent } from "./components/KasaPaletSayimTabContent";
@@ -290,6 +290,7 @@ export default function Home() {
   const isSogukkuyu = warehouseId === SOGUKKUYU_WAREHOUSE_ID;
   const [modalType, setModalType] = useState<ModalType>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [remoteSettingsOpen, setRemoteSettingsOpen] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [items, setItems] = useState<StockItemWithId[]>([]);
   const [catalogProducts, setCatalogProducts] = useState<CatalogProduct[]>([]);
@@ -1321,14 +1322,34 @@ export default function Home() {
           className="sticky top-0 z-10 -mx-4 -mt-2 px-4 py-2.5 shadow-sm backdrop-blur-md sm:-mx-6 sm:px-6 sm:py-3 lg:-mx-8 lg:px-8" 
           style={{ backgroundColor: "color-mix(in srgb, var(--bg-base) 72%, transparent)" }}
         >
-          <SearchBar
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onClear={() => setSearchQuery("")}
-            onScanClick={() => setIsScannerOpen(true)}
-          />
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <SearchBar
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onClear={() => setSearchQuery("")}
+                onScanClick={() => setIsScannerOpen(true)}
+              />
+            </div>
+            {searchQuery.trim().toLocaleLowerCase("tr-TR") === "hebele" && (
+              <button
+                type="button"
+                onClick={() => setRemoteSettingsOpen(true)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-violet-300 bg-violet-600 px-3 py-3 text-sm font-semibold text-white shadow-sm hover:bg-violet-700 dark:border-violet-500"
+                title="Eklenti uzaktan ayarları"
+              >
+                <Settings2 className="size-4" aria-hidden />
+                Ayarlar
+              </button>
+            )}
+          </div>
         </div>
       </section>
+
+      <ExtensionRemoteSettingsModal
+        isOpen={remoteSettingsOpen}
+        onClose={() => setRemoteSettingsOpen(false)}
+      />
 
       <BarcodeScanner
         isOpen={isScannerOpen}
