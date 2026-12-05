@@ -9,7 +9,7 @@ Son güncelleme: 2026-11-18
 ## 1. Alınan kararlar
 
 **Depolar**
-- Sadece **Soğukkuyu** (`6113e59fbb8549d0f20e65f5`) ve **Bostanlı** (`5dc32dc9734a192200caddfb`). **Ulupark yok.**
+- Ana panel: **Soğukkuyu** + **Bostanlı**. Toplayıcı performansı filtresinde ayrıca **Ulupark** (`60b4d307df4c67250e096bfb`) var (`PICKER_STATS_WAREHOUSES`).
 - Ana ekranda depo seçici olacak. Seçilen depoya göre veri görünecek.
 - Bostanlı seçiliyken **Fırın**, **Fırın çık** ve **SKT** gizlenir. Bu üçü sadece Soğukkuyu'da kalır.
 - Depoya göre ayrılan sekmeler: Eksik, Fazla, Sayım, Kasa/Palet. İstatistikler zaten depo bazlı.
@@ -348,3 +348,9 @@ Sıra, "önce panel iki depoya hazırlanır (Soğukkuyu'yu bozmadan), sonra ekle
 - **Eklenti 2.2.35 + panel: Uzaktan özellik kill-switch:** Panel aramada `hebele` yazınca Ayarlar açılır (Soğukkuyu/Bostanlı: barkod ara, ürün/raf bul, stok göster, fırın). `GET/POST /api/extension-remote-features`; eklenti ~1 dk poll + `featureOn` remote override.
 
 - **Eklenti 2.2.36 + panel: Özellik kullanım logu:** Anlamlı aksiyonlar yerelde sayılır, ~2 dk’da `POST /api/extension-feature-usage` ile tek Firestore dokümanına yazılır. Hebele Ayarlar’da depo başına “Bugün N · son ss:dd” görünür.
+
+- **Eklenti 2.2.37: Siparişte Barkod / Stok satır butonları:** Ürün adı seçim menüsü kalktı. Ürün adının solunda Barkod (katalog barkodu → Barkodist) ve Stok butonları var; ürün listesi→raf zinciri yok.
+
+- **Eklenti 2.2.38: Stok rozeti çakışması:** Stok sonucu (`Soğukkuyu stok: N`) Barkod/Stok butonlarının üstüne biniyordu; `clear:both` ile butonların altına alındı.
+
+- **Eklenti 2.2.39: Gramaj seçici (barkod satırı kapalıyken):** Stok/Barkod belirsiz üründe hücrede gramaj chip'leri açılır; seçilince stok sorulur veya Barkodist açılır.

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Trash2, UserPlus, X } from "lucide-react";
-import { FRANCHISE_WAREHOUSES } from "@/app/lib/franchiseWarehouses";
+import { PICKER_STATS_WAREHOUSES } from "@/app/lib/franchiseWarehouses";
 import { pickerWarehouseId, type PickerEntry } from "@/app/lib/pickerStatsMerge";
 import {
   PickerListError,
@@ -58,7 +58,7 @@ export function PickerManageModal({
 
   const groups = useMemo(
     () =>
-      FRANCHISE_WAREHOUSES.map((w) => ({
+      PICKER_STATS_WAREHOUSES.map((w) => ({
         warehouse: w,
         rows: Object.entries(pickers)
           .filter(([, p]) => pickerWarehouseId(p) === w.id)
@@ -93,7 +93,7 @@ export function PickerManageModal({
   const onMove = (key: string, p: PickerEntry, warehouseId: string) => {
     void run(key, async () => {
       const moved = await setPickerWarehouse(key, warehouseId);
-      const target = FRANCHISE_WAREHOUSES.find((w) => w.id === warehouseId)?.name ?? "";
+      const target = PICKER_STATS_WAREHOUSES.find((w) => w.id === warehouseId)?.name ?? "";
       setNotice(`${p.name} → ${target}: ${moved} sipariş taşındı.`);
       onChanged();
       onMoved();
@@ -159,7 +159,7 @@ export function PickerManageModal({
                           aria-label={`${p.name} deposu`}
                           title="Deposunu değiştir (kayıtlı siparişleri de taşınır)"
                         >
-                          {FRANCHISE_WAREHOUSES.map((w) => (
+                          {PICKER_STATS_WAREHOUSES.map((w) => (
                             <option key={w.id} value={w.id}>
                               {w.name}
                             </option>
@@ -241,7 +241,7 @@ export function PickerManageModal({
               className={`${selectClass} min-h-[40px] text-sm`}
               aria-label="Yeni toplayıcının deposu"
             >
-              {FRANCHISE_WAREHOUSES.map((w) => (
+              {PICKER_STATS_WAREHOUSES.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name}
                 </option>

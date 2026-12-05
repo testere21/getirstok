@@ -4,7 +4,7 @@
  * tüm toplayıcılar, tüm metrikleriyle gelir. Cevapta depo bilgisi yok.
  */
 import { gatewayJson } from "./getirDpsReportService";
-import { FRANCHISE_WAREHOUSE_IDS } from "./franchiseWarehouses";
+import { PICKER_STATS_WAREHOUSE_IDS } from "./franchiseWarehouses";
 import {
   assignPickerWarehouses,
   parsePickerMetrics,
@@ -60,7 +60,7 @@ export async function fetchPickerMetrics(
   token: string
 ): Promise<Record<string, PickerMetrics>> {
   const pickers: Record<string, PickerMetrics> = {};
-  await fetchMetricsPages(from, to, FRANCHISE_WAREHOUSE_IDS, token, (json) => {
+  await fetchMetricsPages(from, to, PICKER_STATS_WAREHOUSE_IDS, token, (json) => {
     const parsed = parsePickerMetrics(json);
     Object.assign(pickers, parsed.pickers);
     return parsed.rows;
@@ -80,7 +80,7 @@ export async function fetchPickerWarehouseAssignments(
 ): Promise<Map<string, { name: string; warehouseId: string }>> {
   const counts = new Map<string, Record<string, { name: string; orders: number }>>();
   await Promise.all(
-    FRANCHISE_WAREHOUSE_IDS.map(async (warehouseId) => {
+    PICKER_STATS_WAREHOUSE_IDS.map(async (warehouseId) => {
       const perWarehouse: Record<string, { name: string; orders: number }> = {};
       await fetchMetricsPages(from, to, [warehouseId], token, (json) => {
         Object.assign(perWarehouse, parsePickerOrderCounts(json));

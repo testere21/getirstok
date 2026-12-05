@@ -19,7 +19,10 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "./firebase";
-import { FRANCHISE_WAREHOUSE_IDS, isFranchiseWarehouseId } from "./franchiseWarehouses";
+import {
+  PICKER_STATS_WAREHOUSE_IDS,
+  isPickerStatsWarehouseId,
+} from "./franchiseWarehouses";
 import { pickerRatingRangeDocId, type PickerMetrics } from "./pickerMetrics";
 import {
   normalizePickerName,
@@ -126,6 +129,20 @@ export async function patchPickerStatsState(patch: {
   await setDoc(stateRef(), patch, { merge: true });
 }
 
+/** İşlenmiş rapor işaretlerini siler; sonraki sync aynı raporları yeniden okur */
+export async function clearProcessedReportMarks(reportIds: string[]): Promise<number> {
+  const ids = [...new Set(reportIds.filter((id) => typeof id === "string" && id.length > 0))];
+  if (ids.length === 0) return 0;
+  await setDoc(
+    stateRef(),
+    {
+      processedReports: Object.fromEntries(ids.map((id) => [id, deleteField()])),
+    },
+    { merge: true }
+  );
+  return ids.length;
+}
+
 export async function readPickerStatsDay(warehouseId: string, ymd: string): Promise<PickerStatsDay> {
   const snap = await getDoc(dayRef(warehouseId, ymd));
   return { orders: asRecord<StoredPickerOrder>(snap.exists() ? snap.data()?.orders : null) };
@@ -153,7 +170,7 @@ export async function readPickerStatsDaysRange(
  */
 export async function scanLatestPickerStatsDay(sinceYmd: string): Promise<string | null> {
   let latest: string | null = null;
-  for (const warehouseId of FRANCHISE_WAREHOUSE_IDS) {
+  for (const warehouseId of PICKER_STATS_WAREHOUSE_IDS) {
     const snap = await getDocs(warehouseDaysQuery(warehouseId, sinceYmd, YMD_MAX));
     for (const d of snap.docs) {
       const ymd = ymdFromDayDocId(d.id);
@@ -193,7 +210,7 @@ export async function addPicker(
   if (name.length < 3 || name.length > 60) {
     throw new PickerListError("İsim 3–60 karakter olmalı.");
   }
-  if (!isFranchiseWarehouseId(warehouseId)) {
+  if (!isPickerStatsWarehouseId(warehouseId)) {
     throw new PickerListError("Depo seçin.");
   }
   const key = pickerKey(name);
@@ -230,7 +247,7 @@ export async function addPicker(
  * @returns Taşınan sipariş sayısı
  */
 export async function setPickerWarehouse(key: string, warehouseId: string): Promise<number> {
-  if (!isFranchiseWarehouseId(warehouseId)) throw new PickerListError("Geçersiz depo.");
+  if (!isPickerStatsWarehouseId(warehouseId)) throw new PickerListError("Geçersiz depo.");
   const state = await readPickerStatsState();
   const entry = state.pickers[key];
   if (!entry) throw new PickerListError("Toplayıcı listede yok.");

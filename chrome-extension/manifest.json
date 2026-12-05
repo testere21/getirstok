@@ -1,7 +1,7 @@
 ﻿{
   "manifest_version": 3,
   "name": "Getir Token Yakalayıcı",
-  "version": "2.2.36",
+  "version": "2.2.39",
   "description": "Getir Bayi ve Depo Paneli (Soğukkuyu, Bostanlı) için token yakalama, sadeleştirilmiş görünüm ve depo başına özellikler; getirware.netlify.app'a gönderir",
   "permissions": [
     "webRequest",

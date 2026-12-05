@@ -4,8 +4,11 @@ import {
   BOSTANLI_WAREHOUSE_ID,
   DEFAULT_PANEL_WAREHOUSE_ID,
   FRANCHISE_WAREHOUSE_IDS,
+  PICKER_STATS_WAREHOUSE_IDS,
   SOGUKKUYU_WAREHOUSE_ID,
+  ULUPARK_WAREHOUSE_ID,
   isFranchiseWarehouseId,
+  isPickerStatsWarehouseId,
   normalizeWarehouseId,
   requireExplicitWarehouseId,
   resolvePanelWarehouseId,
@@ -14,14 +17,19 @@ import {
 } from "./franchiseWarehouses";
 import { ACTIVE_WAREHOUSE_TOKEN_DOC_ID, warehouseTokenDocId } from "./types";
 
-const ULUPARK = "60b4d307df4c67250e096bfb";
+const ULUPARK = ULUPARK_WAREHOUSE_ID;
 
-test("depo listesi: yalnızca Soğukkuyu ve Bostanlı", () => {
+test("depo listesi: panel Soğukkuyu+Bostanlı; toplayıcı istatistiğinde Ulupark da var", () => {
   assert.deepEqual([...FRANCHISE_WAREHOUSE_IDS], [SOGUKKUYU_WAREHOUSE_ID, BOSTANLI_WAREHOUSE_ID]);
   assert.equal(isFranchiseWarehouseId(ULUPARK), false);
+  assert.equal(isPickerStatsWarehouseId(ULUPARK), true);
+  assert.deepEqual(
+    [...PICKER_STATS_WAREHOUSE_IDS],
+    [SOGUKKUYU_WAREHOUSE_ID, BOSTANLI_WAREHOUSE_ID, ULUPARK_WAREHOUSE_ID]
+  );
   assert.equal(warehouseName(SOGUKKUYU_WAREHOUSE_ID), "Soğukkuyu");
   assert.equal(warehouseName(BOSTANLI_WAREHOUSE_ID), "Bostanlı");
-  assert.equal(warehouseName(ULUPARK), "Bilinmeyen depo");
+  assert.equal(warehouseName(ULUPARK), "Ulupark");
 });
 
 test("normalizeWarehouseId: geçersiz/eski değer varsayılan depoya düşer", () => {
@@ -65,6 +73,7 @@ test("warehouseTokenDocId: depo başına ayrı kayıt, eski tek kayıttan farkl�
 test("warehouseLabelPrefix: Soğukkuyu mesajı değişmez, Bostanlı etiketlenir", () => {
   assert.equal(warehouseLabelPrefix(SOGUKKUYU_WAREHOUSE_ID), "");
   assert.equal(warehouseLabelPrefix(undefined), "");
+  // Ulupark ana panel deposu değil; bildirim etiketi üretilmez
   assert.equal(warehouseLabelPrefix(ULUPARK), "");
   assert.equal(warehouseLabelPrefix(BOSTANLI_WAREHOUSE_ID), "📍 Depo: Bostanlı\n");
 });

@@ -3,7 +3,11 @@
  * Sadece sunucuda çalışır (exceljs + bayi token'ı).
  */
 import { parseDepoIciSure } from "./dpsReportParse";
-import { SOGUKKUYU_WAREHOUSE_ID, isFranchiseWarehouseId } from "./franchiseWarehouses";
+import {
+  SOGUKKUYU_WAREHOUSE_ID,
+  ULUPARK_WAREHOUSE_ID,
+  isPickerStatsWarehouseId,
+} from "./franchiseWarehouses";
 import {
   DpsReportApiError,
   downloadDpsReport,
@@ -37,6 +41,7 @@ import {
 } from "./pickerStatsPeriod";
 import {
   deletePickerMetricsBefore,
+  clearProcessedReportMarks,
   patchPickerStatsState,
   readPickerMetricDaysRange,
   readPickerRatingRange,
@@ -162,6 +167,33 @@ function needsProcessing(report: DpsReportSummary, state: PickerStatsState): boo
   return report.warehouseIds.length > 1 && !info.allWarehouses && !info.fileGone;
 }
 
+/**
+ * Verilen depoyu içeren işlenmiş DPS raporlarını yeniden kuyruğa alır
+ * (Ulupark panel dışındayken atlanan günler için).
+ */
+export async function requeueReportsIncludingWarehouse(
+  warehouseId: string = ULUPARK_WAREHOUSE_ID
+): Promise<{ cleared: number; pending: number; reportIds: string[] }> {
+  if (!isPickerStatsWarehouseId(warehouseId)) {
+    throw new DpsReportApiError("Geçersiz depo.", 400, "INVALID_WAREHOUSE");
+  }
+  const token = await requireFranchiseToken();
+  const [reports, state] = await Promise.all([listDpsReports(token), readPickerStatsState()]);
+  const reportIds = reports
+    .filter((r) => r.warehouseIds.includes(warehouseId))
+    .filter((r) => {
+      const info = state.processedReports[r.id];
+      // Dosyası silinmiş olanları tekrar deneme
+      return info && !info.fileGone;
+    })
+    .map((r) => r.id);
+
+  const cleared = await clearProcessedReportMarks(reportIds);
+  const stateAfter = await readPickerStatsState();
+  const pending = pendingReports(reports, stateAfter).length;
+  return { cleared, pending, reportIds };
+}
+
 /** Eskiden yeniye: daha yeni rapor, aynı siparişte eskisinin üstüne yazsın */
 function pendingReports(reports: DpsReportSummary[], state: PickerStatsState): DpsReportSummary[] {
   return reports
@@ -280,8 +312,8 @@ export async function syncNextDpsReport(): Promise<PickerStatsSyncResult> {
   let latestDay = state.latestDay;
   const dayJobs: { warehouseId: string; ymd: string; orders: typeof parsed.orders }[] = [];
   for (const [warehouseId, orders] of selection.byWarehouse) {
-    // Panelde olmayan depolar (Ulupark) için yeni kayıt yazılmaz; eski kayıtlar olduğu gibi durur
-    if (!isFranchiseWarehouseId(warehouseId)) continue;
+    // Toplayıcı istatistiği dışı depolar için yeni kayıt yazılmaz
+    if (!isPickerStatsWarehouseId(warehouseId)) continue;
     for (const [ymd, dayOrders] of groupByDay(orders)) {
       if (!latestDay || ymd > latestDay) latestDay = ymd;
       dayJobs.push({ warehouseId, ymd, orders: dayOrders });

@@ -40,8 +40,8 @@ import {
 } from "@/app/lib/pickerStatsStore";
 import { clampMetricsRange } from "@/app/lib/pickerMetrics";
 import {
-  FRANCHISE_WAREHOUSES,
-  FRANCHISE_WAREHOUSE_IDS,
+  PICKER_STATS_WAREHOUSES,
+  PICKER_STATS_WAREHOUSE_IDS,
   SOGUKKUYU_WAREHOUSE_ID,
   warehouseName,
 } from "@/app/lib/franchiseWarehouses";
@@ -244,7 +244,7 @@ function ToplayiciPerformansiPanel() {
     setWarehouseFilter(panelWarehouseId);
   }, [panelWarehouseId]);
   const selectedWarehouseIds = useMemo<readonly string[]>(
-    () => (warehouseFilter === "all" ? FRANCHISE_WAREHOUSE_IDS : [warehouseFilter]),
+    () => (warehouseFilter === "all" ? PICKER_STATS_WAREHOUSE_IDS : [warehouseFilter]),
     [warehouseFilter]
   );
 
@@ -681,7 +681,7 @@ function ToplayiciPerformansiPanel() {
           aria-label="Depo"
           className="inline-flex flex-wrap rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800"
         >
-          {[{ id: "all", name: "Tüm depolar" }, ...FRANCHISE_WAREHOUSES].map((w) => (
+          {[{ id: "all", name: "Tüm depolar" }, ...PICKER_STATS_WAREHOUSES].map((w) => (
             <button
               key={w.id}
               type="button"

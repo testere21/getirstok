@@ -849,23 +849,29 @@ function ensureStyleOnce() {
       white-space: nowrap;
     }
     .getirstok-product-stock {
-      display: block;
-      margin-top: 4px;
-      padding: 3px 9px;
-      width: fit-content;
-      max-width: 100%;
-      border-radius: 8px;
-      background: #1f1b2e;
-      color: #ffffff;
-      font: 600 12px/1.35 system-ui, sans-serif;
-      white-space: nowrap;
+      display: block !important;
+      clear: both !important;
+      margin-top: 8px !important;
+      margin-left: 0 !important;
+      padding: 4px 10px !important;
+      width: fit-content !important;
+      max-width: calc(100% - 8px) !important;
+      border-radius: 8px !important;
+      background: #1f1b2e !important;
+      color: #ffffff !important;
+      font: 600 12px/1.35 system-ui, sans-serif !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      position: relative !important;
+      z-index: 1 !important;
     }
     .getirstok-product-stock[data-tone="loading"] {
-      background: #5d3ebc;
-      opacity: 0.85;
+      background: #5d3ebc !important;
+      opacity: 0.9 !important;
     }
     .getirstok-product-stock[data-tone="error"] {
-      background: #7f1d1d;
+      background: #7f1d1d !important;
     }
     .getirstok-bc-choice {
       border: none;
@@ -1282,7 +1288,7 @@ function getCleanProductNameFromCell(cell) {
   const clone = cell.cloneNode(true);
   clone
     .querySelectorAll(
-      ".getirstok-search-btn, .getirstok-barcode-wrap, .getirstok-size, .getirstok-product-stock, button"
+      ".getirstok-search-btn, .getirstok-barcode-wrap, .getirstok-size, .getirstok-product-stock, .getirstok-order-actions, .getirstok-order-gramaj-pick, button"
     )
     .forEach((el) => el.remove());
   const name = normalizeText(clone.innerText || "");
@@ -2303,7 +2309,9 @@ function tryInjectButtons() {
   tryInjectOrderProductSearch();
   if (featureOn("picking")) tryInjectPickingButton();
 
-  // 1) Eğer gerçek <table> varsa: ÜRÜN ADI sütunlarına buton ve barkod ekle
+  // 1) Eğer gerçek <table> varsa: ÜRÜN ADI sütunlarına Barkod/Stok + barkod ekle
+  const showOrderBarkodBtn = featureOn("findInProductList") || featureOn("barcodeSearch");
+  const showOrderStockBtn = featureOn("showProductStock");
   const tables = Array.from(document.querySelectorAll("table"));
   for (const table of tables) {
     const thead = table.querySelector("thead");
@@ -2326,8 +2334,8 @@ function tryInjectButtons() {
     if (nameColIndices.length === 0) continue;
 
     decorateOrderModal(table);
-    // Barkod eşleştirme/arama kapalıysa (ör. Bostanlı) sipariş penceresi yalnızca yeniden stillenir
-    if (!barcodeSearchOn) continue;
+    // Barkod satırı / panel ara kapalıysa hâlâ Barkod+Stok butonları eklenebilir
+    if (!barcodeSearchOn && !showOrderBarkodBtn && !showOrderStockBtn) continue;
 
     // Her ürün adı sütununun sağındaki ilk "Adet" sütunu (iki sütunlu tabloda kendi adet'i)
     const qtyColByName = new Map();
@@ -2356,11 +2364,17 @@ function tryInjectButtons() {
         const qtyIdx = qtyColByName.get(nameColIdx);
         const qtyCell = qtyIdx !== undefined ? tds[qtyIdx] ?? null : null;
         const image = findProductImageForName(tds, nameColIdx, nameColIndices);
-        // Panelde arama gramajlı adla daha isabetli
-        const { size } = resolveBarcodeInfo(name, image);
-        const query = size && !/\)\s*$/.test(name) ? `${name} (${size})` : name;
-        injectButtonIntoCell(qtyCell || nameCell, query);
-        injectBarcodeIntoCell(nameCell, name, image);
+        injectOrderActionButtons(nameCell, name, {
+          barkod: showOrderBarkodBtn,
+          stock: showOrderStockBtn,
+        });
+        if (barcodeSearchOn) {
+          // Panelde arama gramajlı adla daha isabetli
+          const { size } = resolveBarcodeInfo(name, image);
+          const query = size && !/\)\s*$/.test(name) ? `${name} (${size})` : name;
+          injectButtonIntoCell(qtyCell || nameCell, query);
+          injectBarcodeIntoCell(nameCell, name, image);
+        }
       }
     }
   }
@@ -4605,10 +4619,11 @@ function setProductStockBadge(name, text, tone = "ok", preferredCell = null) {
   if (!badge) {
     badge = document.createElement("span");
     badge.className = "getirstok-product-stock";
-    const wrap = cell.querySelector(":scope > .getirstok-barcode-wrap");
-    if (wrap) cell.insertBefore(badge, wrap);
-    else cell.appendChild(badge);
   }
+  // Butonların (float) altında kalsın: barkod satırının hemen üstüne / en sona
+  const wrap = cell.querySelector(":scope > .getirstok-barcode-wrap");
+  if (wrap) cell.insertBefore(badge, wrap);
+  else cell.appendChild(badge);
   badge.textContent = text;
   if (tone === "ok") badge.removeAttribute("data-tone");
   else badge.setAttribute("data-tone", tone);
@@ -4626,16 +4641,22 @@ function ensureProductStockStyleOnce() {
   style.textContent = `
     .getirstok-product-stock {
       display: block !important;
-      margin-top: 6px !important;
+      clear: both !important;
+      margin-top: 8px !important;
+      margin-left: 0 !important;
       padding: 4px 10px !important;
       width: fit-content !important;
-      max-width: 100% !important;
+      max-width: calc(100% - 8px) !important;
       border-radius: 8px !important;
       background: #1f1b2e !important;
       color: #ffffff !important;
       font: 600 12px/1.35 system-ui, sans-serif !important;
       white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
       box-shadow: 0 4px 12px -4px rgba(31, 27, 46, 0.45) !important;
+      position: relative !important;
+      z-index: 1 !important;
     }
     .getirstok-product-stock[data-tone="loading"] {
       background: #5d3ebc !important;
@@ -4648,9 +4669,14 @@ function ensureProductStockStyleOnce() {
 }
 
 /** Seçilen ürün satırındaki barkod (gösterilmişse) veya katalogdan çözüm */
-function resolveBarcodeForStockLookup(name) {
+function resolveBarcodeForStockLookup(name, preferredCell = null) {
   const want = foldProductName(name);
   const modal = document.querySelector(".getirstok-order-modal");
+  const nameCell = preferredCell || findOrderProductNameCell(name);
+  // Barkod satırı kapalıyken gramaj seçici cell.dataset'e yazar
+  const cellChoice = nameCell?.dataset?.getirstokBarcodeChoice;
+  if (cellChoice && /^\d{7,18}$/.test(cellChoice)) return cellChoice;
+
   if (modal) {
     for (const wrap of modal.querySelectorAll(".getirstok-barcode-wrap")) {
       if (foldProductName(wrap.dataset.name || "") !== want) continue;
@@ -4663,10 +4689,100 @@ function resolveBarcodeForStockLookup(name) {
       if (info.candidates?.length) return { ambiguous: true, candidates: info.candidates };
     }
   }
-  const info = resolveBarcodeInfo(name, "");
+  const info = resolveBarcodeInfo(name, nameCell?.querySelector?.("img")?.src || "");
   if (info.barcode) return info.barcode;
   if (info.candidates?.length) return { ambiguous: true, candidates: info.candidates };
   return null;
+}
+
+function ensureOrderGramajPickStyleOnce() {
+  if (document.getElementById("getirstok-order-gramaj-style")) return;
+  const style = document.createElement("style");
+  style.id = "getirstok-order-gramaj-style";
+  style.textContent = `
+    .getirstok-order-gramaj-pick {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 6px !important;
+      clear: both !important;
+      margin-top: 8px !important;
+      padding: 6px 8px !important;
+      border-radius: 10px !important;
+      background: #f5f3ff !important;
+      border: 1px solid #ddd6fe !important;
+      max-width: 100% !important;
+    }
+    .getirstok-order-gramaj-pick-label {
+      font: 600 11px/1.2 system-ui, sans-serif !important;
+      color: #5d3ebc !important;
+      margin-right: 2px !important;
+    }
+    .getirstok-order-gramaj-chip {
+      appearance: none !important;
+      border: 1px solid #5d3ebc !important;
+      background: #fff !important;
+      color: #5d3ebc !important;
+      font: 600 11px/1.2 system-ui, sans-serif !important;
+      padding: 4px 8px !important;
+      border-radius: 999px !important;
+      cursor: pointer !important;
+    }
+    .getirstok-order-gramaj-chip:hover {
+      background: #5d3ebc !important;
+      color: #fff !important;
+    }
+  `;
+  document.documentElement.appendChild(style);
+}
+
+/**
+ * Barkod satırı kapalıyken / belirsiz gramajda: hücrede chip seçici.
+ * Seçince barkodu cell (+ varsa wrap) üzerine yazar ve onPick çağırır.
+ */
+function showOrderGramajPicker(name, cell, candidates, onPick) {
+  if (!cell || !Array.isArray(candidates) || candidates.length === 0) return;
+  ensureOrderGramajPickStyleOnce();
+  cell.querySelector(":scope > .getirstok-order-gramaj-pick")?.remove();
+  cell.querySelector(":scope > .getirstok-product-stock")?.remove();
+
+  const pick = document.createElement("div");
+  pick.className = "getirstok-order-gramaj-pick";
+  const label = document.createElement("span");
+  label.className = "getirstok-order-gramaj-pick-label";
+  label.textContent = "Gramaj seç:";
+  pick.appendChild(label);
+
+  for (const [fullName, barcode] of candidates) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "getirstok-order-gramaj-chip";
+    chip.textContent = variantLabel(fullName);
+    chip.title = `${fullName} · ${barcode}`;
+    chip.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      cell.dataset.getirstokBarcodeChoice = barcode;
+      const wrap = cell.querySelector(":scope > .getirstok-barcode-wrap");
+      if (wrap) {
+        wrap.dataset.choice = barcode;
+        if (typeof renderBarcodeWrap === "function") {
+          try {
+            renderBarcodeWrap(wrap, name, { force: true });
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+      pick.remove();
+      if (typeof onPick === "function") onPick(barcode);
+    });
+    pick.appendChild(chip);
+  }
+
+  const wrap = cell.querySelector(":scope > .getirstok-barcode-wrap");
+  if (wrap) cell.insertBefore(pick, wrap);
+  else cell.appendChild(pick);
 }
 
 function showStockStatus(name, text, tone = "ok", cell = null) {
@@ -4676,13 +4792,16 @@ function showStockStatus(name, text, tone = "ok", cell = null) {
 async function showSelectedProductStock(name, cell = null) {
   const warehouseId = currentWarehouseId();
   const depName = WH.warehouseName(warehouseId) || "Depo";
-  const resolved = resolveBarcodeForStockLookup(name);
+  const nameCell = findOrderProductNameCell(name, cell) || cell;
+  const resolved = resolveBarcodeForStockLookup(name, nameCell);
   if (!resolved) {
     showStockStatus(name, `Barkod yok — stok sorulamıyor`, "error", cell);
     return;
   }
   if (resolved.ambiguous) {
-    showStockStatus(name, "Gramaj seç (barkod satırı)", "error", cell);
+    showOrderGramajPicker(name, nameCell || cell, resolved.candidates, () => {
+      void showSelectedProductStock(name, cell);
+    });
     return;
   }
   const barcode = resolved;
@@ -4703,7 +4822,7 @@ async function showSelectedProductStock(name, cell = null) {
       return;
     }
     if (res.stock == null) {
-      showStockStatus(name, `${depName}: stok yok`, "error", cell);
+      showStockStatus(name, `${depName}: stok görüntülenmiyor`, "error", cell);
       return;
     }
     showStockStatus(name, `${depName} stok: ${res.stock}`, "ok", cell);
@@ -4712,71 +4831,142 @@ async function showSelectedProductStock(name, cell = null) {
   }
 }
 
+/** Katalog/satır barkodunu al → barkodist.com (ürün listesi→raf zinciri yok) */
+async function openBarkodistForOrderProduct(name, cell = null) {
+  const nameCell = findOrderProductNameCell(name, cell) || cell;
+  const resolved = resolveBarcodeForStockLookup(name, nameCell);
+  if (!resolved) {
+    showStockStatus(name, "Barkod yok — Barkodist açılamıyor", "error", cell);
+    showProductFindToast("Barkod bulunamadı.");
+    return;
+  }
+  if (resolved.ambiguous) {
+    showOrderGramajPicker(name, nameCell || cell, resolved.candidates, () => {
+      void openBarkodistForOrderProduct(name, cell);
+    });
+    return;
+  }
+  const barcode = resolved;
+  const copied = await copyText(barcode);
+  showProductFindToast(`${copied ? "Barkod kopyalandı" : "Barkod"}: ${barcode} — Barkodist açılıyor`);
+  try {
+    chrome.runtime.sendMessage({ type: "GETIRSTOK_BARKODIST_OPEN", barcode }, () => void chrome.runtime.lastError);
+  } catch {
+    showProductFindToast("Barkodist açılamadı; eklentiyi yenile.");
+  }
+}
+
+/**
+ * Sipariş ürün adı hücresinin soluna Barkod / Stok butonları.
+ * Barkod → katalog barkodu ile barkodist; Stok → depo stoğu rozeti.
+ */
+function injectOrderActionButtons(cell, name, opts = {}) {
+  if (!cell) return;
+  const showBarkod = !!opts.barkod;
+  const showStock = !!opts.stock;
+  ensureOrderActionButtonsStyleOnce();
+
+  let actions = cell.querySelector(":scope > .getirstok-order-actions");
+  if (!showBarkod && !showStock) {
+    actions?.remove();
+    return;
+  }
+  if (!actions) {
+    actions = document.createElement("div");
+    actions.className = "getirstok-order-actions";
+    cell.insertBefore(actions, cell.firstChild);
+  }
+
+  if (actions.dataset.productName && actions.dataset.productName !== name) {
+    delete cell.dataset.getirstokBarcodeChoice;
+    cell.querySelector(":scope > .getirstok-order-gramaj-pick")?.remove();
+  }
+  actions.dataset.productName = name;
+
+  const key = `${showBarkod ? "1" : "0"}${showStock ? "1" : "0"}|${name}`;
+  if (actions.dataset.key === key) return;
+  actions.dataset.key = key;
+  actions.replaceChildren();
+
+  if (showBarkod) {
+    const barkodBtn = document.createElement("button");
+    barkodBtn.type = "button";
+    barkodBtn.className = "getirstok-order-action-btn";
+    barkodBtn.textContent = "Barkod";
+    barkodBtn.title = "Barkodu Barkodist'e gönder";
+    barkodBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      trackFeatureUse("findInProductList");
+      void openBarkodistForOrderProduct(name, cell);
+    });
+    actions.appendChild(barkodBtn);
+  }
+  if (showStock) {
+    const stockBtn = document.createElement("button");
+    stockBtn.type = "button";
+    stockBtn.className = "getirstok-order-action-btn";
+    stockBtn.textContent = "Stok";
+    stockBtn.title = "Depo stoğunu göster";
+    stockBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      trackFeatureUse("showProductStock");
+      void showSelectedProductStock(name, cell);
+    });
+    actions.appendChild(stockBtn);
+  }
+}
+
+function ensureOrderActionButtonsStyleOnce() {
+  if (document.getElementById("getirstok-order-actions-style")) return;
+  const style = document.createElement("style");
+  style.id = "getirstok-order-actions-style";
+  style.textContent = `
+    .getirstok-order-actions {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 4px !important;
+      float: left !important;
+      margin: 0 10px 6px 0 !important;
+      max-width: 64px !important;
+      position: relative !important;
+      z-index: 2 !important;
+    }
+    .getirstok-order-action-btn {
+      appearance: none !important;
+      border: 1px solid #5d3ebc !important;
+      background: #fff !important;
+      color: #5d3ebc !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      line-height: 1.2 !important;
+      padding: 3px 6px !important;
+      border-radius: 999px !important;
+      cursor: pointer !important;
+      white-space: nowrap !important;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06) !important;
+    }
+    .getirstok-order-action-btn:hover {
+      background: #5d3ebc !important;
+      color: #fff !important;
+    }
+    /* Barkod satırı da float'ın altına düşsün */
+    .getirstok-order-actions ~ .getirstok-barcode-wrap {
+      clear: both !important;
+    }
+  `;
+  document.documentElement.appendChild(style);
+}
+
 const PRODUCT_FIND_FEATURE = {
   products: "findInProductList",
   shelf: "findInShelfLabel",
 };
 
+/** Eski metin-seçimi menüsü: Barkod/Stok satır butonlarına taşındı; popup açılmaz */
 function showProductFindPopup() {
-  const found = productFindSelectionText();
-  if (!found) {
-    hideProductFindPopup();
-    return;
-  }
-  const showProducts = featureOn(PRODUCT_FIND_FEATURE.products);
-  const showShelf = featureOn(PRODUCT_FIND_FEATURE.shelf);
-  const showStock = featureOn("showProductStock");
-  if (!showProducts && !showShelf && !showStock) {
-    hideProductFindPopup();
-    return;
-  }
-  ensureProductFindStyleOnce();
   hideProductFindPopup();
-  const pop = document.createElement("div");
-  pop.className = "getirstok-find-pop";
-  // Butona basınca seçim kaybolmasın
-  pop.addEventListener("mousedown", (e) => e.preventDefault());
-  for (const [target, def] of Object.entries(PRODUCT_FIND_TARGETS)) {
-    if (!featureOn(PRODUCT_FIND_FEATURE[target])) continue;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = def.label;
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      hideProductFindPopup();
-      window.getSelection()?.removeAllRanges();
-      startProductFind(target, found.text);
-    });
-    pop.appendChild(btn);
-  }
-  if (showStock) {
-    const stockBtn = document.createElement("button");
-    stockBtn.type = "button";
-    stockBtn.textContent = "Stok göster";
-    stockBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const cell = found.cell;
-      hideProductFindPopup();
-      window.getSelection()?.removeAllRanges();
-      trackFeatureUse("showProductStock");
-      void showSelectedProductStock(found.text, cell);
-    });
-    pop.appendChild(stockBtn);
-  }
-  if (!pop.childElementCount) {
-    hideProductFindPopup();
-    return;
-  }
-  document.body.appendChild(pop);
-  const width = pop.offsetWidth;
-  const left = Math.max(8, Math.min(found.rect.left, window.innerWidth - width - 8));
-  const below = found.rect.bottom + 6;
-  const top = below + pop.offsetHeight > window.innerHeight - 8 ? found.rect.top - pop.offsetHeight - 6 : below;
-  pop.style.left = `${left}px`;
-  pop.style.top = `${Math.max(8, top)}px`;
-  productFindPopup = pop;
 }
 
 function closeOpenOrderModalsForNavigation() {

@@ -56,9 +56,9 @@
     barcodeSearch: "Barkod eşleştirme ve arama",
     picking: "Toplama modu",
     expiryStock: "Sayımda stok sütunu (SKT)",
-    findInProductList: "Ürün listesinde bul",
+    findInProductList: "Barkod (Barkodist)",
     findInShelfLabel: "Raf etiketinde bul",
-    showProductStock: "Stok göster",
+    showProductStock: "Stok butonu",
     tokenSync: "Token gönderimi",
     transferCapture: "Sevkiyat yakalama",
   };
