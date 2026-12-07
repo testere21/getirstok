@@ -59,19 +59,24 @@ function resolveOrderWarehouse(
 
 /** Kurye+gün grubunda son siparişin deposunu seçer (zaman varsa zamana göre). */
 function homeWarehouseForCourierDay(
-  items: Array<{ warehouseId: string; at: number; orderId: string }>
+  items: Array<{ warehouseId: string; at: number; order: { orderId: string } }>
 ): string {
   const withTime = items.filter((i) => i.at > 0);
   if (withTime.length > 0) {
     let best = withTime[0];
     for (const i of withTime) {
-      if (i.at > best.at || (i.at === best.at && i.orderId > best.orderId)) best = i;
+      if (
+        i.at > best.at ||
+        (i.at === best.at && i.order.orderId > best.order.orderId)
+      ) {
+        best = i;
+      }
     }
     return best.warehouseId;
   }
   let best = items[0];
   for (const i of items) {
-    if (i.orderId > best.orderId) best = i;
+    if (i.order.orderId > best.order.orderId) best = i;
   }
   return best.warehouseId;
 }
