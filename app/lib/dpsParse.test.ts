@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DpsParseError, parseDpsCriteria, type DpsSection } from "./dpsParse";
+import { DpsParseError, criterionLabel, parseDpsCriteria, type DpsSection } from "./dpsParse";
 
 const US = "6113e59fbb8549d0f20e65f5";
 
@@ -108,6 +108,8 @@ test("tek depo cevabı: üç bölüm, puan, harf, kriterler ve denetimler", () =
     weight: 25,
   });
   assert.equal(bayi.criteria.find((c) => c.key === "PROBLEMATIC_ORDER")?.label, "Sorunsuz Teslimat");
+  assert.equal(criterionLabel("NEW_PICKER_ASSIGN_DURATION"), "Toplayıcı Bekliyor");
+  assert.equal(criterionLabel("PICKER_ASSIGN_DURATION"), "Toplayıcı Bekliyor");
   assert.equal(bayi.criteria.find((c) => c.key === "COUNTING_PERFORMANCE")?.performance, null);
   assert.deepEqual(
     bayi.audits.map((a) => a.label),

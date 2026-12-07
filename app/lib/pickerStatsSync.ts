@@ -2,7 +2,9 @@
  * Okunmamış bir DPS raporunu indirip siparişleri depo + gün dokümanlarına yazar.
  * Sadece sunucuda çalışır (exceljs + bayi token'ı).
  */
+import { writeCdiFromDpsReport } from "./courierCdiSync";
 import { parseDepoIciSure } from "./dpsReportParse";
+import { writeProblematicOrdersFromDpsReport } from "./problematicOrdersSync";
 import {
   SOGUKKUYU_WAREHOUSE_ID,
   ULUPARK_WAREHOUSE_ID,
@@ -78,6 +80,12 @@ export interface PickerStatsSyncResult {
     daysWritten: number;
     noRecords: boolean;
     fileGone: boolean;
+    cdiOrders?: number;
+    cdiKept?: number;
+    cdiOrdersWritten?: number;
+    sorunluRows?: number;
+    sorunluKept?: number;
+    sorunluRowsWritten?: number;
   } | null;
   /** Bu raporla listeye otomatik eklenen toplayıcılar */
   newPickers: string[];
@@ -160,11 +168,20 @@ export async function syncPickerMetrics(
   };
 }
 
-/** Rapor okunmalı mı: hiç okunmamış ya da eskiden sadece Soğukkuyu alınarak okunmuş çok depolu */
+/** CDI şema: 3 = kurye günü son sipariş deposunda toplanır (bölünmez) */
+const CDI_SCHEMA = 3;
+/** Sorunlu sipariş şema: 1 = Sorunsuz Teslimat satırları JSON day doc */
+const SORUNLU_SCHEMA = 1;
+
+/** Rapor okunmalı mı: hiç okunmamış, eski Soğukkuyu-only, veya CDI/sorunlu henüz/yanlış yazılmamış */
 function needsProcessing(report: DpsReportSummary, state: PickerStatsState): boolean {
   const info = state.processedReports[report.id];
   if (!info) return true;
-  return report.warehouseIds.length > 1 && !info.allWarehouses && !info.fileGone;
+  if (info.fileGone) return false;
+  if (report.warehouseIds.length > 1 && !info.allWarehouses) return true;
+  if (!info.cdiDone || info.cdiSchema !== CDI_SCHEMA) return true;
+  if (!info.sorunluDone || info.sorunluSchema !== SORUNLU_SCHEMA) return true;
+  return false;
 }
 
 /**
@@ -259,7 +276,22 @@ export async function syncNextDpsReport(): Promise<PickerStatsSyncResult> {
     if (!(error instanceof DpsReportApiError) || error.code !== "FILE_GONE") throw error;
     // Getir dosyayı silmiş (8 gün): bir daha denenmesin, sıradaki rapora geçilsin
     await patchPickerStatsState({
-      processedReports: { [report.id]: { ...reportInfoBase, orders: 0, kept: 0, fileGone: true } },
+      processedReports: {
+        [report.id]: {
+          ...reportInfoBase,
+          orders: 0,
+          kept: 0,
+          fileGone: true,
+          cdiDone: true,
+          cdiSchema: CDI_SCHEMA,
+          cdiOrders: 0,
+          cdiKept: 0,
+          sorunluDone: true,
+          sorunluSchema: SORUNLU_SCHEMA,
+          sorunluRows: 0,
+          sorunluKept: 0,
+        },
+      },
       lastSyncAt: now,
     });
     return {
@@ -277,6 +309,12 @@ export async function syncNextDpsReport(): Promise<PickerStatsSyncResult> {
         daysWritten: 0,
         noRecords: false,
         fileGone: true,
+        cdiOrders: 0,
+        cdiKept: 0,
+        cdiOrdersWritten: 0,
+        sorunluRows: 0,
+        sorunluKept: 0,
+        sorunluRowsWritten: 0,
       },
       newPickers: [],
     };
@@ -311,9 +349,15 @@ export async function syncNextDpsReport(): Promise<PickerStatsSyncResult> {
   const reportCreatedAt = report.createdAt ?? now;
   let latestDay = state.latestDay;
   const dayJobs: { warehouseId: string; ymd: string; orders: typeof parsed.orders }[] = [];
+  const orderWarehouses = new Map<string, string>();
+  const orderTimes = new Map<string, string>();
   for (const [warehouseId, orders] of selection.byWarehouse) {
     // Toplayıcı istatistiği dışı depolar için yeni kayıt yazılmaz
     if (!isPickerStatsWarehouseId(warehouseId)) continue;
+    for (const o of orders) {
+      orderWarehouses.set(o.orderId, warehouseId);
+      orderTimes.set(o.orderId, o.orderedAt);
+    }
     for (const [ymd, dayOrders] of groupByDay(orders)) {
       if (!latestDay || ymd > latestDay) latestDay = ymd;
       dayJobs.push({ warehouseId, ymd, orders: dayOrders });
@@ -333,11 +377,45 @@ export async function syncNextDpsReport(): Promise<PickerStatsSyncResult> {
     daysWritten++;
   });
 
+  const whOpt =
+    singleWarehouseId && isPickerStatsWarehouseId(singleWarehouseId) ? singleWarehouseId : null;
+
+  const cdi = await writeCdiFromDpsReport({
+    file,
+    reportId: report.id,
+    reportCreatedAt,
+    singleWarehouseId: whOpt,
+    orderWarehouses,
+    orderTimes,
+  });
+
+  const sorunlu = await writeProblematicOrdersFromDpsReport({
+    file,
+    reportId: report.id,
+    reportCreatedAt,
+    singleWarehouseId: whOpt,
+    orderWarehouses,
+    pickerWarehouses,
+  });
+
   const kept = parsed.orders.length - selection.unassigned.length;
   // Rapor en son işaretlenir: arada hata olursa sonraki çağrı aynı raporu baştan dener
   await patchPickerStatsState({
     processedReports: {
-      [report.id]: { ...reportInfoBase, orders: parsed.orders.length, kept, noRecords: parsed.noRecords },
+      [report.id]: {
+        ...reportInfoBase,
+        orders: parsed.orders.length,
+        kept,
+        noRecords: parsed.noRecords,
+        cdiDone: true,
+        cdiSchema: CDI_SCHEMA,
+        cdiOrders: cdi.orders,
+        cdiKept: cdi.kept,
+        sorunluDone: true,
+        sorunluSchema: SORUNLU_SCHEMA,
+        sorunluRows: sorunlu.rows,
+        sorunluKept: sorunlu.kept,
+      },
     },
     ...(Object.keys(addedPickers).length > 0 ? { pickers: addedPickers } : {}),
     ...(latestDay ? { latestDay } : {}),
@@ -359,6 +437,12 @@ export async function syncNextDpsReport(): Promise<PickerStatsSyncResult> {
       daysWritten,
       noRecords: parsed.noRecords,
       fileGone: false,
+      cdiOrders: cdi.orders,
+      cdiKept: cdi.kept,
+      cdiOrdersWritten: cdi.ordersWritten,
+      sorunluRows: sorunlu.rows,
+      sorunluKept: sorunlu.kept,
+      sorunluRowsWritten: sorunlu.rowsWritten,
     },
     newPickers: Object.values(addedPickers).map((p) => p.name),
   };

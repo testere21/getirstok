@@ -1,5 +1,5 @@
-/** DPS tarih kuralları: en son gün dün (Getir bugünü hesaplamıyor), en eski 5 ay önce. */
-import { addDaysYmd, isYmd } from "./pickerStatsPeriod";
+/** DPS tarih kuralları: en son gün bugün (Getir henüz hesaplamadıysa boş döner), en eski 5 ay önce. */
+import { isYmd } from "./pickerStatsPeriod";
 import { SOGUKKUYU_WAREHOUSE_ID } from "./franchiseWarehouses";
 
 export const DPS_RETENTION_MONTHS = 5;
@@ -18,12 +18,12 @@ export function subtractMonthsYmd(ymd: string, months: number): string {
 export interface DpsDateLimits {
   /** Seçilebilecek en eski gün */
   min: string;
-  /** Seçilebilecek en son gün (dün) */
+  /** Seçilebilecek en son gün (bugün) */
   max: string;
 }
 
 export function dpsDateLimits(today: string): DpsDateLimits {
-  return { min: subtractMonthsYmd(today, DPS_RETENTION_MONTHS), max: addDaysYmd(today, -1) };
+  return { min: subtractMonthsYmd(today, DPS_RETENTION_MONTHS), max: today };
 }
 
 /** Bitişi bu günden önce olan kayıtlar silinir */
@@ -36,7 +36,7 @@ export function validateDpsRange(from: string, to: string, today: string): strin
   if (!isYmd(from) || !isYmd(to)) return "Tarih YYYY-MM-DD biçiminde olmalı.";
   if (from > to) return "Başlangıç tarihi bitişten sonra olamaz.";
   const { min, max } = dpsDateLimits(today);
-  if (to > max) return "Getir bugünün DPS puanını hesaplamıyor; en son dün seçilebilir.";
+  if (to > max) return "İleri tarih seçilemez.";
   if (from < min) return `En fazla ${DPS_RETENTION_MONTHS} ay öncesi seçilebilir.`;
   return null;
 }

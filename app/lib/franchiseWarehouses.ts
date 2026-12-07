@@ -1,7 +1,7 @@
 /**
  * Panelin çalıştığı depolar (DPS raporlarındaki `warehouse_ids` ve "depo adı" ile aynı).
  * Ana ekran / eksik-fazla / depo seçici: yalnızca Soğukkuyu + Bostanlı.
- * Toplayıcı performansı ayrıca Ulupark'ı da gösterir (`PICKER_STATS_WAREHOUSES`).
+ * İstatistik (toplayıcı / DPS / kurye CDI) ayrıca Ulupark'ı da gösterir (`PICKER_STATS_WAREHOUSES`).
  */
 
 export interface FranchiseWarehouse {
@@ -21,8 +21,8 @@ export const FRANCHISE_WAREHOUSES: readonly FranchiseWarehouse[] = [
 export const FRANCHISE_WAREHOUSE_IDS: readonly string[] = FRANCHISE_WAREHOUSES.map((w) => w.id);
 
 /**
- * Toplayıcı performansı filtresi + senkron / yönetim.
- * Ana panel seçicisine Ulupark eklenmez; burada eski veri ve raporlar için tutulur.
+ * İstatistik sekmeleri (toplayıcı / DPS / kurye CDI / sorunlu) + senkron / yönetim.
+ * Ana panel seçicisine Ulupark eklenmez; burada raporlar için tutulur.
  */
 export const PICKER_STATS_WAREHOUSES: readonly FranchiseWarehouse[] = [
   ...FRANCHISE_WAREHOUSES,
@@ -71,6 +71,15 @@ export function warehouseLabelPrefix(warehouseId: string | null | undefined): st
 export function resolvePanelWarehouseId(value: unknown): string | null {
   if (value === undefined || value === null || value === "") return DEFAULT_PANEL_WAREHOUSE_ID;
   return typeof value === "string" && isFranchiseWarehouseId(value) ? value : null;
+}
+
+/**
+ * İstatistik / DPS uçları için: Soğukkuyu + Bostanlı + Ulupark.
+ * Boş değer varsayılan depoya (Soğukkuyu) düşer; tanınmayan id `null`.
+ */
+export function resolvePickerStatsWarehouseId(value: unknown): string | null {
+  if (value === undefined || value === null || value === "") return DEFAULT_PANEL_WAREHOUSE_ID;
+  return typeof value === "string" && isPickerStatsWarehouseId(value) ? value : null;
 }
 
 /**

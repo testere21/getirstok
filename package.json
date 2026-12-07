@@ -13,6 +13,7 @@
     "test:warehouse-expiry-parse": "node scripts/run-warehouse-expiry-parse-tests.mjs",
     "test:picker-stats": "node scripts/run-picker-stats-tests.mjs",
     "test:dps": "node scripts/run-dps-tests.mjs",
+    "test:courier-cdi": "node scripts/run-courier-cdi-tests.mjs",
     "test:bakery-stats": "node scripts/run-bakery-stats-tests.mjs",
     "test:warehouses": "node scripts/run-warehouses-tests.mjs",
     "test:bakery-products": "node scripts/run-bakery-products-tests.mjs",

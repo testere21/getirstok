@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Bike,
   CalendarDays,
+  ChevronDown,
   FileText,
   Gauge,
   Loader2,
+  PackageX,
   RefreshCw,
   Star,
   UserPlus,
@@ -50,6 +53,8 @@ import { PickerManageModal } from "./PickerManageModal";
 import { PickerPrimReportModal } from "./PickerPrimReportModal";
 import { PickerDailyModal, type PickerDailyRow } from "./PickerDailyModal";
 import { DpsPanel } from "./DpsPanel";
+import { KuryeCdiPanel } from "./KuryeCdiPanel";
+import { SorunluSiparisPanel } from "./SorunluSiparisPanel";
 
 const SORT_KEYS: readonly PickerSortKey[] = [
   "total",
@@ -218,6 +223,7 @@ function ToplayiciPerformansiPanel() {
   const [reportOpen, setReportOpen] = useState(false);
   const [dailyPickerKey, setDailyPickerKey] = useState<string | null>(null);
   const [showInactive, setShowInactive] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const syncingRef = useRef(false);
   /** Senkron sürerken kişi eklenirse, bitince bir tur daha (işaretlenen raporlar için) */
   const resyncRequestedRef = useRef(false);
@@ -593,25 +599,93 @@ function ToplayiciPerformansiPanel() {
   const sortIndicator = (key: PickerSortKey) =>
     sort.key === key ? (sort.direction === "desc" ? " ↓" : " ↑") : "";
 
+  const warehouseLabel =
+    warehouseFilter === "all" ? "Tüm depolar" : warehouseName(warehouseFilter);
+  const rangeSummary = `${rangeLabel(range, today)} · ${rangeDays.length} gün`;
+
+  const syncStatusDesktop =
+    sync.kind === "running"
+      ? sync.total
+        ? `Raporlar okunuyor (${sync.done}/${sync.total})…`
+        : "Yeni raporlar kontrol ediliyor…"
+      : sync.kind === "done" && sync.processed > 0
+        ? `${sync.processed} yeni rapor okundu`
+        : state?.lastSyncAt
+          ? `Son kontrol: ${formatDateTime(state.lastSyncAt)}`
+          : "";
+
+  const syncStatusMobile =
+    sync.kind === "running"
+      ? sync.total
+        ? `Okunuyor (${sync.done}/${sync.total})…`
+        : "Kontrol ediliyor…"
+      : sync.kind === "done" && sync.processed > 0
+        ? `${sync.processed} yeni rapor`
+        : state?.lastSyncAt
+          ? `Son: ${formatDateTime(state.lastSyncAt)}`
+          : "Henüz kontrol yok";
+
+  const runUpdate = () => {
+    const refreshSince = new Date().toISOString();
+    void runSync().then(() => runMetricsSync(metricsRange, refreshSince));
+  };
+
   return (
-    <div className="flex flex-col gap-4">
-      {/* Başlık + senkron */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="flex flex-col gap-3 sm:gap-4">
+      {/* Mobil üst bar */}
+      <div className="flex items-start justify-between gap-2 sm:hidden">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900 dark:text-zinc-50">
+            <Users className="size-5 shrink-0 text-teal-600 dark:text-teal-400" aria-hidden />
+            Toplayıcı Performansı
+          </h2>
+          <p className="mt-0.5 truncate text-[11px] text-zinc-500" aria-live="polite">
+            {syncStatusMobile}
+            {dataReady && rows.length > 0 ? ` · ${rows.length} kişi` : ""}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setManageOpen(true)}
+            disabled={!state}
+            className="inline-flex size-10 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200"
+            aria-label="Toplayıcılar"
+          >
+            <Users className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={runUpdate}
+            disabled={sync.kind === "running" || metricsSyncing}
+            className="inline-flex size-10 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200"
+            aria-label="Raporları oku"
+          >
+            <RefreshCw
+              className={`size-4 ${sync.kind === "running" || metricsSyncing ? "animate-spin" : ""}`}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={() => setReportOpen(true)}
+            disabled={warehouseFilter === "all" || !dataReady}
+            className="inline-flex size-10 items-center justify-center rounded-full bg-violet-700 text-white disabled:opacity-40"
+            aria-label="Rapor al"
+          >
+            <FileText className="size-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Masaüstü üst bar */}
+      <div className="hidden flex-wrap items-start justify-between gap-3 sm:flex">
         <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900 dark:text-zinc-50">
           <Users className="size-5 text-teal-600 dark:text-teal-400" aria-hidden />
           Toplayıcı Performansı
         </h2>
         <div className="flex items-center gap-2">
           <span className="text-xs text-zinc-500 dark:text-zinc-400" aria-live="polite">
-            {sync.kind === "running"
-              ? sync.total
-                ? `Raporlar okunuyor (${sync.done}/${sync.total})…`
-                : "Yeni raporlar kontrol ediliyor…"
-              : sync.kind === "done" && sync.processed > 0
-                ? `${sync.processed} yeni rapor okundu`
-                : state?.lastSyncAt
-                  ? `Son kontrol: ${formatDateTime(state.lastSyncAt)}`
-                  : ""}
+            {syncStatusDesktop}
           </span>
           <button
             type="button"
@@ -624,10 +698,7 @@ function ToplayiciPerformansiPanel() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              const refreshSince = new Date().toISOString();
-              void runSync().then(() => runMetricsSync(metricsRange, refreshSince));
-            }}
+            onClick={runUpdate}
             disabled={sync.kind === "running" || metricsSyncing}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
           >
@@ -635,7 +706,7 @@ function ToplayiciPerformansiPanel() {
               className={`size-4 ${sync.kind === "running" || metricsSyncing ? "animate-spin" : ""}`}
               aria-hidden
             />
-            Güncelle
+            Raporları oku
           </button>
         </div>
       </div>
@@ -674,8 +745,97 @@ function ToplayiciPerformansiPanel() {
         </div>
       )}
 
-      {/* Depo + rapor */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Mobil filtre özeti */}
+      <div className="sm:hidden">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((o) => !o)}
+          className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-3 text-left dark:border-zinc-700 dark:bg-zinc-900"
+          aria-expanded={filtersOpen}
+        >
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-medium text-zinc-900 dark:text-zinc-50">
+              {warehouseLabel}
+            </span>
+            <span className="block truncate text-[11px] text-zinc-500">{rangeSummary}</span>
+          </span>
+          <ChevronDown
+            className={`size-4 shrink-0 text-zinc-400 transition ${filtersOpen ? "rotate-180" : ""}`}
+            aria-hidden
+          />
+        </button>
+        {filtersOpen && (
+          <div className="mt-2 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-900/60">
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-500">
+              Depo
+              <select
+                value={warehouseFilter}
+                onChange={(e) => setWarehouseFilter(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-900 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
+              >
+                <option value="all">Tüm depolar</option>
+                {PICKER_STATS_WAREHOUSES.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-500">
+                Başlangıç
+                <input
+                  type="date"
+                  value={selectedRange.from}
+                  max={today}
+                  onChange={(e) =>
+                    isYmd(e.target.value) && setSelectedRange((r) => ({ ...r, from: e.target.value }))
+                  }
+                  className="min-h-[44px] w-full rounded-xl border border-zinc-200 bg-white px-2.5 text-sm dark:border-zinc-600 dark:bg-zinc-900"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-500">
+                Bitiş
+                <input
+                  type="date"
+                  value={selectedRange.to}
+                  max={today}
+                  onChange={(e) =>
+                    isYmd(e.target.value) && setSelectedRange((r) => ({ ...r, to: e.target.value }))
+                  }
+                  className="min-h-[44px] w-full rounded-xl border border-zinc-200 bg-white px-2.5 text-sm dark:border-zinc-600 dark:bg-zinc-900"
+                />
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["last30", "1 ay"],
+                  ["last7", "1 hafta"],
+                  ["yesterday", "Dün"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setSelectedRange(presetRange(key, today))}
+                  className="min-h-[36px] rounded-full bg-zinc-100 px-3 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {latestDay && (
+              <p className="text-[11px] text-zinc-400">
+                Veri {formatYmdShort(latestDay, today.slice(0, 4))} tarihine kadar
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Masaüstü depo + rapor */}
+      <div className="hidden flex-wrap items-center gap-2 sm:flex">
         <div
           role="radiogroup"
           aria-label="Depo"
@@ -702,7 +862,11 @@ function ToplayiciPerformansiPanel() {
           type="button"
           onClick={() => setReportOpen(true)}
           disabled={warehouseFilter === "all" || !dataReady}
-          title={warehouseFilter === "all" ? "Rapor için bir depo seç" : "Seçili depo ve tarih aralığı için prim raporu"}
+          title={
+            warehouseFilter === "all"
+              ? "Rapor için bir depo seç"
+              : "Seçili depo ve tarih aralığı için prim raporu"
+          }
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-violet-700 px-3 text-sm font-medium text-white shadow-sm transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <FileText className="size-4" aria-hidden />
@@ -710,8 +874,8 @@ function ToplayiciPerformansiPanel() {
         </button>
       </div>
 
-      {/* Tarih aralığı */}
-      <div className="flex flex-col gap-2">
+      {/* Masaüstü tarih */}
+      <div className="hidden flex-col gap-2 sm:flex">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <label className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300">
             Başlangıç
@@ -719,7 +883,9 @@ function ToplayiciPerformansiPanel() {
               type="date"
               value={selectedRange.from}
               max={today}
-              onChange={(e) => isYmd(e.target.value) && setSelectedRange((r) => ({ ...r, from: e.target.value }))}
+              onChange={(e) =>
+                isYmd(e.target.value) && setSelectedRange((r) => ({ ...r, from: e.target.value }))
+              }
               className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-zinc-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
             />
           </label>
@@ -729,17 +895,37 @@ function ToplayiciPerformansiPanel() {
               type="date"
               value={selectedRange.to}
               max={today}
-              onChange={(e) => isYmd(e.target.value) && setSelectedRange((r) => ({ ...r, to: e.target.value }))}
+              onChange={(e) =>
+                isYmd(e.target.value) && setSelectedRange((r) => ({ ...r, to: e.target.value }))
+              }
               className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-zinc-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
             />
           </label>
+          {(
+            [
+              ["last30", "1 ay"],
+              ["last7", "1 hafta"],
+              ["yesterday", "Dün"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setSelectedRange(presetRange(key, today))}
+              className="rounded-md px-2 py-1.5 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              {label}
+            </button>
+          ))}
         </div>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
           <span className="inline-flex items-center gap-1">
             <CalendarDays className="size-3.5" aria-hidden />
             {rangeLabel(range, today)} · {rangeDays.length} gün
           </span>
-          {latestDay && <span>Veri {formatYmdShort(latestDay, today.slice(0, 4))} tarihine kadar</span>}
+          {latestDay && (
+            <span>Veri {formatYmdShort(latestDay, today.slice(0, 4))} tarihine kadar</span>
+          )}
         </p>
       </div>
 
@@ -757,7 +943,6 @@ function ToplayiciPerformansiPanel() {
         />
       </div>
 
-      {/* Tablo */}
       {!dataReady || (loadingDays && rows.length === 0) ? (
         <div className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-500 dark:text-zinc-400">
           <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -772,12 +957,128 @@ function ToplayiciPerformansiPanel() {
                 : "Bu dönemde kayıtlı sipariş yok. SKU, problemli sipariş ve yıldız rapordan bağımsız gelir."}
             </p>
           )}
-          <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
-            <table className="w-full text-sm sm:min-w-[46rem]">
+
+          {/* Mobil sıralama + kartlar */}
+          <div className="flex flex-col gap-2 md:hidden">
+            <label className="flex items-center gap-2 text-xs text-zinc-500">
+              Sırala
+              <select
+                value={sort.key}
+                onChange={(e) => {
+                  const key = e.target.value as PickerSortKey;
+                  if (!SORT_KEYS.includes(key)) return;
+                  setSort((prev) =>
+                    prev.key === key
+                      ? { key, direction: prev.direction === "desc" ? "asc" : "desc" }
+                      : { key, direction: "desc" }
+                  );
+                }}
+                className="min-h-[40px] flex-1 rounded-xl border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-900 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
+              >
+                <option value="total">Sipariş{sortIndicator("total")}</option>
+                <option value="sku">SKU{sortIndicator("sku")}</option>
+                <option value="green">Yeşil{sortIndicator("green")}</option>
+                <option value="red">Kırmızı{sortIndicator("red")}</option>
+                <option value="greenRate">Yeşil %{sortIndicator("greenRate")}</option>
+                <option value="problematic">Problemli{sortIndicator("problematic")}</option>
+                <option value="rating">Yıldız{sortIndicator("rating")}</option>
+              </select>
+            </label>
+
+            <ul className="flex flex-col gap-2.5">
+              {rows.map((r, i) => (
+                <li key={r.key}>
+                  <button
+                    type="button"
+                    onClick={() => setDailyPickerKey(r.key)}
+                    className={`w-full overflow-hidden rounded-2xl border border-zinc-200 bg-white p-3.5 text-left shadow-sm transition active:scale-[0.99] dark:border-zinc-700 dark:bg-zinc-950 ${
+                      r.active ? "" : "opacity-60"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">
+                          <span className="mr-1.5 text-xs font-normal text-zinc-400">{i + 1}.</span>
+                          {r.name}
+                          {!r.active && (
+                            <span className="ml-1.5 rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
+                              Pasif
+                            </span>
+                          )}
+                        </p>
+                        {showWarehouseColumn && (
+                          <p className="mt-0.5 truncate text-xs text-zinc-500">
+                            {warehouseName(r.warehouseId)}
+                          </p>
+                        )}
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-lg font-bold tabular-nums text-zinc-900 dark:text-zinc-50">
+                          {r.total}
+                        </p>
+                        <p className="text-[10px] uppercase tracking-wide text-zinc-400">sipariş</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
+                      <div className="rounded-lg bg-zinc-50 px-1.5 py-1.5 dark:bg-zinc-900">
+                        <p className="text-[10px] text-zinc-400">SKU</p>
+                        <p className="text-sm font-semibold tabular-nums">{metricCell(String(r.sku))}</p>
+                      </div>
+                      <div className="rounded-lg bg-emerald-50 px-1.5 py-1.5 dark:bg-emerald-950/40">
+                        <p className="text-[10px] text-emerald-700/70 dark:text-emerald-300/70">Yeşil</p>
+                        <p className="text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                          {r.green}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-red-50 px-1.5 py-1.5 dark:bg-red-950/40">
+                        <p className="text-[10px] text-red-700/70 dark:text-red-300/70">Kırmızı</p>
+                        <p className="text-sm font-semibold tabular-nums text-red-700 dark:text-red-400">
+                          {r.red}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-amber-50 px-1.5 py-1.5 dark:bg-amber-950/40">
+                        <p className="text-[10px] text-amber-700/70 dark:text-amber-300/70">Yıldız</p>
+                        <p className="text-sm font-semibold tabular-nums text-amber-800 dark:text-amber-300">
+                          {metricsReady && r.rating != null ? formatRating(r.rating) : metricCell("—")}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <GreenBar rate={r.greenRate} />
+                      <span
+                        className={`text-xs tabular-nums ${
+                          metricsReady && r.problematic > 0
+                            ? "font-medium text-amber-700 dark:text-amber-400"
+                            : "text-zinc-500"
+                        }`}
+                      >
+                        Prob. {metricCell(String(r.problematic))}
+                      </span>
+                    </div>
+                  </button>
+                </li>
+              ))}
+              {rows.length === 0 && (
+                <li className="rounded-2xl border border-dashed border-zinc-300 px-3 py-8 text-center text-sm text-zinc-500 dark:border-zinc-600">
+                  Toplayıcı listesi boş.
+                </li>
+              )}
+            </ul>
+          </div>
+
+          {/* Masaüstü tablo */}
+          <div className="hidden overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700 md:block">
+            <table className="w-full min-w-[46rem] text-sm">
               <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
                 <tr>
-                  <th scope="col" className="hidden w-10 px-2 py-2.5 sm:px-3 font-medium sm:table-cell">#</th>
-                  <th scope="col" className="px-2 py-2.5 sm:px-3 font-medium">Toplayıcı</th>
+                  <th scope="col" className="w-10 px-3 py-2.5 font-medium">
+                    #
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">
+                    Toplayıcı
+                  </th>
                   {(
                     [
                       ["total", "Sipariş"],
@@ -792,8 +1093,14 @@ function ToplayiciPerformansiPanel() {
                     <th
                       key={key}
                       scope="col"
-                      aria-sort={sort.key === key ? (sort.direction === "desc" ? "descending" : "ascending") : "none"}
-                      className="px-2 py-2.5 sm:px-3 text-right font-medium"
+                      aria-sort={
+                        sort.key === key
+                          ? sort.direction === "desc"
+                            ? "descending"
+                            : "ascending"
+                          : "none"
+                      }
+                      className="px-3 py-2.5 text-right font-medium"
                     >
                       <button
                         type="button"
@@ -808,7 +1115,7 @@ function ToplayiciPerformansiPanel() {
                       </button>
                     </th>
                   ))}
-                  <th scope="col" className="hidden px-2 py-2.5 sm:px-3 text-right font-medium sm:table-cell">
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">
                     Ort. uyum
                   </th>
                 </tr>
@@ -819,8 +1126,8 @@ function ToplayiciPerformansiPanel() {
                     key={r.key}
                     className={`hover:bg-zinc-50 dark:hover:bg-zinc-800/60 ${r.active ? "" : "opacity-60"}`}
                   >
-                    <td className="hidden px-2 py-2.5 sm:px-3 tabular-nums text-zinc-400 sm:table-cell">{i + 1}</td>
-                    <td className="px-2 py-2.5 sm:px-3 font-medium text-zinc-900 dark:text-zinc-100">
+                    <td className="px-3 py-2.5 tabular-nums text-zinc-400">{i + 1}</td>
+                    <td className="px-3 py-2.5 font-medium text-zinc-900 dark:text-zinc-100">
                       <button
                         type="button"
                         onClick={() => setDailyPickerKey(r.key)}
@@ -840,23 +1147,25 @@ function ToplayiciPerformansiPanel() {
                         </span>
                       )}
                     </td>
-                    <td className="px-2 py-2.5 sm:px-3 text-right font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                    <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
                       {r.total}
                     </td>
-                    <td className="px-2 py-2.5 sm:px-3 text-right font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                    <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
                       {metricCell(String(r.sku))}
                     </td>
-                    <td className="px-2 py-2.5 sm:px-3 text-right tabular-nums text-emerald-700 dark:text-emerald-400">
+                    <td className="px-3 py-2.5 text-right tabular-nums text-emerald-700 dark:text-emerald-400">
                       {r.green}
                     </td>
-                    <td className="px-2 py-2.5 sm:px-3 text-right tabular-nums text-red-700 dark:text-red-400">{r.red}</td>
-                    <td className="px-2 py-2.5 sm:px-3 text-right text-zinc-700 dark:text-zinc-300">
+                    <td className="px-3 py-2.5 text-right tabular-nums text-red-700 dark:text-red-400">
+                      {r.red}
+                    </td>
+                    <td className="px-3 py-2.5 text-right text-zinc-700 dark:text-zinc-300">
                       <div className="flex justify-end">
                         <GreenBar rate={r.greenRate} />
                       </div>
                     </td>
                     <td
-                      className={`px-2 py-2.5 sm:px-3 text-right tabular-nums ${
+                      className={`px-3 py-2.5 text-right tabular-nums ${
                         metricsReady && r.problematic > 0
                           ? "font-medium text-amber-700 dark:text-amber-400"
                           : "text-zinc-600 dark:text-zinc-400"
@@ -864,7 +1173,7 @@ function ToplayiciPerformansiPanel() {
                     >
                       {metricCell(String(r.problematic))}
                     </td>
-                    <td className="px-2 py-2.5 sm:px-3 text-right tabular-nums text-zinc-700 dark:text-zinc-300">
+                    <td className="px-3 py-2.5 text-right tabular-nums text-zinc-700 dark:text-zinc-300">
                       {metricsReady && r.rating != null ? (
                         <span className="inline-flex items-center gap-1">
                           <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden />
@@ -874,7 +1183,7 @@ function ToplayiciPerformansiPanel() {
                         metricCell("—")
                       )}
                     </td>
-                    <td className="hidden px-2 py-2.5 sm:px-3 text-right tabular-nums text-zinc-600 sm:table-cell dark:text-zinc-400">
+                    <td className="px-3 py-2.5 text-right tabular-nums text-zinc-600 dark:text-zinc-400">
                       {formatRatio(r.avgRatio)}
                     </td>
                   </tr>
@@ -889,6 +1198,7 @@ function ToplayiciPerformansiPanel() {
               </tbody>
             </table>
           </div>
+
           {inactiveCount > 0 && (
             <label className="flex items-center gap-2 self-start text-sm text-zinc-600 dark:text-zinc-300">
               <input
@@ -936,18 +1246,28 @@ function ToplayiciPerformansiPanel() {
   );
 }
 
-type StatsSubTab = "toplayici" | "dps";
+type StatsSubTab = "toplayici" | "dps" | "kurye-cdi" | "sorunlu-siparis";
 
 const SUB_TAB_STORAGE_KEY = "getirstok.stats.subTab";
 
-const SUB_TABS: { id: StatsSubTab; label: string; icon: typeof Users }[] = [
-  { id: "toplayici", label: "Toplayıcı Performansı", icon: Users },
-  { id: "dps", label: "DPS", icon: Gauge },
+const SUB_TABS: {
+  id: StatsSubTab;
+  label: string;
+  /** Mobilde dar ekrana sığması için kısa yazı */
+  shortLabel: string;
+  icon: typeof Users;
+}[] = [
+  { id: "toplayici", label: "Toplayıcı Performansı", shortLabel: "Toplayıcı", icon: Users },
+  { id: "dps", label: "DPS", shortLabel: "DPS", icon: Gauge },
+  { id: "kurye-cdi", label: "Kurye CDI", shortLabel: "Kurye CDI", icon: Bike },
+  { id: "sorunlu-siparis", label: "Sorunlu Sipariş", shortLabel: "Sorunlu", icon: PackageX },
 ];
 
 function readStoredSubTab(): StatsSubTab {
   if (typeof window === "undefined") return "toplayici";
-  return window.localStorage.getItem(SUB_TAB_STORAGE_KEY) === "dps" ? "dps" : "toplayici";
+  const v = window.localStorage.getItem(SUB_TAB_STORAGE_KEY);
+  if (v === "dps" || v === "kurye-cdi" || v === "sorunlu-siparis" || v === "toplayici") return v;
+  return "toplayici";
 }
 
 export function IstatistiklerTabContent() {
@@ -959,13 +1279,13 @@ export function IstatistiklerTabContent() {
   }, [subTab]);
 
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4 p-3 sm:p-4">
       <div
         role="tablist"
         aria-label="İstatistik türü"
-        className="inline-flex self-start rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800"
+        className="grid w-full grid-cols-4 gap-0.5 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800 sm:inline-flex sm:w-auto sm:gap-0"
       >
-        {SUB_TABS.map(({ id, label, icon: Icon }) => (
+        {SUB_TABS.map(({ id, label, shortLabel, icon: Icon }) => (
           <button
             key={id}
             type="button"
@@ -973,22 +1293,28 @@ export function IstatistiklerTabContent() {
             id={`stats-subtab-${id}`}
             aria-selected={subTab === id}
             aria-controls={`stats-subpanel-${id}`}
+            aria-label={label}
+            title={label}
             onClick={() => setSubTab(id)}
-            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-3 text-sm font-medium transition ${
+            className={`inline-flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-center text-[10px] font-medium leading-tight transition sm:min-h-[36px] sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm sm:leading-normal ${
               subTab === id
                 ? "bg-white text-teal-700 shadow-sm dark:bg-zinc-900 dark:text-teal-400"
                 : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
             }`}
           >
-            <Icon className="size-4" aria-hidden />
-            {label}
+            <Icon className="size-3.5 shrink-0 sm:size-4" aria-hidden />
+            <span className="max-w-full truncate sm:hidden">{shortLabel}</span>
+            <span className="hidden whitespace-nowrap sm:inline">{label}</span>
           </button>
         ))}
       </div>
       <div role="tabpanel" id={`stats-subpanel-${subTab}`} aria-labelledby={`stats-subtab-${subTab}`}>
         {subTab === "dps" ? (
-          // key: depo değişince seçili depoya ait puanlar/grafik sıfırdan yüklenir
-          <DpsPanel key={panelWarehouseId} warehouseId={panelWarehouseId} />
+          <DpsPanel warehouseId={panelWarehouseId} />
+        ) : subTab === "kurye-cdi" ? (
+          <KuryeCdiPanel />
+        ) : subTab === "sorunlu-siparis" ? (
+          <SorunluSiparisPanel />
         ) : (
           <ToplayiciPerformansiPanel />
         )}

@@ -58,6 +58,23 @@ export interface ProcessedReportInfo {
   noRecords?: boolean;
   /** Dosya Getir'de silinmiş (8 gün sınırı); bir daha denenmez */
   fileGone?: boolean;
+  /** Aynı rapordan Kurye CDI de yazıldı */
+  cdiDone?: boolean;
+  /**
+   * CDI yazım şeması. 1 = nested `orders` map (doğru okuma).
+   * Eskiden noktalı alanla yazılan kayıtlar için yeniden işlenir.
+   */
+  cdiSchema?: number;
+  /** CDI'de tutulan (deposu bilinen) sipariş */
+  cdiKept?: number;
+  /** CDI toplam sipariş */
+  cdiOrders?: number;
+  /** Aynı rapordan Sorunlu Sipariş (Sorunsuz Teslimat) yazıldı */
+  sorunluDone?: boolean;
+  /** Sorunlu sipariş yazım şeması */
+  sorunluSchema?: number;
+  sorunluRows?: number;
+  sorunluKept?: number;
 }
 
 export interface PickerStatsState {

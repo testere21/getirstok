@@ -12,15 +12,16 @@ test("subtractMonthsYmd: yıl geçişi ve ay sonu", () => {
   assert.equal(subtractMonthsYmd("2028-07-31", 5), "2028-02-29");
 });
 
-test("dpsDateLimits: en son dün, en eski 5 ay önce", () => {
-  assert.deepEqual(dpsDateLimits(TODAY), { min: "2026-05-18", max: "2026-10-17" });
+test("dpsDateLimits: en son bugün, en eski 5 ay önce", () => {
+  assert.deepEqual(dpsDateLimits(TODAY), { min: "2026-05-18", max: TODAY });
   assert.equal(dpsRetentionCutoff(TODAY), "2026-05-18");
 });
 
 test("validateDpsRange", () => {
   assert.equal(validateDpsRange("2026-10-17", "2026-10-17", TODAY), null);
+  assert.equal(validateDpsRange(TODAY, TODAY, TODAY), null);
   assert.equal(validateDpsRange("2026-05-18", "2026-10-17", TODAY), null);
-  assert.match(validateDpsRange("2026-10-18", "2026-10-18", TODAY) ?? "", /en son dün/);
+  assert.match(validateDpsRange("2026-10-19", "2026-10-19", TODAY) ?? "", /İleri tarih/);
   assert.match(validateDpsRange("2026-05-17", "2026-06-01", TODAY) ?? "", /5 ay/);
   assert.match(validateDpsRange("2026-10-16", "2026-10-15", TODAY) ?? "", /bitişten sonra/);
   assert.match(validateDpsRange("17.10.2026", "2026-10-17", TODAY) ?? "", /biçiminde/);

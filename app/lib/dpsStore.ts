@@ -4,9 +4,18 @@
  */
 import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, where } from "firebase/firestore";
 import { db } from "./firebase";
-import type { DpsRankEntry, DpsSection, DpsSnapshot } from "./dpsParse";
+import { criterionLabel, type DpsRankEntry, type DpsSection, type DpsSnapshot } from "./dpsParse";
 import { dpsDocId } from "./dpsRange";
 import { DEFAULT_PANEL_WAREHOUSE_ID } from "./franchiseWarehouses";
+
+/** Eski kayıtlardaki ham anahtar etiketlerini güncel Türkçe ada çevirir */
+function relabelSection(section: DpsSection): DpsSection {
+  return {
+    ...section,
+    criteria: section.criteria.map((c) => ({ ...c, label: criterionLabel(c.key) })),
+    audits: section.audits.map((a) => ({ ...a, label: criterionLabel(a.key) })),
+  };
+}
 
 export const DPS_SCORES_COLLECTION = "dps_scores";
 
@@ -36,9 +45,9 @@ function parseStored(data: unknown): StoredDpsScore | null {
     from: o.from,
     to: o.to,
     warehouseId: typeof o.warehouseId === "string" ? o.warehouseId : undefined,
-    bayi: o.bayi,
-    kurye: o.kurye,
-    depocu: o.depocu,
+    bayi: relabelSection(o.bayi),
+    kurye: relabelSection(o.kurye),
+    depocu: relabelSection(o.depocu),
     rank: typeof o.rank === "number" ? o.rank : null,
     neighbors: Array.isArray(o.neighbors) ? (o.neighbors as DpsRankEntry[]) : [],
     ranked: o.ranked === true,

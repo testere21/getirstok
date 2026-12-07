@@ -5,10 +5,33 @@ import { AlertTriangle, CalendarDays, Gauge, Loader2, Trophy } from "lucide-reac
 import { DPS_SECTION_LABELS, type DpsSection, type DpsSectionKey } from "@/app/lib/dpsParse";
 import { dpsDateLimits } from "@/app/lib/dpsRange";
 import { getDpsScore, type StoredDpsScore } from "@/app/lib/dpsStore";
-import { daysInRange, formatYmdShort, isYmd, istanbulTodayYmd, type YmdRange } from "@/app/lib/pickerStatsPeriod";
+import {
+  DEFAULT_PANEL_WAREHOUSE_ID,
+  PICKER_STATS_WAREHOUSES,
+  isPickerStatsWarehouseId,
+} from "@/app/lib/franchiseWarehouses";
+import {
+  addDaysYmd,
+  daysInRange,
+  formatYmdShort,
+  isYmd,
+  istanbulTodayYmd,
+  presetRange,
+  type PeriodPreset,
+  type YmdRange,
+} from "@/app/lib/pickerStatsPeriod";
+
+function clampDpsPreset(preset: PeriodPreset, today: string, limits: { min: string; max: string }): YmdRange {
+  const raw = presetRange(preset, today);
+  let from = raw.from < limits.min ? limits.min : raw.from;
+  let to = raw.to > limits.max ? limits.max : raw.to;
+  if (from > to) from = to;
+  return { from, to };
+}
 import { DpsTrendChart, type TrendSeries } from "./DpsTrendChart";
 
 const RANGE_STORAGE_KEY = "getirstok.dps.range";
+const WAREHOUSE_STORAGE_KEY = "getirstok.dps.warehouse";
 /** Tarih kutusuna elle yazarken her tuşta Getir'e gidilmesin, ara aralıklar kaydedilmesin */
 const FETCH_DEBOUNCE_MS = 800;
 const SECTIONS: DpsSectionKey[] = ["bayi", "kurye", "depocu"];
@@ -94,6 +117,16 @@ function readStoredRange(fallback: YmdRange, limits: { min: string; max: string 
   return fallback;
 }
 
+function readStoredWarehouse(fallback: string): string {
+  if (typeof window === "undefined") return fallback;
+  const v = window.localStorage.getItem(WAREHOUSE_STORAGE_KEY);
+  return typeof v === "string" && isPickerStatsWarehouseId(v) ? v : fallback;
+}
+
+function normalizeDpsWarehouseId(value: string | undefined): string {
+  return value && isPickerStatsWarehouseId(value) ? value : DEFAULT_PANEL_WAREHOUSE_ID;
+}
+
 function visibleCriteria(sectionKey: DpsSectionKey, section: DpsSection) {
   return section.criteria.filter((c) => !HIDDEN_CRITERIA[sectionKey].has(c.key));
 }
@@ -177,38 +210,57 @@ function SectionCard({
   );
 }
 
-export function DpsPanel({ warehouseId }: { warehouseId: string }) {
+export function DpsPanel({ warehouseId: panelWarehouseId }: { warehouseId?: string }) {
   const [today, setToday] = useState(() => istanbulTodayYmd());
   const limits = useMemo(() => dpsDateLimits(today), [today]);
-  const [range, setRange] = useState<YmdRange>(() =>
-    readStoredRange({ from: limits.max, to: limits.max }, limits)
+  const [range, setRange] = useState<YmdRange>(() => {
+    // Varsayılan: dün (Getir bugünü çoğu zaman henüz hesaplamamıştır)
+    const yesterday = addDaysYmd(today, -1);
+    return readStoredRange({ from: yesterday, to: yesterday }, limits);
+  });
+  const [warehouseId, setWarehouseId] = useState(() =>
+    readStoredWarehouse(normalizeDpsWarehouseId(panelWarehouseId))
   );
   const [loaded, setLoaded] = useState<LoadState | null>(null);
-  const rangeKey = `${range.from}_${range.to}`;
+  const loadKey = `${warehouseId}|${range.from}_${range.to}`;
   const state: LoadState =
-    loaded && loaded.key === rangeKey ? loaded : { key: rangeKey, kind: "loading", fromGetir: false };
+    loaded && loaded.key === loadKey ? loaded : { key: loadKey, kind: "loading", fromGetir: false };
 
   useEffect(() => {
     const id = window.setInterval(() => setToday(istanbulTodayYmd()), 60_000);
     return () => window.clearInterval(id);
   }, []);
 
+  // Ana ekran deposu sonradan değişince DPS seçimini güncelle; ilk açılışta kayıtlı Ulupark korunur
+  const panelWarehouseSyncRef = useRef(panelWarehouseId);
+  useEffect(() => {
+    if (panelWarehouseSyncRef.current === panelWarehouseId) return;
+    panelWarehouseSyncRef.current = panelWarehouseId;
+    if (panelWarehouseId && isPickerStatsWarehouseId(panelWarehouseId)) {
+      setWarehouseId(panelWarehouseId);
+    }
+  }, [panelWarehouseId]);
+
   useEffect(() => {
     window.localStorage.setItem(RANGE_STORAGE_KEY, JSON.stringify(range));
   }, [range]);
+
+  useEffect(() => {
+    window.localStorage.setItem(WAREHOUSE_STORAGE_KEY, warehouseId);
+  }, [warehouseId]);
 
   const rangeError =
     range.from > range.to
       ? "Başlangıç tarihi bitişten sonra olamaz."
       : range.to > limits.max
-        ? "En son dün seçilebilir; Getir bugünün puanını gün bitince hesaplıyor."
+        ? "İleri tarih seçilemez."
         : range.from < limits.min
           ? "En fazla 5 ay öncesi seçilebilir."
           : null;
 
   useEffect(() => {
     if (rangeError) return;
-    const key = `${range.from}_${range.to}`;
+    const key = `${warehouseId}|${range.from}_${range.to}`;
     let cancelled = false;
     let slowHint: number | undefined;
     const timer = window.setTimeout(() => {
@@ -249,12 +301,17 @@ export function DpsPanel({ warehouseId }: { warehouseId: string }) {
   useEffect(() => {
     dailyRef.current = daily;
   }, [daily]);
+  // Depo değişince önceki deponun günlük önbelleği karışmasın
+  useEffect(() => {
+    setDaily(new Map());
+    setDailyError(null);
+  }, [warehouseId]);
   const chartDays = useMemo(() => (rangeError ? [] : daysInRange(range)), [range, rangeError]);
   const showChart = chartDays.length >= 2;
 
   useEffect(() => {
     if (!showChart) return;
-    const key = `${range.from}_${range.to}`;
+    const key = `${warehouseId}|${range.from}_${range.to}`;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       setDailyError(null);
@@ -288,7 +345,8 @@ export function DpsPanel({ warehouseId }: { warehouseId: string }) {
 
   const dailyLoaded = chartDays.filter((d) => daily.has(d)).length;
   const dailyReady = showChart && dailyLoaded === chartDays.length;
-  const dailyErrorMessage = dailyError?.key === `${range.from}_${range.to}` ? dailyError.message : null;
+  const dailyErrorMessage =
+    dailyError?.key === `${warehouseId}|${range.from}_${range.to}` ? dailyError.message : null;
 
   const rangeScore = state.kind === "ready" ? state.score : null;
   const chartSeries = ((): Record<DpsSectionKey, TrendSeries[]> | null => {
@@ -357,6 +415,28 @@ export function DpsPanel({ warehouseId }: { warehouseId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
+        <div
+          role="radiogroup"
+          aria-label="Depo"
+          className="inline-flex w-full flex-wrap rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800 sm:w-auto"
+        >
+          {PICKER_STATS_WAREHOUSES.map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              role="radio"
+              aria-checked={warehouseId === w.id}
+              onClick={() => setWarehouseId(w.id)}
+              className={`min-h-[40px] flex-1 rounded-md px-2.5 text-xs font-medium transition sm:min-h-[34px] sm:flex-none sm:px-3 sm:text-sm ${
+                warehouseId === w.id
+                  ? "bg-white text-teal-700 shadow-sm dark:bg-zinc-900 dark:text-teal-400"
+                  : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              }`}
+            >
+              {w.name}
+            </button>
+          ))}
+        </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <label className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300">
             Başlangıç
@@ -380,6 +460,22 @@ export function DpsPanel({ warehouseId }: { warehouseId: string }) {
               className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-zinc-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
             />
           </label>
+          {(
+            [
+              ["thisMonth", "Bu ay"],
+              ["last7", "Son 1 hafta"],
+              ["yesterday", "Dün"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setRange(clampDpsPreset(key, today, limits))}
+              className="rounded-md px-2 py-1.5 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              {label}
+            </button>
+          ))}
         </div>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
           <span className="inline-flex items-center gap-1">

@@ -23,6 +23,8 @@ const SECTION_SOURCE: Record<DpsSectionKey, string> = {
 export const DPS_CRITERION_LABELS: Record<string, string> = {
   RED_BASKET: "Kırmızı Sepet",
   PICKER_ASSIGN_DURATION: "Toplayıcı Bekliyor",
+  /** Getir bazı depolarda / dönemlerde yeni anahtar gönderiyor */
+  NEW_PICKER_ASSIGN_DURATION: "Toplayıcı Bekliyor",
   PROBLEMATIC_ORDER: "Sorunsuz Teslimat",
   COUNTING_PERFORMANCE: "Sayım Performansı",
   BAKERY_PERFORMANCE: "Fırın Bulunurluk",

@@ -3,20 +3,21 @@ import { DpsParseError } from "@/app/lib/dpsParse";
 import { dpsRetentionCutoff, validateDpsRange } from "@/app/lib/dpsRange";
 import { deleteDpsScoresBefore, readDpsScore, writeDpsScore } from "@/app/lib/dpsStore";
 import { DpsApiError, fetchDpsCriteria } from "@/app/lib/getirDpsService";
-import { resolvePanelWarehouseId } from "@/app/lib/franchiseWarehouses";
+import { resolvePickerStatsWarehouseId } from "@/app/lib/franchiseWarehouses";
 import { istanbulTodayYmd } from "@/app/lib/pickerStatsPeriod";
 
 export const runtime = "nodejs";
 
 /**
  * Bir deponun DPS puanları. Kayıt varsa kayıttan, yoksa Getir'den çekip kaydeder.
- * `?from=YYYY-MM-DD&to=YYYY-MM-DD[&rank=1][&warehouseId=…]` (depo verilmezse Soğukkuyu). CORS başlığı yok.
+ * `?from=YYYY-MM-DD&to=YYYY-MM-DD[&rank=1][&warehouseId=…]`
+ * Depo: Soğukkuyu / Bostanlı / Ulupark (verilmezse Soğukkuyu). CORS başlığı yok.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const from = url.searchParams.get("from") ?? "";
   const to = url.searchParams.get("to") ?? "";
-  const warehouseId = resolvePanelWarehouseId(url.searchParams.get("warehouseId"));
+  const warehouseId = resolvePickerStatsWarehouseId(url.searchParams.get("warehouseId"));
   if (!warehouseId) {
     return NextResponse.json({ success: false, error: "Geçersiz depo." }, { status: 400 });
   }

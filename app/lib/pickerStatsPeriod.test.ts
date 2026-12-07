@@ -30,6 +30,7 @@ test("presetRange: hazır dönemler", () => {
   assert.deepEqual(presetRange("yesterday", TODAY), { from: "2026-10-17", to: "2026-10-17" });
   assert.deepEqual(presetRange("last2", TODAY), { from: "2026-10-17", to: TODAY });
   assert.deepEqual(presetRange("last7", TODAY), { from: "2026-10-12", to: TODAY });
+  assert.deepEqual(presetRange("last30", TODAY), { from: "2026-09-19", to: TODAY });
   // Pazar günü "bu hafta" o haftanın pazartesisinden başlar
   assert.deepEqual(presetRange("thisWeek", TODAY), { from: "2026-10-12", to: TODAY });
   assert.deepEqual(presetRange("thisWeek", "2026-10-12"), { from: "2026-10-12", to: "2026-10-12" });

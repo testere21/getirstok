@@ -1,6 +1,13 @@
 /** Toplayıcı performansı dönem seçimi: İstanbul takvim günleri (YYYY-MM-DD). */
 
-export type PeriodPreset = "today" | "yesterday" | "last2" | "last7" | "thisWeek" | "thisMonth";
+export type PeriodPreset =
+  | "today"
+  | "yesterday"
+  | "last2"
+  | "last7"
+  | "last30"
+  | "thisWeek"
+  | "thisMonth";
 
 export interface YmdRange {
   from: string;
@@ -50,6 +57,8 @@ export function presetRange(preset: PeriodPreset, today: string): YmdRange {
       return { from: addDaysYmd(today, -1), to: today };
     case "last7":
       return { from: addDaysYmd(today, -6), to: today };
+    case "last30":
+      return { from: addDaysYmd(today, -29), to: today };
     case "thisWeek": {
       const mondayOffset = (toUtcDate(today).getUTCDay() + 6) % 7;
       return { from: addDaysYmd(today, -mondayOffset), to: today };

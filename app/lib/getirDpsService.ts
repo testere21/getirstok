@@ -33,7 +33,7 @@ export interface DpsRequest {
 
 /**
  * Bir deponun (varsayılan Soğukkuyu) verilen aralıktaki DPS puanlarını Getir'den çeker.
- * Bayi paneli token'ı tek hesap; iki depo da aynı token'la sorgulanır.
+ * Bayi paneli token'ı tek hesap; Soğukkuyu / Bostanlı / Ulupark aynı token'la sorgulanır.
  * @returns `{ empty: true }` Getir o aralığı henüz hesaplamadıysa (ör. bugün)
  * @throws DpsApiError Token yok/geçersiz, yetki yok, zaman aşımı veya Getir hatası
  */
