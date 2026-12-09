@@ -19,6 +19,13 @@ export const IZMIR_CITY_ID = "5dcf11d00000010002000000";
 /** Dönüşte / Mola uyarı eşiği (dakika) */
 export const LONG_STATUS_THRESHOLD_MINUTES = 20;
 
+/** Uzun süreli durum (+20 dk) uyarısından hariç tutulan kuryeler (normalize isim) */
+const EXCLUDED_LONG_STATUS_COURIER_NAMES = new Set<string>(["muharrem özmen"]);
+
+function normalizeCourierName(name: string): string {
+  return name.trim().replace(/\s+/g, " ").toLocaleLowerCase("tr-TR");
+}
+
 export interface CourierStatusBreakdown {
   total: number;
   available: number; // status 100 (Müsait)
@@ -163,6 +170,10 @@ export function findLongStatusCouriers(
     const elapsedMs = nowMs - changedMs;
     if (elapsedMs <= thresholdMs) continue;
 
+    const courierName =
+      typeof rec.name === "string" && rec.name.trim() ? rec.name.trim() : "Bilinmeyen kurye";
+    if (EXCLUDED_LONG_STATUS_COURIER_NAMES.has(normalizeCourierName(courierName))) continue;
+
     const reason =
       status === 200 && typeof rec.lastBusyOption?.tr === "string" && rec.lastBusyOption.tr.trim()
         ? rec.lastBusyOption.tr.trim()
@@ -170,7 +181,7 @@ export function findLongStatusCouriers(
 
     alerts.push({
       courierId: typeof rec._id === "string" ? rec._id : "",
-      courierName: typeof rec.name === "string" && rec.name.trim() ? rec.name.trim() : "Bilinmeyen kurye",
+      courierName,
       warehouseId: rec.warehouse,
       warehouseName: wName,
       kind: status === 900 ? "returning" : "busy",

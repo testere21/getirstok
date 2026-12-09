@@ -102,11 +102,19 @@ describe("courierShortageMonitor", () => {
           },
           {
             _id: "c2",
-            name: "Muharrem Özmen",
+            name: "Ali Yılmaz",
             warehouse: BOSTANLI_WAREHOUSE_ID,
             status: 200,
             lastBusyOption: { tr: "Mola" },
             statusLastChangedAt: "2026-12-09T13:30:00.000Z", // 30 dk
+          },
+          {
+            _id: "c2-excluded",
+            name: "Muharrem Özmen",
+            warehouse: BOSTANLI_WAREHOUSE_ID,
+            status: 200,
+            lastBusyOption: { tr: "Mola" },
+            statusLastChangedAt: "2026-12-09T08:00:00.000Z", // hariç tutulan kurye
           },
           {
             _id: "c3",
@@ -128,7 +136,7 @@ describe("courierShortageMonitor", () => {
     );
 
     assert.equal(alerts.length, 2);
-    assert.equal(alerts[0].courierName, "Muharrem Özmen");
+    assert.equal(alerts[0].courierName, "Ali Yılmaz");
     assert.equal(alerts[0].kind, "busy");
     assert.equal(alerts[0].reason, "Mola");
     assert.equal(alerts[0].minutes, 30);
@@ -139,9 +147,10 @@ describe("courierShortageMonitor", () => {
 
     const msg = buildCourierAlertMessage([], alerts, "2026-12-09T14:00:00.000Z");
     assert.match(msg, /UZUN SÜRELİ DURUM UYARISI/);
-    assert.match(msg, /Muharrem Özmen/);
+    assert.match(msg, /Ali Yılmaz/);
     assert.match(msg, /30 dk/);
     assert.match(msg, /Serdar Çetin/);
     assert.match(msg, /Dönüşte/);
+    assert.doesNotMatch(msg, /Muharrem Özmen/);
   });
 });
