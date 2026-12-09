@@ -9,6 +9,9 @@ const LIST_URL = `${GATEWAY}/generic-report/report-request/list`;
 /** Rapor listesindeki `report._id`: "DPS Raporu" */
 export const DPS_REPORT_TYPE_ID = "66cc681ad215637a816ebff5";
 const DPS_REPORT_KEY = "sps_report.py";
+/** Rapor listesindeki `report._id`: "Kurye Disiplin İndeksi" */
+export const CDI_REPORT_TYPE_ID = "676d109376540547ebf93c91";
+const CDI_REPORT_KEY = "cdi_report.py";
 /** Rapor listesinde "Hazır" */
 const STATUS_READY = 1;
 
@@ -112,12 +115,14 @@ function asString(v: unknown): string | null {
   return typeof v === "string" && v ? v : null;
 }
 
-function toSummary(item: unknown): DpsReportSummary | null {
+function toSummary(
+  item: unknown,
+  match: (reportId: unknown, reportKey: unknown) => boolean
+): DpsReportSummary | null {
   if (!item || typeof item !== "object") return null;
   const o = item as Record<string, unknown>;
   const report = (o.report ?? {}) as Record<string, unknown>;
-  const isDps = report._id === DPS_REPORT_TYPE_ID || o.reportKey === DPS_REPORT_KEY;
-  if (!isDps || o.status !== STATUS_READY) return null;
+  if (!match(report._id, o.reportKey) || o.status !== STATUS_READY) return null;
 
   const id = asString(o._id);
   const downloadToken = asString(o.downloadToken);
@@ -138,8 +143,10 @@ function toSummary(item: unknown): DpsReportSummary | null {
   };
 }
 
-/** Hazır DPS raporlarını (en yeni önce) döndürür. Diğer rapor tipleri atlanır. */
-export async function listDpsReports(token?: string): Promise<DpsReportSummary[]> {
+async function listReportsByType(
+  match: (reportId: unknown, reportKey: unknown) => boolean,
+  token?: string
+): Promise<DpsReportSummary[]> {
   token ??= await requireFranchiseToken();
   const reports: DpsReportSummary[] = [];
   let offset = 0;
@@ -153,7 +160,7 @@ export async function listDpsReports(token?: string): Promise<DpsReportSummary[]
 
     const items = Array.isArray(json?.data) ? json.data : [];
     for (const item of items) {
-      const summary = toSummary(item);
+      const summary = toSummary(item, match);
       if (summary) reports.push(summary);
     }
     offset += items.length;
@@ -162,6 +169,22 @@ export async function listDpsReports(token?: string): Promise<DpsReportSummary[]
   }
 
   return reports.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+}
+
+/** Hazır DPS raporlarını (en yeni önce) döndürür. Diğer rapor tipleri atlanır. */
+export async function listDpsReports(token?: string): Promise<DpsReportSummary[]> {
+  return listReportsByType(
+    (id, key) => id === DPS_REPORT_TYPE_ID || key === DPS_REPORT_KEY,
+    token
+  );
+}
+
+/** Hazır Kurye Disiplin İndeksi raporlarını (en yeni önce) döndürür. */
+export async function listCdiReports(token?: string): Promise<DpsReportSummary[]> {
+  return listReportsByType(
+    (id, key) => id === CDI_REPORT_TYPE_ID || key === CDI_REPORT_KEY,
+    token
+  );
 }
 
 /** Cevabın içindeki ilk https adresi (alan adı değişse de çalışsın diye yapıya bağlı değil). */
@@ -244,3 +267,6 @@ export async function downloadDpsReport(
   }
   return buffer;
 }
+
+/** CDI rapor indirmesi DPS ile aynı S3 akışı */
+export const downloadCdiReport = downloadDpsReport;

@@ -1,36 +1,44 @@
 /**
- * DPS xlsx içindeki CDI'yi depo günlerine yazar.
- *
- * Depo kuralı: kuryenin o gündeki siparişleri tek depoya yazılır —
- * son siparişin (Depo İçi Süre zamanına göre) deposu. Sipariş deposuna göre bölünmez.
+ * Kurye Disiplin İndeksi raporunu indirip Günlük Kurye Detayı satırlarını yazar.
+ * DPS xlsx CDI sayfası artık kullanılmaz.
  */
+import { parseCdiDailySheet, type CdiDailyCourierRow } from "./courierCdiDailyParse";
 import {
-  groupCdiOrdersByDay,
-  toCdiOrderMeta,
-  type CdiOrderMeta,
-} from "./courierCdiMerge";
-import { parseCdiSheet, type CdiOrderRow } from "./courierCdiParse";
-import {
-  courierWarehouseMap,
   patchCourierCdiState,
   readCourierCdiState,
-  removeCourierCdiOrdersFromDay,
-  writeCourierCdiDayMerge,
+  writeCourierCdiDayCouriers,
   type CourierCdiEntry,
 } from "./courierCdiStore";
-import { isPickerStatsWarehouseId, PICKER_STATS_WAREHOUSE_IDS } from "./franchiseWarehouses";
+import type { StoredCdiCourier } from "./courierCdiMerge";
+import {
+  DpsReportApiError,
+  downloadCdiReport,
+  listCdiReports,
+  requireFranchiseToken,
+  type DpsReportSummary,
+} from "./getirDpsReportService";
 
 const DAY_WRITE_CONCURRENCY = 8;
+/** Günlük Kurye Detayı şeması */
+export const CDI_DAILY_SCHEMA = 4;
 
-export interface CdiSyncWriteResult {
-  orders: number;
-  kept: number;
-  unassigned: number;
-  ordersWritten: number;
-  daysWritten: number;
-  noRecords: boolean;
+export interface CdiSyncResult {
+  processed: number;
+  remaining: number;
+  report: {
+    id: string;
+    startDate: string | null;
+    endDate: string | null;
+    warehouseIds: string[];
+    rows: number;
+    kept: number;
+    unassigned: number;
+    couriersWritten: number;
+    daysWritten: number;
+    noRecords: boolean;
+    fileGone: boolean;
+  } | null;
   newCouriers: string[];
-  latestDay: string | null;
 }
 
 async function runLimited<T>(items: T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
@@ -39,186 +47,204 @@ async function runLimited<T>(items: T[], limit: number, worker: (item: T) => Pro
   }
 }
 
-function resolveOrderWarehouse(
-  order: CdiOrderRow,
-  options: {
-    orderWarehouses: ReadonlyMap<string, string>;
-    courierWarehouses: ReadonlyMap<string, string>;
-    singleWarehouseId: string | null;
-  }
-): string | null {
-  const fromOrder = options.orderWarehouses.get(order.orderId);
-  if (fromOrder && isPickerStatsWarehouseId(fromOrder)) return fromOrder;
-  const fromCourier = options.courierWarehouses.get(order.courierKey);
-  if (fromCourier && isPickerStatsWarehouseId(fromCourier)) return fromCourier;
-  if (options.singleWarehouseId && isPickerStatsWarehouseId(options.singleWarehouseId)) {
-    return options.singleWarehouseId;
-  }
-  return null;
+function toStored(row: CdiDailyCourierRow): StoredCdiCourier {
+  return {
+    n: row.courierName,
+    c: row.orderCount,
+    see: row.seeScore,
+    hand: row.handScore,
+    road: row.roadScore,
+    ret: row.returnScore,
+    disc: row.disciplineScore,
+    x: row.excluded ? row.orderCount : 0,
+  };
 }
 
-/** Kurye+gün grubunda son siparişin deposunu seçer (zaman varsa zamana göre). */
-function homeWarehouseForCourierDay(
-  items: Array<{ warehouseId: string; at: number; order: { orderId: string } }>
-): string {
-  const withTime = items.filter((i) => i.at > 0);
-  if (withTime.length > 0) {
-    let best = withTime[0];
-    for (const i of withTime) {
-      if (
-        i.at > best.at ||
-        (i.at === best.at && i.order.orderId > best.order.orderId)
-      ) {
-        best = i;
-      }
-    }
-    return best.warehouseId;
-  }
-  let best = items[0];
-  for (const i of items) {
-    if (i.order.orderId > best.order.orderId) best = i;
-  }
-  return best.warehouseId;
+function needsCdiProcessing(report: DpsReportSummary, processed: Record<string, { fileGone?: boolean; schema?: number }>): boolean {
+  const info = processed[report.id];
+  if (!info) return true;
+  if (info.fileGone) return false;
+  if (info.schema !== CDI_DAILY_SCHEMA) return true;
+  return false;
+}
+
+/** Eskiden yeniye: daha yeni rapor aynı günü ezer */
+function pendingCdiReports(
+  reports: DpsReportSummary[],
+  processed: Record<string, { fileGone?: boolean; schema?: number }>
+): DpsReportSummary[] {
+  return reports
+    .filter((r) => needsCdiProcessing(r, processed))
+    .sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
 }
 
 /**
- * İndirilmiş DPS dosyasından CDI'yi okuyup Firestore'a yazar.
- * `orderWarehouses` / `orderTimes`: Depo İçi Süre sipariş id → depo / zaman.
+ * Okunmamış bir Kurye Disiplin İndeksi raporunu işler.
+ * Panel `remaining` 0 olana kadar tekrar çağırır.
  */
-export async function writeCdiFromDpsReport(options: {
-  file: ArrayBuffer;
-  reportId: string;
-  reportCreatedAt: string;
-  singleWarehouseId: string | null;
-  orderWarehouses: ReadonlyMap<string, string>;
-  orderTimes?: ReadonlyMap<string, string>;
-}): Promise<CdiSyncWriteResult> {
+export async function syncNextCdiReport(): Promise<CdiSyncResult> {
   const now = new Date().toISOString();
-  const state = await readCourierCdiState();
-  const courierWarehouses = courierWarehouseMap(state.couriers);
-  const parsed = await parseCdiSheet(options.file);
+  const token = await requireFranchiseToken();
+  const [reports, state] = await Promise.all([listCdiReports(token), readCourierCdiState()]);
+  const pending = pendingCdiReports(reports, state.processedReports);
+  const report = pending[0];
 
-  if (parsed.noRecords) {
+  if (!report) {
+    await patchCourierCdiState({ lastSyncAt: now });
+    return { processed: 0, remaining: 0, report: null, newCouriers: [] };
+  }
+
+  const reportInfoBase = {
+    at: now,
+    startDate: report.startDate,
+    endDate: report.endDate,
+    schema: CDI_DAILY_SCHEMA,
+  };
+
+  let file: ArrayBuffer;
+  try {
+    file = await downloadCdiReport(report, token);
+  } catch (error) {
+    if (!(error instanceof DpsReportApiError) || error.code !== "FILE_GONE") throw error;
+    await patchCourierCdiState({
+      processedReports: {
+        [report.id]: { ...reportInfoBase, rows: 0, kept: 0, daysWritten: 0, fileGone: true },
+      },
+      lastSyncAt: now,
+    });
     return {
-      orders: 0,
-      kept: 0,
-      unassigned: 0,
-      ordersWritten: 0,
-      daysWritten: 0,
-      noRecords: true,
+      processed: 1,
+      remaining: pending.length - 1,
+      report: {
+        id: report.id,
+        startDate: report.startDate,
+        endDate: report.endDate,
+        warehouseIds: report.warehouseIds,
+        rows: 0,
+        kept: 0,
+        unassigned: 0,
+        couriersWritten: 0,
+        daysWritten: 0,
+        noRecords: false,
+        fileGone: true,
+      },
       newCouriers: [],
-      latestDay: state.latestDay,
     };
   }
 
-  const unassigned: CdiOrderRow[] = [];
-  type Tagged = { order: CdiOrderRow; warehouseId: string; at: number };
-  const tagged: Tagged[] = [];
-
-  for (const order of parsed.orders) {
-    const warehouseId = resolveOrderWarehouse(order, {
-      orderWarehouses: options.orderWarehouses,
-      courierWarehouses,
-      singleWarehouseId: options.singleWarehouseId,
+  const parsed = await parseCdiDailySheet(file);
+  if (parsed.noRecords) {
+    await patchCourierCdiState({
+      processedReports: {
+        [report.id]: { ...reportInfoBase, rows: 0, kept: 0, daysWritten: 0 },
+      },
+      lastSyncAt: now,
     });
-    if (!warehouseId) {
-      unassigned.push(order);
-      continue;
-    }
-    const iso = options.orderTimes?.get(order.orderId);
-    const at = iso ? Date.parse(iso) : 0;
-    tagged.push({ order, warehouseId, at: Number.isFinite(at) ? at : 0 });
+    return {
+      processed: 1,
+      remaining: pending.length - 1,
+      report: {
+        id: report.id,
+        startDate: report.startDate,
+        endDate: report.endDate,
+        warehouseIds: report.warehouseIds,
+        rows: 0,
+        kept: 0,
+        unassigned: 0,
+        couriersWritten: 0,
+        daysWritten: 0,
+        noRecords: true,
+        fileGone: false,
+      },
+      newCouriers: [],
+    };
   }
 
-  const byCourierDay = new Map<string, Tagged[]>();
-  for (const t of tagged) {
-    const key = `${t.order.courierKey}|${t.order.orderDate}`;
-    const list = byCourierDay.get(key);
-    if (list) list.push(t);
-    else byCourierDay.set(key, [t]);
-  }
-
-  const byWarehouse = new Map<string, CdiOrderRow[]>();
+  const byWhDay = new Map<string, Record<string, StoredCdiCourier>>();
   const addedCouriers: Record<string, CourierCdiEntry> = {};
   const newCourierNames: string[] = [];
-  const cleanups: Array<{ ymd: string; homeWh: string; orderIds: string[] }> = [];
+  let latestDay = state.latestDay;
+  let unassigned = 0;
 
-  for (const items of byCourierDay.values()) {
-    const homeWh = homeWarehouseForCourierDay(items);
-    const ymd = items[0].order.orderDate;
-    const orders = items.map((i) => i.order);
-    const list = byWarehouse.get(homeWh);
-    if (list) list.push(...orders);
-    else byWarehouse.set(homeWh, [...orders]);
+  for (const row of parsed.rows) {
+    if (!row.warehouseId) {
+      unassigned++;
+      continue;
+    }
+    const key = `${row.warehouseId}|${row.day}`;
+    let map = byWhDay.get(key);
+    if (!map) {
+      map = {};
+      byWhDay.set(key, map);
+    }
+    map[row.courierKey] = toStored(row);
+    if (!latestDay || row.day > latestDay) latestDay = row.day;
 
-    cleanups.push({ ymd, homeWh, orderIds: orders.map((o) => o.orderId) });
-
-    const sample = items[0].order;
-    const prev = state.couriers[sample.courierKey];
+    const prev = state.couriers[row.courierKey] ?? addedCouriers[row.courierKey];
     if (!prev) {
-      if (!addedCouriers[sample.courierKey]) {
-        addedCouriers[sample.courierKey] = {
-          name: sample.courierName,
-          warehouseId: homeWh,
-          firstSeenAt: now,
-        };
-        newCourierNames.push(sample.courierName);
-      } else {
-        addedCouriers[sample.courierKey].warehouseId = homeWh;
-      }
-    } else if (prev.warehouseId !== homeWh) {
-      addedCouriers[sample.courierKey] = {
-        name: sample.courierName,
-        warehouseId: homeWh,
+      addedCouriers[row.courierKey] = {
+        name: row.courierName,
+        warehouseId: row.warehouseId,
+        firstSeenAt: now,
+      };
+      newCourierNames.push(row.courierName);
+    } else if (prev.warehouseId !== row.warehouseId) {
+      addedCouriers[row.courierKey] = {
+        name: row.courierName,
+        warehouseId: row.warehouseId,
         firstSeenAt: prev.firstSeenAt,
       };
     }
   }
 
-  let latestDay = state.latestDay;
-  const dayJobs: { warehouseId: string; ymd: string; orders: CdiOrderRow[] }[] = [];
-  for (const [warehouseId, orders] of byWarehouse) {
-    for (const [ymd, dayOrders] of groupCdiOrdersByDay(orders)) {
-      if (!latestDay || ymd > latestDay) latestDay = ymd;
-      dayJobs.push({ warehouseId, ymd, orders: dayOrders });
-    }
-  }
+  unassigned += parsed.skipped.badDepo;
+  const kept = parsed.rows.length - parsed.skipped.badDepo;
 
-  let ordersWritten = 0;
+  let couriersWritten = 0;
   let daysWritten = 0;
-  await runLimited(dayJobs, DAY_WRITE_CONCURRENCY, async ({ warehouseId, ymd, orders }) => {
-    const incoming: Record<string, CdiOrderMeta> = {};
-    for (const o of orders) {
-      incoming[o.orderId] = toCdiOrderMeta(o, options.reportCreatedAt);
-    }
-    const written = await writeCourierCdiDayMerge(warehouseId, ymd, incoming);
-    if (written === 0) return;
-    ordersWritten += written;
-    daysWritten++;
+  const jobs = [...byWhDay.entries()].map(([key, couriers]) => {
+    const sep = key.indexOf("|");
+    return { warehouseId: key.slice(0, sep), ymd: key.slice(sep + 1), couriers };
   });
 
-  await runLimited(cleanups, DAY_WRITE_CONCURRENCY, async ({ ymd, homeWh, orderIds }) => {
-    for (const warehouseId of PICKER_STATS_WAREHOUSE_IDS) {
-      if (warehouseId === homeWh) continue;
-      await removeCourierCdiOrdersFromDay(warehouseId, ymd, orderIds);
+  await runLimited(jobs, DAY_WRITE_CONCURRENCY, async ({ warehouseId, ymd, couriers }) => {
+    const n = await writeCourierCdiDayCouriers(warehouseId, ymd, couriers);
+    if (n > 0) {
+      couriersWritten += n;
+      daysWritten++;
     }
   });
 
-  const kept = parsed.orders.length - unassigned.length;
   await patchCourierCdiState({
+    processedReports: {
+      [report.id]: {
+        ...reportInfoBase,
+        rows: parsed.rows.length,
+        kept,
+        daysWritten,
+      },
+    },
     ...(Object.keys(addedCouriers).length > 0 ? { couriers: addedCouriers } : {}),
     ...(latestDay ? { latestDay } : {}),
     lastSyncAt: now,
   });
 
   return {
-    orders: parsed.orders.length,
-    kept,
-    unassigned: unassigned.length,
-    ordersWritten,
-    daysWritten,
-    noRecords: parsed.noRecords,
+    processed: 1,
+    remaining: pending.length - 1,
+    report: {
+      id: report.id,
+      startDate: report.startDate,
+      endDate: report.endDate,
+      warehouseIds: report.warehouseIds,
+      rows: parsed.rows.length,
+      kept,
+      unassigned,
+      couriersWritten,
+      daysWritten,
+      noRecords: false,
+      fileGone: false,
+    },
     newCouriers: newCourierNames,
-    latestDay,
   };
 }

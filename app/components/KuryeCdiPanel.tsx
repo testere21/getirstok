@@ -60,10 +60,10 @@ interface SyncResponse {
   error?: string;
   remaining?: number;
   report?: {
-    ordersWritten?: number;
-    cdiOrdersWritten?: number;
-    cdiKept?: number;
-    cdiOrders?: number;
+    couriersWritten?: number;
+    daysWritten?: number;
+    kept?: number;
+    rows?: number;
   } | null;
 }
 
@@ -202,7 +202,7 @@ export function KuryeCdiPanel() {
     };
   }, [range.from, range.to, selectedWarehouseIds, cacheTick]);
 
-  /** Eksik CDI'li raporları toplayıcıyla aynı sync üzerinden tamamlar; her girişte otomatik çalışmaz. */
+  /** Kurye Disiplin İndeksi raporlarını okur; her girişte otomatik çalışmaz. */
   const runSync = useCallback(async (): Promise<void> => {
     if (syncingRef.current) {
       resyncRequestedRef.current = true;
@@ -216,14 +216,14 @@ export function KuryeCdiPanel() {
     let wrote = 0;
     try {
       for (let i = 0; i < MAX_SYNC_CALLS; i++) {
-        const res = await fetch("/api/picker-stats/sync", { method: "POST" });
+        const res = await fetch("/api/courier-cdi/sync", { method: "POST" });
         const data = (await res.json().catch(() => null)) as SyncResponse | null;
         if (!res.ok || !data?.success) {
           throw new Error(data?.error ?? "Raporlar okunamadı.");
         }
         if (!data.report) break;
         done++;
-        wrote += data.report.cdiOrdersWritten ?? 0;
+        wrote += data.report.couriersWritten ?? 0;
         total ??= done + (data.remaining ?? 0);
         setSync({ kind: "running", done, total });
         if (!data.remaining) break;
@@ -277,11 +277,11 @@ export function KuryeCdiPanel() {
   const syncStatusDesktop =
     sync.kind === "running"
       ? sync.total
-        ? `Eksik raporlar tamamlanıyor (${sync.done}/${sync.total})…`
-        : "Eksik raporlar kontrol ediliyor…"
+        ? `Disiplin raporları okunuyor (${sync.done}/${sync.total})…`
+        : "Kurye Disiplin İndeksi okunuyor…"
       : sync.kind === "done" && sync.processed > 0
         ? sync.wrote > 0
-          ? `${sync.processed} rapor işlendi, ${sync.wrote} CDI siparişi kaydedildi`
+          ? `${sync.processed} rapor işlendi, ${sync.wrote} kurye günü kaydedildi`
           : `${sync.processed} rapor kontrol edildi`
         : state?.lastSyncAt
           ? `Kayıtlı veri · son yazım ${formatDateTime(state.lastSyncAt)}`
@@ -294,7 +294,7 @@ export function KuryeCdiPanel() {
         : "Kontrol ediliyor…"
       : sync.kind === "done" && sync.processed > 0
         ? sync.wrote > 0
-          ? `${sync.processed} rapor · ${sync.wrote} sipariş`
+          ? `${sync.processed} rapor · ${sync.wrote} kurye`
           : `${sync.processed} rapor kontrol`
         : state?.lastSyncAt
           ? `Son: ${formatDateTime(state.lastSyncAt)}`

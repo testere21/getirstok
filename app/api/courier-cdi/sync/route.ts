@@ -1,24 +1,24 @@
 import { NextResponse } from "next/server";
 import { DpsReportParseError } from "@/app/lib/dpsReportParse";
 import { DpsReportApiError } from "@/app/lib/getirDpsReportService";
-import { syncNextDpsReport } from "@/app/lib/pickerStatsSync";
+import { syncNextCdiReport } from "@/app/lib/courierCdiSync";
 
 export const runtime = "nodejs";
 
 /**
- * Kurye CDI, toplayıcı sync'i ile aynı DPS raporundan yazılır.
- * Bu uç `syncNextDpsReport` çağırır (sekme Güncelle / geriye dönük).
+ * Okunmamış bir Kurye Disiplin İndeksi raporunu işler.
+ * Panel `remaining` 0 olana kadar tekrar çağırır.
  */
 export async function POST() {
   try {
-    const result = await syncNextDpsReport();
+    const result = await syncNextCdiReport();
     if (result.report) {
       console.log(
         "[Kurye CDI] Rapor işlendi:",
         result.report.id,
-        `picker ${result.report.kept}/${result.report.orders}`,
-        `cdi ${result.report.cdiKept ?? 0}/${result.report.cdiOrders ?? 0}`,
-        `cdi yazılan ${result.report.cdiOrdersWritten ?? 0}`,
+        `satır ${result.report.kept}/${result.report.rows}`,
+        `yazılan kurye ${result.report.couriersWritten}`,
+        `gün ${result.report.daysWritten}`,
         `kalan ${result.remaining}`
       );
     }

@@ -18,7 +18,7 @@ export async function POST() {
         result.report.id,
         `${result.report.kept}/${result.report.orders} sipariş`,
         `${result.report.ordersWritten} yazıldı`,
-        `cdi ${result.report.cdiKept ?? 0}/${result.report.cdiOrders ?? 0} (yazılan ${result.report.cdiOrdersWritten ?? 0})`,
+        `sorunlu ${result.report.sorunluKept ?? 0}/${result.report.sorunluRows ?? 0}`,
         `kalan ${result.remaining}`
       );
     }

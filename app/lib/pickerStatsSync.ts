@@ -2,7 +2,6 @@
  * Okunmamış bir DPS raporunu indirip siparişleri depo + gün dokümanlarına yazar.
  * Sadece sunucuda çalışır (exceljs + bayi token'ı).
  */
-import { writeCdiFromDpsReport } from "./courierCdiSync";
 import { parseDepoIciSure } from "./dpsReportParse";
 import { writeProblematicOrdersFromDpsReport } from "./problematicOrdersSync";
 import {
@@ -80,9 +79,6 @@ export interface PickerStatsSyncResult {
     daysWritten: number;
     noRecords: boolean;
     fileGone: boolean;
-    cdiOrders?: number;
-    cdiKept?: number;
-    cdiOrdersWritten?: number;
     sorunluRows?: number;
     sorunluKept?: number;
     sorunluRowsWritten?: number;
@@ -168,18 +164,16 @@ export async function syncPickerMetrics(
   };
 }
 
-/** CDI şema: 3 = kurye günü son sipariş deposunda toplanır (bölünmez) */
-const CDI_SCHEMA = 3;
 /** Sorunlu sipariş şema: 1 = Sorunsuz Teslimat satırları JSON day doc */
 const SORUNLU_SCHEMA = 1;
 
-/** Rapor okunmalı mı: hiç okunmamış, eski Soğukkuyu-only, veya CDI/sorunlu henüz/yanlış yazılmamış */
+/** Rapor okunmalı mı: hiç okunmamış, eski Soğukkuyu-only, veya sorunlu henüz/yanlış yazılmamış.
+ * CDI artık ayrı "Kurye Disiplin İndeksi" raporundan okunur; DPS sync'inde yok. */
 function needsProcessing(report: DpsReportSummary, state: PickerStatsState): boolean {
   const info = state.processedReports[report.id];
   if (!info) return true;
   if (info.fileGone) return false;
   if (report.warehouseIds.length > 1 && !info.allWarehouses) return true;
-  if (!info.cdiDone || info.cdiSchema !== CDI_SCHEMA) return true;
   if (!info.sorunluDone || info.sorunluSchema !== SORUNLU_SCHEMA) return true;
   return false;
 }
@@ -282,10 +276,6 @@ export async function syncNextDpsReport(): Promise<PickerStatsSyncResult> {
           orders: 0,
           kept: 0,
           fileGone: true,
-          cdiDone: true,
-          cdiSchema: CDI_SCHEMA,
-          cdiOrders: 0,
-          cdiKept: 0,
           sorunluDone: true,
           sorunluSchema: SORUNLU_SCHEMA,
           sorunluRows: 0,
@@ -309,9 +299,6 @@ export async function syncNextDpsReport(): Promise<PickerStatsSyncResult> {
         daysWritten: 0,
         noRecords: false,
         fileGone: true,
-        cdiOrders: 0,
-        cdiKept: 0,
-        cdiOrdersWritten: 0,
         sorunluRows: 0,
         sorunluKept: 0,
         sorunluRowsWritten: 0,
@@ -350,13 +337,11 @@ export async function syncNextDpsReport(): Promise<PickerStatsSyncResult> {
   let latestDay = state.latestDay;
   const dayJobs: { warehouseId: string; ymd: string; orders: typeof parsed.orders }[] = [];
   const orderWarehouses = new Map<string, string>();
-  const orderTimes = new Map<string, string>();
   for (const [warehouseId, orders] of selection.byWarehouse) {
     // Toplayıcı istatistiği dışı depolar için yeni kayıt yazılmaz
     if (!isPickerStatsWarehouseId(warehouseId)) continue;
     for (const o of orders) {
       orderWarehouses.set(o.orderId, warehouseId);
-      orderTimes.set(o.orderId, o.orderedAt);
     }
     for (const [ymd, dayOrders] of groupByDay(orders)) {
       if (!latestDay || ymd > latestDay) latestDay = ymd;
@@ -380,15 +365,6 @@ export async function syncNextDpsReport(): Promise<PickerStatsSyncResult> {
   const whOpt =
     singleWarehouseId && isPickerStatsWarehouseId(singleWarehouseId) ? singleWarehouseId : null;
 
-  const cdi = await writeCdiFromDpsReport({
-    file,
-    reportId: report.id,
-    reportCreatedAt,
-    singleWarehouseId: whOpt,
-    orderWarehouses,
-    orderTimes,
-  });
-
   const sorunlu = await writeProblematicOrdersFromDpsReport({
     file,
     reportId: report.id,
@@ -407,10 +383,6 @@ export async function syncNextDpsReport(): Promise<PickerStatsSyncResult> {
         orders: parsed.orders.length,
         kept,
         noRecords: parsed.noRecords,
-        cdiDone: true,
-        cdiSchema: CDI_SCHEMA,
-        cdiOrders: cdi.orders,
-        cdiKept: cdi.kept,
         sorunluDone: true,
         sorunluSchema: SORUNLU_SCHEMA,
         sorunluRows: sorunlu.rows,
@@ -437,9 +409,6 @@ export async function syncNextDpsReport(): Promise<PickerStatsSyncResult> {
       daysWritten,
       noRecords: parsed.noRecords,
       fileGone: false,
-      cdiOrders: cdi.orders,
-      cdiKept: cdi.kept,
-      cdiOrdersWritten: cdi.ordersWritten,
       sorunluRows: sorunlu.rows,
       sorunluKept: sorunlu.kept,
       sorunluRowsWritten: sorunlu.rowsWritten,
