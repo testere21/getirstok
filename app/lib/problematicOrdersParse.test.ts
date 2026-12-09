@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   isMeaningfulProblematicRow,
   multiProblemCourierKeys,
+  problematicCourierColorMap,
   problematicOrdersFromRows,
   sortProblematicRows,
 } from "./problematicOrdersParse";
@@ -142,6 +143,12 @@ describe("problematicOrdersFromRows raw", () => {
     const multi = multiProblemCourierKeys(parsed.rows);
     assert.equal(multi.has(sorted[1].courierKey), true);
     assert.equal(multi.has(sorted[0].courierKey), false);
+
+    // Cemil (blok 0) kırmızı, Tunahan (blok 1) beyaz
+    const colors = problematicCourierColorMap(sorted);
+    assert.equal(colors.has(sorted[0].id), true);
+    assert.equal(colors.has(sorted[1].id), false);
+    assert.equal(colors.has(sorted[2].id), false);
   });
 });
 

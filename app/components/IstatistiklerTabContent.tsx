@@ -590,6 +590,21 @@ function ToplayiciPerformansiPanel() {
   const metricCell = (value: string) => (metricsReady ? value : metricsSyncing ? "…" : "—");
   const rangeAfterData = latestDay != null && range.from > latestDay;
 
+  /** Rapor başlığı uyarısı: aralıkta sipariş kaydı olmayan / sıfır günler */
+  const missingStatDayLabels = useMemo(() => {
+    if (warehouseFilter === "all" || loadingDays) return [];
+    const year = today.slice(0, 4);
+    return rangeDays
+      .filter((ymd) => {
+        if (latestDay != null && ymd > latestDay) return true;
+        const orders = dayCache.get(dayCacheKey(warehouseFilter, ymd));
+        if (orders == null) return true;
+        return Object.keys(orders).length === 0;
+      })
+      .map((ymd) => formatYmdShort(ymd, year));
+  }, [warehouseFilter, loadingDays, rangeDays, dayCache, latestDay, today]);
+
+
   const onHeaderSort = (key: PickerSortKey) => {
     setSort((prev) =>
       prev.key === key ? { key, direction: prev.direction === "desc" ? "asc" : "desc" } : { key, direction: "desc" }
@@ -1228,6 +1243,7 @@ function ToplayiciPerformansiPanel() {
         <PickerPrimReportModal
           rows={rows.filter((r) => r.active && r.total > 0)}
           title={`${warehouseName(warehouseFilter)} · ${rangeLabel(range, today)}`}
+          missingDayLabels={missingStatDayLabels}
           onClose={() => setReportOpen(false)}
         />
       )}

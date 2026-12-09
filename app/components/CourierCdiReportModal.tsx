@@ -11,6 +11,8 @@ import {
 interface CourierCdiReportModalProps {
   rows: CourierCdiRow[];
   title: string;
+  /** Verisi olmayan / sıfır olan günler: "10 Kas", "11 Kas" */
+  missingDayLabels?: string[];
   onClose: () => void;
 }
 
@@ -58,6 +60,12 @@ function FitToWidth({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Excel başlık rengi */
+const PURPLE = "#7030A0";
+/** %30 altı hücre vurgusu — koyu kırmızı */
+const LOW_SCORE_BG = "#9C0006";
+const LOW_SCORE = 0.3;
+
 function gradeBg(grade: CourierGrade | null): string {
   if (grade === "A++") return "#6AA84F"; // koyu yeşil
   if (grade === "A+") return "#C6EFCE"; // açık yeşil
@@ -72,9 +80,26 @@ function gradeFg(grade: CourierGrade | null): string {
   return "#9C0006";
 }
 
-export function CourierCdiReportModal({ rows, title, onClose }: CourierCdiReportModalProps) {
+function scoreCellStyle(
+  score: number | null,
+  grade: CourierGrade | null
+): { backgroundColor: string; color: string } {
+  if (score != null && score < LOW_SCORE) {
+    return { backgroundColor: LOW_SCORE_BG, color: "#FFFFFF" };
+  }
+  return { backgroundColor: gradeBg(grade), color: gradeFg(grade) };
+}
+
+export function CourierCdiReportModal({
+  rows,
+  title,
+  missingDayLabels = [],
+  onClose,
+}: CourierCdiReportModalProps) {
   const [step, setStep] = useState<"select" | "report">("select");
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
+  /** Rapor oturumunda elle yazılan vardiya notları (kurye key → metin) */
+  const [shiftNotes, setShiftNotes] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -83,6 +108,11 @@ export function CourierCdiReportModal({ rows, title, onClose }: CourierCdiReport
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
+
+  const missingWarning =
+    missingDayLabels.length > 0
+      ? ` (${missingDayLabels.join(", ")} istatistiği eksik !!!)`
+      : "";
 
   const candidates = useMemo(
     () => [...rows].sort((a, b) => a.name.localeCompare(b.name, "tr")),
@@ -135,68 +165,106 @@ export function CourierCdiReportModal({ rows, title, onClose }: CourierCdiReport
             </button>
           </div>
           <FitToWidth>
-            <table
-              className="border-collapse bg-white text-black"
+            <div
+              className="bg-white text-black"
               style={{ fontFamily: "Calibri, Carlito, Arial, sans-serif" }}
             >
-              <thead>
-                <tr>
-                  {[
-                    "AD SOYAD",
-                    "SİPARİŞ SAYISI",
-                    "SİPARİŞ GÖRME",
-                    "EL DEĞİŞTİRME",
-                    "YOLDA",
-                    "GERİ DÖNÜŞ",
-                    "DİSİPLİN",
-                    "HARF NOTU",
-                  ].map((label, i) => (
-                    <th
-                      key={label}
-                      scope="col"
-                      className={`border border-black px-3 py-2 text-center align-middle text-[20px] font-bold leading-tight text-white ${
-                        i === 0 ? "min-w-[18rem]" : "w-[7.5rem]"
-                      }`}
-                      style={{ backgroundColor: "#7030A0" }}
-                    >
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {reportRows.map((r) => (
-                  <tr
-                    key={r.key}
-                    className="text-[20px] font-bold leading-snug"
-                    style={{ backgroundColor: gradeBg(r.grade), color: gradeFg(r.grade) }}
-                  >
-                    <td className="whitespace-nowrap border border-black px-2 py-0.5 text-left">
-                      {r.name.toLocaleUpperCase("tr-TR")}
-                    </td>
-                    <td className="border border-black px-2 py-0.5 text-center tabular-nums">
-                      {r.orderCount}
-                    </td>
-                    <td className="border border-black px-2 py-0.5 text-center tabular-nums">
-                      {formatCourierPct(r.seeScore)}
-                    </td>
-                    <td className="border border-black px-2 py-0.5 text-center tabular-nums">
-                      {formatCourierPct(r.handScore)}
-                    </td>
-                    <td className="border border-black px-2 py-0.5 text-center tabular-nums">
-                      {formatCourierPct(r.roadScore)}
-                    </td>
-                    <td className="border border-black px-2 py-0.5 text-center tabular-nums">
-                      {formatCourierPct(r.returnScore)}
-                    </td>
-                    <td className="border border-black px-2 py-0.5 text-center tabular-nums">
-                      {formatCourierPct(r.disciplineScore)}
-                    </td>
-                    <td className="border border-black px-2 py-0.5 text-center">{r.grade ?? "—"}</td>
+              <div className="mb-3 border border-black bg-white px-4 py-3 text-center">
+                <p className="text-[22px] font-bold uppercase tracking-wide text-zinc-900">
+                  Kurye Disiplin İndexi
+                </p>
+                <p className="mt-1 text-[16px] font-medium text-zinc-700">
+                  {title}
+                  {missingWarning ? (
+                    <span className="font-bold text-red-600">{missingWarning}</span>
+                  ) : null}
+                </p>
+              </div>
+              <table className="border-collapse">
+                <thead>
+                  <tr>
+                    {[
+                      "AD SOYAD",
+                      "SİPARİŞ SAYISI",
+                      "SİPARİŞ GÖRME",
+                      "EL DEĞİŞTİRME",
+                      "YOLDA",
+                      "GERİ DÖNÜŞ",
+                      "DİSİPLİN",
+                      "HARF NOTU",
+                      "VARDİYA UYUMSUZLUĞU",
+                    ].map((label, i) => (
+                      <th
+                        key={label}
+                        scope="col"
+                        className={`border border-black px-3 py-2 text-center align-middle text-[20px] font-bold leading-tight text-white ${
+                          i === 0 ? "min-w-[18rem]" : i === 8 ? "min-w-[12rem]" : "w-[7.5rem]"
+                        }`}
+                        style={{ backgroundColor: PURPLE }}
+                      >
+                        {label}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {reportRows.map((r) => {
+                    const rowBg = gradeBg(r.grade);
+                    const rowFg = gradeFg(r.grade);
+                    return (
+                      <tr
+                        key={r.key}
+                        className="text-[20px] font-bold leading-snug"
+                        style={{ backgroundColor: rowBg, color: rowFg }}
+                      >
+                        <td className="whitespace-nowrap border border-black px-2 py-0.5 text-left">
+                          {r.name.toLocaleUpperCase("tr-TR")}
+                        </td>
+                        <td className="border border-black px-2 py-0.5 text-center tabular-nums">
+                          {r.orderCount}
+                        </td>
+                        {(
+                          [
+                            r.seeScore,
+                            r.handScore,
+                            r.roadScore,
+                            r.returnScore,
+                            r.disciplineScore,
+                          ] as const
+                        ).map((score, i) => {
+                          const style = scoreCellStyle(score, r.grade);
+                          return (
+                            <td
+                              key={i}
+                              className="border border-black px-2 py-0.5 text-center tabular-nums"
+                              style={style}
+                            >
+                              {formatCourierPct(score)}
+                            </td>
+                          );
+                        })}
+                        <td className="border border-black px-2 py-0.5 text-center">{r.grade ?? "—"}</td>
+                        <td
+                          className="border border-black p-0 align-middle"
+                          style={{ backgroundColor: "#FFFFFF", color: "#000000" }}
+                        >
+                          <input
+                            type="text"
+                            value={shiftNotes[r.key] ?? ""}
+                            onChange={(e) =>
+                              setShiftNotes((prev) => ({ ...prev, [r.key]: e.target.value }))
+                            }
+                            placeholder=""
+                            aria-label={`${r.name} vardiya uyumsuzluğu`}
+                            className="w-full min-w-[10rem] border-0 bg-transparent px-2 py-0.5 text-center text-[18px] font-bold text-black outline-none placeholder:text-zinc-300"
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </FitToWidth>
         </div>
       </div>

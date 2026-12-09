@@ -263,8 +263,10 @@ export function KuryeCdiPanel() {
         });
       }
     }
-    return aggregateCourierCdiRows(buckets, dateLabel);
-  }, [dayCache, dateLabel, rangeDays, selectedWarehouseIds]);
+    return aggregateCourierCdiRows(buckets, dateLabel, {
+      mergeAcrossWarehouses: warehouseFilter === "all",
+    });
+  }, [dayCache, dateLabel, rangeDays, selectedWarehouseIds, warehouseFilter]);
 
   const dataReady = !loadingDays && state != null;
   const warehouseLabel =
@@ -273,6 +275,20 @@ export function KuryeCdiPanel() {
     range.from === range.to
       ? formatYmdShort(range.from)
       : `${formatYmdShort(range.from)} – ${formatYmdShort(range.to)}`;
+
+  const missingStatDayLabels = useMemo(() => {
+    if (warehouseFilter === "all" || loadingDays) return [];
+    const latestDay = state?.latestDay ?? null;
+    const year = today.slice(0, 4);
+    return rangeDays
+      .filter((ymd) => {
+        if (latestDay != null && ymd > latestDay) return true;
+        const day = dayCache.get(dayCacheKey(warehouseFilter, ymd));
+        if (day == null) return true;
+        return Object.keys(day).length === 0;
+      })
+      .map((ymd) => formatYmdShort(ymd, year));
+  }, [warehouseFilter, loadingDays, state?.latestDay, rangeDays, dayCache, today]);
 
   const syncStatusDesktop =
     sync.kind === "running"
@@ -668,6 +684,7 @@ export function KuryeCdiPanel() {
         <CourierCdiReportModal
           rows={rows.filter((r) => r.orderCount > 0)}
           title={`${warehouseName(warehouseFilter)} · ${rangeLabel(range, today)}`}
+          missingDayLabels={missingStatDayLabels}
           onClose={() => setReportOpen(false)}
         />
       )}

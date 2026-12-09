@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, X } from "lucide-react";
 import {
   problematicCourierColorMap,
+  problematicDateColorMap,
   sortProblematicRows,
   type ProblematicOrderRow,
 } from "@/app/lib/problematicOrdersParse";
@@ -11,6 +12,8 @@ import {
 interface SorunluSiparisReportModalProps {
   rows: ProblematicOrderRow[];
   title: string;
+  /** Verisi olmayan / sıfır olan günler: "10 Kas", "11 Kas" */
+  missingDayLabels?: string[];
   onClose: () => void;
 }
 
@@ -65,7 +68,12 @@ interface CourierCandidate {
   rowCount: number;
 }
 
-export function SorunluSiparisReportModal({ rows, title, onClose }: SorunluSiparisReportModalProps) {
+export function SorunluSiparisReportModal({
+  rows,
+  title,
+  missingDayLabels = [],
+  onClose,
+}: SorunluSiparisReportModalProps) {
   const [step, setStep] = useState<"select" | "report">("select");
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
 
@@ -76,6 +84,11 @@ export function SorunluSiparisReportModal({ rows, title, onClose }: SorunluSipar
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
+
+  const missingWarning =
+    missingDayLabels.length > 0
+      ? ` (${missingDayLabels.join(", ")} istatistiği eksik !!!)`
+      : "";
 
   const candidates = useMemo<CourierCandidate[]>(() => {
     const map = new Map<string, { name: string; orders: Set<string>; rows: number }>();
@@ -103,6 +116,7 @@ export function SorunluSiparisReportModal({ rows, title, onClose }: SorunluSipar
     return sortProblematicRows(filtered);
   }, [rows, excluded]);
 
+  const dateColors = useMemo(() => problematicDateColorMap(reportRows), [reportRows]);
   const courierColors = useMemo(() => problematicCourierColorMap(reportRows), [reportRows]);
 
   const toggle = (key: string) =>
@@ -140,60 +154,85 @@ export function SorunluSiparisReportModal({ rows, title, onClose }: SorunluSipar
             </button>
           </div>
           <FitToWidth>
-            <table
-              className="border-collapse bg-white text-black"
+            <div
+              className="bg-white text-black"
               style={{ fontFamily: "Calibri, Carlito, Arial, sans-serif" }}
             >
-              <thead>
-                <tr>
-                  {["TARİH", "TOPLAYICI", "AD SOYAD", "AÇIKLAMA", "ÜRÜN SAYISI", "ÜRÜN"].map(
-                    (label, i) => (
-                      <th
-                        key={label}
-                        scope="col"
-                        className={`whitespace-nowrap border border-black px-3 py-2.5 text-center align-middle text-[17px] font-semibold uppercase leading-tight tracking-wider text-blue-800 ${
-                          i === 0 || i === 1 || i === 2 || i === 5 ? "min-w-[12rem]" : "w-[7rem]"
-                        }`}
-                        style={{ backgroundColor: "#D6EAF8" }}
-                      >
-                        {label}
-                      </th>
-                    )
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {reportRows.map((r) => {
-                  const courierBg = courierColors.get(r.courierKey);
-                  return (
-                    <tr
-                      key={r.id}
-                      className="text-[16px] leading-snug"
-                      style={courierBg ? { backgroundColor: courierBg } : undefined}
-                    >
-                      <td className="whitespace-nowrap border border-black px-2 py-0.5 text-center">
-                        {r.atDisplay}
-                      </td>
-                      <td className="whitespace-nowrap border border-black px-2 py-0.5 text-center">
-                        {r.pickerName}
-                      </td>
-                      <td className="whitespace-nowrap border border-black px-2 py-0.5 text-center font-bold">
-                        {r.courierName}
-                      </td>
-                      <td className="whitespace-nowrap border border-black px-2 py-0.5 text-center">
-                        {r.description}
-                      </td>
-                      <td className="whitespace-nowrap border border-black px-2 py-0.5 text-center tabular-nums">
-                        {r.productCount}
-                      </td>
-                      <td className="whitespace-nowrap border border-black px-2 py-0.5 text-center">
-                        {r.productName}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+              <div className="mb-3 border border-black bg-white px-4 py-3 text-center">
+                <p className="text-[22px] font-bold uppercase tracking-wide text-zinc-900">
+                  Sorunlu Sipariş Raporu
+                </p>
+                <p className="mt-1 text-[16px] font-medium text-zinc-700">
+                  {title}
+                  {missingWarning ? (
+                    <span className="font-bold text-red-600">{missingWarning}</span>
+                  ) : null}
+                </p>
+              </div>
+              <table className="border-collapse">
+                <thead>
+                  <tr>
+                    {["TARİH", "TOPLAYICI", "AD SOYAD", "AÇIKLAMA", "ÜRÜN SAYISI", "ÜRÜN"].map(
+                      (label, i) => (
+                        <th
+                          key={label}
+                          scope="col"
+                          className={`whitespace-nowrap border border-black px-3 py-2.5 text-center align-middle text-[17px] font-semibold uppercase leading-tight tracking-wider text-blue-800 ${
+                            i === 0 || i === 1 || i === 2 || i === 5 ? "min-w-[12rem]" : "w-[7rem]"
+                          }`}
+                          style={{ backgroundColor: "#D6EAF8" }}
+                        >
+                          {label}
+                        </th>
+                      )
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {reportRows.map((r) => {
+                    const dateBg = dateColors.get(r.orderDate);
+                    const courierBg = courierColors.get(r.id);
+                    return (
+                      <tr key={r.id} className="bg-white text-[16px] leading-snug">
+                        <td
+                          className="whitespace-nowrap border border-black px-2 py-0.5 text-center"
+                          style={dateBg ? { backgroundColor: dateBg } : undefined}
+                        >
+                          {r.atDisplay}
+                        </td>
+                        <td className="whitespace-nowrap border border-black px-2 py-0.5 text-center">
+                          {r.pickerName}
+                        </td>
+                        <td
+                          className="whitespace-nowrap border border-black px-2 py-0.5 text-center font-bold"
+                          style={courierBg ? { backgroundColor: courierBg } : undefined}
+                        >
+                          {r.courierName}
+                        </td>
+                        <td
+                          className="whitespace-nowrap border border-black px-2 py-0.5 text-center"
+                          style={courierBg ? { backgroundColor: courierBg } : undefined}
+                        >
+                          {r.description}
+                        </td>
+                        <td
+                          className="whitespace-nowrap border border-black px-2 py-0.5 text-center tabular-nums"
+                          style={courierBg ? { backgroundColor: courierBg } : undefined}
+                        >
+                          {r.productCount}
+                        </td>
+                        <td
+                          className="whitespace-nowrap border border-black px-2 py-0.5 text-center"
+                          style={courierBg ? { backgroundColor: courierBg } : undefined}
+                        >
+                          {r.productName}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </FitToWidth>
         </div>
       </div>

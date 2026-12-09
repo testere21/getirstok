@@ -10,8 +10,10 @@ const PRIM_PER_ORDER = 2;
 interface PickerPrimReportModalProps {
   /** Seçili deponun, seçili aralıktaki aktif toplayıcıları */
   rows: PickerStatRow[];
-  /** "Soğukkuyu · 12 Eki – 18 Eki" (sadece seçim adımında görünür; rapor tablosu resimdeki gibi sade) */
+  /** "Soğukkuyu · 12 Eki – 18 Eki" */
   title: string;
+  /** Verisi olmayan / sıfır olan günler: "10 Kas", "11 Kas" */
+  missingDayLabels?: string[];
   onClose: () => void;
 }
 
@@ -69,7 +71,12 @@ function FitToWidth({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function PickerPrimReportModal({ rows, title, onClose }: PickerPrimReportModalProps) {
+export function PickerPrimReportModal({
+  rows,
+  title,
+  missingDayLabels = [],
+  onClose,
+}: PickerPrimReportModalProps) {
   const [step, setStep] = useState<"select" | "report">("select");
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
 
@@ -80,6 +87,11 @@ export function PickerPrimReportModal({ rows, title, onClose }: PickerPrimReport
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
+
+  const missingWarning =
+    missingDayLabels.length > 0
+      ? ` (${missingDayLabels.join(", ")} istatistiği eksik !!!)`
+      : "";
 
   const candidates = useMemo(
     () => [...rows].sort((a, b) => a.name.localeCompare(b.name, "tr")),
@@ -133,61 +145,81 @@ export function PickerPrimReportModal({ rows, title, onClose }: PickerPrimReport
             </button>
           </div>
           <FitToWidth>
-            {/* Ekran görüntüsü alınacak alan: haftalık prim tablosunun aynısı */}
-            <table
-              className="border-collapse bg-white text-black"
+            <div
+              className="bg-white text-black"
               style={{ fontFamily: "Calibri, Carlito, Arial, sans-serif" }}
             >
-              <thead>
-                <tr>
-                  {[
-                    "AD SOYAD",
-                    "TOPLAM SİPARİŞ",
-                    "HEDEF SÜRE ALTI SİPARİŞ SAYISI",
-                    "HEDEF SÜRE ÜSTÜ SİPARİŞ SAYISI",
-                    "HEDEF SÜRE ALTI ÜCRET",
-                    "HEDEF SÜRE ÜSTÜ ÜCRET",
-                    "TOPLAM PRİM KAZANÇ",
-                  ].map((label, i) => (
-                    <th
-                      key={label}
-                      scope="col"
-                      className={`border border-black px-3 py-2 text-center align-middle text-[22px] font-bold leading-tight text-white ${
-                        i === 0 ? "min-w-[22rem]" : "w-[8.5rem]"
-                      }`}
-                      style={{ backgroundColor: "#7030A0" }}
-                    >
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {reportRows.map((r) => (
-                  <tr key={r.key} className="text-[22px] font-bold leading-snug">
-                    <td className="whitespace-nowrap border border-black px-2 py-0.5 text-left">
-                      {r.name.toLocaleUpperCase("tr-TR")}
-                    </td>
-                    <td className="border border-black px-2 py-0.5 text-center tabular-nums">{formatTl(r.total)}</td>
-                    <td
-                      className="border border-black px-2 py-0.5 text-center tabular-nums text-white"
-                      style={{ backgroundColor: "#FF0000" }}
-                    >
-                      {formatTl(r.red)}
-                    </td>
-                    <td
-                      className="border border-black px-2 py-0.5 text-center tabular-nums"
-                      style={{ backgroundColor: "#92D050" }}
-                    >
-                      {formatTl(r.green)}
-                    </td>
-                    <td className="border border-black px-2 py-0.5 text-center tabular-nums">{formatTl(r.belowFee)}</td>
-                    <td className="border border-black px-2 py-0.5 text-center tabular-nums">{formatTl(r.aboveFee)}</td>
-                    <td className="border border-black px-2 py-0.5 text-center tabular-nums">{formatTl(r.prim)}</td>
+              <div className="mb-3 border border-black bg-white px-4 py-3 text-center">
+                <p className="text-[22px] font-bold uppercase tracking-wide text-zinc-900">
+                  Toplayıcı Prim Raporu
+                </p>
+                <p className="mt-1 text-[16px] font-medium text-zinc-700">
+                  {title}
+                  {missingWarning ? (
+                    <span className="font-bold text-red-600">{missingWarning}</span>
+                  ) : null}
+                </p>
+              </div>
+              <table className="border-collapse">
+                <thead>
+                  <tr>
+                    {[
+                      "AD SOYAD",
+                      "TOPLAM SİPARİŞ",
+                      "HEDEF SÜRE ALTI SİPARİŞ SAYISI",
+                      "HEDEF SÜRE ÜSTÜ SİPARİŞ SAYISI",
+                      "HEDEF SÜRE ALTI ÜCRET",
+                      "HEDEF SÜRE ÜSTÜ ÜCRET",
+                      "TOPLAM PRİM KAZANÇ",
+                    ].map((label, i) => (
+                      <th
+                        key={label}
+                        scope="col"
+                        className={`border border-black px-3 py-2 text-center align-middle text-[22px] font-bold leading-tight text-white ${
+                          i === 0 ? "min-w-[22rem]" : "w-[8.5rem]"
+                        }`}
+                        style={{ backgroundColor: "#7030A0" }}
+                      >
+                        {label}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {reportRows.map((r) => (
+                    <tr key={r.key} className="text-[22px] font-bold leading-snug">
+                      <td className="whitespace-nowrap border border-black px-2 py-0.5 text-left">
+                        {r.name.toLocaleUpperCase("tr-TR")}
+                      </td>
+                      <td className="border border-black px-2 py-0.5 text-center tabular-nums">
+                        {formatTl(r.total)}
+                      </td>
+                      <td
+                        className="border border-black px-2 py-0.5 text-center tabular-nums text-white"
+                        style={{ backgroundColor: "#FF0000" }}
+                      >
+                        {formatTl(r.red)}
+                      </td>
+                      <td
+                        className="border border-black px-2 py-0.5 text-center tabular-nums"
+                        style={{ backgroundColor: "#92D050" }}
+                      >
+                        {formatTl(r.green)}
+                      </td>
+                      <td className="border border-black px-2 py-0.5 text-center tabular-nums">
+                        {formatTl(r.belowFee)}
+                      </td>
+                      <td className="border border-black px-2 py-0.5 text-center tabular-nums">
+                        {formatTl(r.aboveFee)}
+                      </td>
+                      <td className="border border-black px-2 py-0.5 text-center tabular-nums">
+                        {formatTl(r.prim)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </FitToWidth>
         </div>
       </div>

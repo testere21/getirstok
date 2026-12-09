@@ -428,8 +428,7 @@ export function isMeaningfulProblematicRow(row: ProblematicOrderRow): boolean {
 }
 
 /**
- * Aynı kuryenin tabloda birden fazla satırı varsa boyanır
- * (örnekteki Onur / Tunahan gibi; tek satırlı Emirkan boyanmaz).
+ * Aynı kuryenin tabloda birden fazla satırı varsa (test / yardımcı).
  */
 export function multiProblemCourierKeys(rows: readonly { courierKey: string }[]): Set<string> {
   const counts = new Map<string, number>();
@@ -443,9 +442,11 @@ export function multiProblemCourierKeys(rows: readonly { courierKey: string }[])
   return multi;
 }
 
+/** Önce gün (tarih), sonra kurye adı, sonra saat */
 export function sortProblematicRows<T extends ProblematicOrderRow>(rows: T[]): T[] {
   return [...rows].sort(
     (a, b) =>
+      a.orderDate.localeCompare(b.orderDate) ||
       a.courierName.localeCompare(b.courierName, "tr") ||
       a.atDisplay.localeCompare(b.atDisplay) ||
       a.pickerName.localeCompare(b.pickerName, "tr") ||
@@ -454,29 +455,40 @@ export function sortProblematicRows<T extends ProblematicOrderRow>(rows: T[]): T
   );
 }
 
-/** Örnekteki sarı / yeşil sırasıyla çoklu kurye AD SOYAD renkleri */
-const COURIER_PALETTE = [
-  "#FFFF00",
-  "#92D050",
-  "#00B0F0",
-  "#FFC000",
-  "#C6EFCE",
-  "#F4B183",
-  "#BDD7EE",
-  "#E2D5F1",
-];
+/** Aynı güne ait TARİH hücreleri — mor / yeşil / turuncu döngüsü */
+const DATE_PALETTE = ["#E2D5F1", "#C6EFCE", "#FCE4D6", "#BDD7EE", "#FFF2CC", "#F8CBAD"];
 
-export function problematicCourierColorMap(
-  rows: readonly { courierKey: string; courierName: string }[]
+/** Ardışık kurye blokları: kırmızı / beyaz / kırmızı / … */
+const COURIER_BLOCK_RED = "#FF6666";
+
+export function problematicDateColorMap(
+  rows: readonly { orderDate: string }[]
 ): Map<string, string> {
-  const multi = multiProblemCourierKeys(rows);
-  const names = [...multi]
-    .map((key) => {
-      const sample = rows.find((r) => r.courierKey === key);
-      return { key, name: sample?.courierName ?? key };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  const days = [...new Set(rows.map((r) => r.orderDate).filter(Boolean))].sort();
   const map = new Map<string, string>();
-  names.forEach((c, i) => map.set(c.key, COURIER_PALETTE[i % COURIER_PALETTE.length]));
+  days.forEach((d, i) => map.set(d, DATE_PALETTE[i % DATE_PALETTE.length]!));
+  return map;
+}
+
+/**
+ * Sıralı satırlarda AD SOYAD değişince yeni blok.
+ * 1., 3., 5. … blok kırmızı; çift bloklar beyaz (map’te yok).
+ * Anahtar: satır id (aynı kurye farklı bloklarda farklı renk alabilir).
+ */
+export function problematicCourierColorMap(
+  rows: readonly { id: string; courierKey: string }[]
+): Map<string, string> {
+  const map = new Map<string, string>();
+  let groupIndex = -1;
+  let prevKey = "";
+  for (const r of rows) {
+    if (r.courierKey !== prevKey) {
+      groupIndex += 1;
+      prevKey = r.courierKey;
+    }
+    if (groupIndex % 2 === 0) {
+      map.set(r.id, COURIER_BLOCK_RED);
+    }
+  }
   return map;
 }

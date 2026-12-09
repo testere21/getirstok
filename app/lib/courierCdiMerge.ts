@@ -192,18 +192,24 @@ export function groupCdiOrdersByDay<T extends { orderDate: string }>(orders: T[]
   return days;
 }
 
+/**
+ * @param mergeAcrossWarehouses true = "Tüm depolar": aynı kurye tek satır,
+ *   depo adları "Bostanlı-Ulupark" gibi birleşir. false = depo başına ayrı satır.
+ */
 export function aggregateCourierCdiRows(
   daysByWarehouse: Array<{
     warehouseId: string;
     warehouseName: string;
     couriers: Record<string, StoredCdiCourier>;
   }>,
-  dateLabel: string
+  dateLabel: string,
+  options: { mergeAcrossWarehouses?: boolean } = {}
 ): CourierCdiRow[] {
+  const merge = options.mergeAcrossWarehouses === true;
   type Acc = {
     name: string;
-    warehouseId: string;
-    warehouseName: string;
+    warehouseIds: Set<string>;
+    warehouseNames: Map<string, string>;
     see: Array<number | null>;
     hand: Array<number | null>;
     road: Array<number | null>;
@@ -211,19 +217,18 @@ export function aggregateCourierCdiRows(
     disc: Array<number | null>;
     orderCount: number;
     excludedCount: number;
-    dayCount: number;
   };
   const byKey = new Map<string, Acc>();
 
   for (const wh of daysByWarehouse) {
     for (const [courierKey, c] of Object.entries(wh.couriers)) {
-      const mapKey = `${wh.warehouseId}|${courierKey}`;
+      const mapKey = merge ? courierKey : `${wh.warehouseId}|${courierKey}`;
       let acc = byKey.get(mapKey);
       if (!acc) {
         acc = {
           name: c.n,
-          warehouseId: wh.warehouseId,
-          warehouseName: wh.warehouseName,
+          warehouseIds: new Set(),
+          warehouseNames: new Map(),
           see: [],
           hand: [],
           road: [],
@@ -231,16 +236,15 @@ export function aggregateCourierCdiRows(
           disc: [],
           orderCount: 0,
           excludedCount: 0,
-          dayCount: 0,
         };
         byKey.set(mapKey, acc);
       }
       acc.name = c.n;
+      acc.warehouseIds.add(wh.warehouseId);
+      acc.warehouseNames.set(wh.warehouseId, wh.warehouseName);
       acc.orderCount += c.c;
       acc.excludedCount += c.x;
-      acc.dayCount++;
-      // Gün ortalamalarını sipariş sayısıyla ağırlıkla birleştirmek için
-      // her günü c kez eklemek yerine sum≈avg*c yaklaşımı:
+      // Gün ortalamalarını sipariş sayısıyla ağırlıkla birleştir
       if (c.see != null) for (let i = 0; i < c.c; i++) acc.see.push(c.see);
       if (c.hand != null) for (let i = 0; i < c.c; i++) acc.hand.push(c.hand);
       if (c.road != null) for (let i = 0; i < c.c; i++) acc.road.push(c.road);
@@ -252,11 +256,16 @@ export function aggregateCourierCdiRows(
   const rows: CourierCdiRow[] = [];
   for (const [mapKey, acc] of byKey) {
     const disciplineScore = avg(acc.disc);
+    const warehouseIds = [...acc.warehouseIds];
+    // Depo sırası: eklenme sırası yerine isim (tr) — Bostanlı-Ulupark tutarlı görünsün
+    const warehouseNameJoined = [...acc.warehouseNames.values()]
+      .sort((a, b) => a.localeCompare(b, "tr"))
+      .join("-");
     rows.push({
       key: mapKey,
       name: acc.name,
-      warehouseId: acc.warehouseId,
-      warehouseName: acc.warehouseName,
+      warehouseId: warehouseIds.length === 1 ? warehouseIds[0]! : "all",
+      warehouseName: warehouseNameJoined,
       dateLabel,
       orderCount: acc.orderCount,
       seeScore: avg(acc.see),

@@ -12,6 +12,7 @@ import {
 import {
   isMeaningfulProblematicRow,
   problematicCourierColorMap,
+  problematicDateColorMap,
   sortProblematicRows,
   type ProblematicOrderRow,
 } from "@/app/lib/problematicOrdersParse";
@@ -21,6 +22,7 @@ import {
   type ProblematicOrdersState,
 } from "@/app/lib/problematicOrdersStore";
 import {
+  daysInRange,
   formatYmdShort,
   isYmd,
   istanbulTodayYmd,
@@ -249,6 +251,7 @@ export function SorunluSiparisPanel() {
     runSyncRef.current = runSync;
   }, [runSync]);
 
+  const dateColors = useMemo(() => problematicDateColorMap(rows), [rows]);
   const courierColors = useMemo(() => problematicCourierColorMap(rows), [rows]);
   const dataReady = !loadingDays && state != null;
   const warehouseLabel =
@@ -257,6 +260,17 @@ export function SorunluSiparisPanel() {
     range.from === range.to
       ? formatYmdShort(range.from)
       : `${formatYmdShort(range.from)} – ${formatYmdShort(range.to)}`;
+
+  const rangeDays = useMemo(() => daysInRange(range), [range]);
+  /** Sorunlu kayıt olmayan gün normal olabilir; yalnızca henüz veri gelmemiş günleri uyar. */
+  const missingStatDayLabels = useMemo(() => {
+    if (warehouseFilter === "all" || loadingDays) return [];
+    const latestDay = state?.latestDay ?? null;
+    const year = today.slice(0, 4);
+    return rangeDays
+      .filter((ymd) => latestDay == null || ymd > latestDay)
+      .map((ymd) => formatYmdShort(ymd, year));
+  }, [warehouseFilter, loadingDays, state?.latestDay, rangeDays, today]);
 
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
@@ -514,7 +528,7 @@ export function SorunluSiparisPanel() {
           {/* Mobil kartlar */}
           <ul className="flex flex-col gap-2.5 md:hidden">
             {rows.map((row) => {
-              const accent = courierColors.get(row.courierKey);
+              const dateAccent = dateColors.get(row.orderDate);
               return (
                 <li
                   key={row.id}
@@ -523,7 +537,7 @@ export function SorunluSiparisPanel() {
                   <div className="flex">
                     <div
                       className="w-1.5 shrink-0 self-stretch"
-                      style={{ backgroundColor: accent ?? "#e4e4e7" }}
+                      style={{ backgroundColor: dateAccent ?? "#e4e4e7" }}
                       aria-hidden
                     />
                     <div className="min-w-0 flex-1 px-3.5 py-3">
@@ -557,8 +571,16 @@ export function SorunluSiparisPanel() {
           </ul>
 
           {/* Masaüstü tablo */}
-          <div className="hidden overflow-x-auto overscroll-x-contain border border-black bg-white dark:border-zinc-600 dark:bg-zinc-950 md:block">
-            <table className="w-max min-w-full border-collapse text-center text-sm text-black dark:text-zinc-100">
+          <div className="hidden border border-black bg-white dark:border-zinc-600 dark:bg-zinc-950 md:block">
+            <table className="w-full table-fixed border-collapse text-center text-sm text-black dark:text-zinc-100">
+              <colgroup>
+                <col className="w-[11rem]" />
+                <col className="w-[9rem]" />
+                <col className="w-[9rem]" />
+                <col className="w-[14rem]" />
+                <col className="w-[5.5rem]" />
+                <col />
+              </colgroup>
               <thead>
                 <tr>
                   {["TARİH", "TOPLAYICI", "AD SOYAD", "AÇIKLAMA", "ÜRÜN SAYISI", "ÜRÜN"].map(
@@ -566,7 +588,7 @@ export function SorunluSiparisPanel() {
                       <th
                         key={label}
                         scope="col"
-                        className="sticky top-0 z-10 whitespace-nowrap border border-black px-3 py-2.5 text-[13px] font-semibold uppercase tracking-wider text-blue-800 dark:border-zinc-600 dark:text-blue-200"
+                        className="sticky top-0 z-10 border border-black px-2 py-2.5 text-[12px] font-semibold uppercase tracking-wider text-blue-800 dark:border-zinc-600 dark:text-blue-200"
                         style={{ backgroundColor: "#D6EAF8" }}
                       >
                         {label}
@@ -577,29 +599,44 @@ export function SorunluSiparisPanel() {
               </thead>
               <tbody>
                 {rows.map((row) => {
-                  const courierBg = courierColors.get(row.courierKey);
+                  const dateBg = dateColors.get(row.orderDate);
+                  const courierBg = courierColors.get(row.id);
+                  const redStyle = courierBg
+                    ? { backgroundColor: courierBg, color: "#000" }
+                    : undefined;
                   return (
-                    <tr
-                      key={row.id}
-                      className="bg-white dark:bg-zinc-950"
-                      style={courierBg ? { backgroundColor: courierBg, color: "#000" } : undefined}
-                    >
-                      <td className="whitespace-nowrap border border-black px-3 py-2 tabular-nums dark:border-zinc-600">
+                    <tr key={row.id} className="bg-white dark:bg-zinc-950">
+                      <td
+                        className="whitespace-nowrap border border-black px-2 py-1.5 tabular-nums dark:border-zinc-600"
+                        style={dateBg ? { backgroundColor: dateBg, color: "#000" } : undefined}
+                      >
                         {row.atDisplay}
                       </td>
-                      <td className="whitespace-nowrap border border-black px-3 py-2 dark:border-zinc-600">
+                      <td className="break-words border border-black px-2 py-1.5 dark:border-zinc-600">
                         {row.pickerName}
                       </td>
-                      <td className="whitespace-nowrap border border-black px-3 py-2 font-bold dark:border-zinc-600">
+                      <td
+                        className="break-words border border-black px-2 py-1.5 font-bold dark:border-zinc-600"
+                        style={redStyle}
+                      >
                         {row.courierName}
                       </td>
-                      <td className="whitespace-nowrap border border-black px-3 py-2 dark:border-zinc-600">
+                      <td
+                        className="break-words border border-black px-2 py-1.5 dark:border-zinc-600"
+                        style={redStyle}
+                      >
                         {row.description}
                       </td>
-                      <td className="whitespace-nowrap border border-black px-3 py-2 tabular-nums dark:border-zinc-600">
+                      <td
+                        className="whitespace-nowrap border border-black px-2 py-1.5 tabular-nums dark:border-zinc-600"
+                        style={redStyle}
+                      >
                         {row.productCount}
                       </td>
-                      <td className="whitespace-nowrap border border-black px-3 py-2 dark:border-zinc-600">
+                      <td
+                        className="break-words border border-black px-2 py-1.5 text-left dark:border-zinc-600"
+                        style={redStyle}
+                      >
                         {row.productName}
                       </td>
                     </tr>
@@ -614,11 +651,11 @@ export function SorunluSiparisPanel() {
       {rows.length > 0 && (
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           <span className="sm:hidden">
-            Kurye adına göre sıralı. Aynı kuryenin birden fazla kaydı sol şeritle gruplanır.
+            Önce tarihe, sonra kurye adına göre sıralı. Sol şerit günü gösterir.
           </span>
           <span className="hidden sm:inline">
-            Satırlar kurye (Ad Soyad) adına göre sıralanır. Birden fazla satırı olan kuryelerin tüm
-            satırı farklı renkle işaretlenir.
+            Satırlar önce tarihe, sonra kurye adına göre sıralanır. TARİH hücresi güne göre
+            renklendirilir; kırmızı kurye bloklarında AD SOYAD ve sağındaki sütunlar boyanır.
           </span>
         </p>
       )}
@@ -627,6 +664,7 @@ export function SorunluSiparisPanel() {
         <SorunluSiparisReportModal
           rows={rows}
           title={`${warehouseName(warehouseFilter)} · ${rangeLabel(range, today)}`}
+          missingDayLabels={missingStatDayLabels}
           onClose={() => setReportOpen(false)}
         />
       )}
