@@ -13,14 +13,17 @@ const W = require(join(root, "chrome-extension", "warehouses.js"));
 const SOG = "6113e59fbb8549d0f20e65f5";
 const BOS = "5dc32dc9734a192200caddfb";
 const ULUPARK = "60b4d307df4c67250e096bfb";
+const UNKNOWN = "aaaaaaaaaaaaaaaaaaaaaaaa";
 
 test("depo kimlikleri panelin depo tablosuyla aynı", () => {
   const src = readFileSync(join(root, "app", "lib", "franchiseWarehouses.ts"), "utf8");
   assert.ok(src.includes(SOG), "Soğukkuyu kimliği panel tablosunda yok");
   assert.ok(src.includes(BOS), "Bostanlı kimliği panel tablosunda yok");
+  assert.ok(src.includes(ULUPARK), "Ulupark kimliği panel tablosunda yok");
   assert.equal(W.SOGUKKUYU_ID, SOG);
   assert.equal(W.BOSTANLI_ID, BOS);
-  assert.deepEqual(Object.keys(W.WAREHOUSES).sort(), [BOS, SOG].sort());
+  assert.equal(W.ULUPARK_ID, ULUPARK);
+  assert.deepEqual(Object.keys(W.WAREHOUSES).sort(), [BOS, SOG, ULUPARK].sort());
 });
 
 test("depo adresten algılanır", () => {
@@ -53,7 +56,7 @@ test("Bostanlı'da barkod, toplama ve SKT stoğu kapalı; görünüm, fırın, t
 });
 
 test("bilinmeyen ya da algılanamayan depoda yalnızca temel özellikler", () => {
-  for (const id of [null, undefined, "", "abc", ULUPARK]) {
+  for (const id of [null, undefined, "", "abc", UNKNOWN]) {
     const f = W.featuresFor(id);
     assert.deepEqual(
       Object.keys(f).filter((k) => f[k]),
@@ -62,7 +65,7 @@ test("bilinmeyen ya da algılanamayan depoda yalnızca temel özellikler", () =>
     );
   }
   // Seçim yapılsa bile tabloda olmayan depo temel kalır
-  assert.equal(W.featuresFor(ULUPARK, { [ULUPARK]: { tokenSync: true } }).tokenSync, false);
+  assert.equal(W.featuresFor(UNKNOWN, { [UNKNOWN]: { tokenSync: true } }).tokenSync, false);
 });
 
 test("kullanıcı seçimi depo varsayılanını ezer; seçilmeyen özellik varsayılanda kalır", () => {
@@ -80,7 +83,8 @@ test("kullanıcı seçimi depo varsayılanını ezer; seçilmeyen özellik varsa
 test("tanınan her depo özelleştirilebilir; tanınmayan depo değil", () => {
   assert.equal(W.isEditableWarehouse(SOG), true);
   assert.equal(W.isEditableWarehouse(BOS), true);
-  assert.equal(W.isEditableWarehouse(ULUPARK), false);
+  assert.equal(W.isEditableWarehouse(ULUPARK), true);
+  assert.equal(W.isEditableWarehouse(UNKNOWN), false);
   const overrides = { [SOG]: { bakery: false, barcodeSearch: false } };
   const f = W.featuresFor(SOG, overrides);
   assert.equal(f.bakery, false);
@@ -128,7 +132,7 @@ test("sayfa görünümleri: varsayılan yeni; tanınan depoda ve izin verilen mo
   assert.equal(W.pageViewFor(BOS, "yok", views), "new");
   assert.equal(W.pageViewFor(SOG, "removal", views), "old", "Soğukkuyu da değiştirilebilir");
   assert.equal(W.pageViewFor(SOG, "expiration", views), "hidden");
-  assert.equal(W.pageViewFor(ULUPARK, "removal", views), "new");
+  assert.equal(W.pageViewFor(UNKNOWN, "removal", views), "new");
   assert.equal(W.pageViewFor(null, "removal", views), "new");
   const keys = W.PAGE_VIEWS.map((p) => p.key);
   assert.equal(new Set(keys).size, keys.length);
@@ -141,6 +145,8 @@ test("sayfa görünümleri: varsayılan yeni; tanınan depoda ve izin verilen mo
 test("depo adları", () => {
   assert.equal(W.warehouseName(SOG), "Soğukkuyu");
   assert.equal(W.warehouseName(BOS), "Bostanlı");
-  assert.equal(W.warehouseName(ULUPARK), null);
-  assert.equal(W.isKnownWarehouse(ULUPARK), false);
+  assert.equal(W.warehouseName(ULUPARK), "Ulupark");
+  assert.equal(W.isKnownWarehouse(ULUPARK), true);
+  assert.equal(W.warehouseName(UNKNOWN), null);
+  assert.equal(W.isKnownWarehouse(UNKNOWN), false);
 });

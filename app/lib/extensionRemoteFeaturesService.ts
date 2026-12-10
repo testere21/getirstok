@@ -7,8 +7,8 @@
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import {
-  FRANCHISE_WAREHOUSE_IDS,
-  isFranchiseWarehouseId,
+  PICKER_STATS_WAREHOUSE_IDS,
+  isPickerStatsWarehouseId,
 } from "./franchiseWarehouses";
 
 const COLLECTION = "extension_remote_features";
@@ -61,7 +61,7 @@ function sanitizeMap(raw: unknown): ExtensionRemoteFeaturesMap {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: ExtensionRemoteFeaturesMap = {};
   for (const [warehouseId, features] of Object.entries(raw as Record<string, unknown>)) {
-    if (!isFranchiseWarehouseId(warehouseId)) continue;
+    if (!isPickerStatsWarehouseId(warehouseId)) continue;
     const cleaned = sanitizeWarehouseFeatures(features);
     if (Object.keys(cleaned).length > 0) out[warehouseId] = cleaned;
   }
@@ -71,7 +71,7 @@ function sanitizeMap(raw: unknown): ExtensionRemoteFeaturesMap {
 /** Boş depolar için varsayılan: tüm uzaktan özellikler açık (yerel davranışı bozmaz; anahtar yazılmaz) */
 export function emptyRemoteFeaturesMap(): ExtensionRemoteFeaturesMap {
   const out: ExtensionRemoteFeaturesMap = {};
-  for (const id of FRANCHISE_WAREHOUSE_IDS) out[id] = {};
+  for (const id of PICKER_STATS_WAREHOUSE_IDS) out[id] = {};
   return out;
 }
 
@@ -80,8 +80,8 @@ export async function readExtensionRemoteFeatures(): Promise<ExtensionRemoteFeat
   if (!snap.exists()) return emptyRemoteFeaturesMap();
   const data = snap.data();
   const map = sanitizeMap(data?.warehouses);
-  // Panel iki depoyu da göstersin
-  for (const id of FRANCHISE_WAREHOUSE_IDS) {
+  // Panel üç depoyu da göstersin (Soğukkuyu, Bostanlı, Ulupark)
+  for (const id of PICKER_STATS_WAREHOUSE_IDS) {
     if (!map[id]) map[id] = {};
   }
   return map;
@@ -95,7 +95,7 @@ export async function writeExtensionRemoteFeatures(
   warehouses: ExtensionRemoteFeaturesMap
 ): Promise<ExtensionRemoteFeaturesMap> {
   const cleaned = sanitizeMap(warehouses);
-  for (const id of FRANCHISE_WAREHOUSE_IDS) {
+  for (const id of PICKER_STATS_WAREHOUSE_IDS) {
     if (!cleaned[id]) cleaned[id] = {};
   }
   await setDoc(

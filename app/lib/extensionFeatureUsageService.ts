@@ -7,8 +7,8 @@
 import { doc, getDoc, runTransaction } from "firebase/firestore";
 import { db } from "./firebase";
 import {
-  FRANCHISE_WAREHOUSE_IDS,
-  isFranchiseWarehouseId,
+  PICKER_STATS_WAREHOUSE_IDS,
+  isPickerStatsWarehouseId,
 } from "./franchiseWarehouses";
 import {
   REMOTE_FEATURE_KEYS,
@@ -77,7 +77,7 @@ function sanitizeWarehouse(raw: unknown, today: string): WarehouseFeatureUsage {
 
 export function emptyFeatureUsageMap(): ExtensionFeatureUsageMap {
   const out: ExtensionFeatureUsageMap = {};
-  for (const id of FRANCHISE_WAREHOUSE_IDS) {
+  for (const id of PICKER_STATS_WAREHOUSE_IDS) {
     out[id] = { features: {} };
   }
   return out;
@@ -90,7 +90,7 @@ export async function readExtensionFeatureUsage(): Promise<ExtensionFeatureUsage
   if (!snap.exists()) return out;
   const warehouses = snap.data()?.warehouses;
   if (!warehouses || typeof warehouses !== "object") return out;
-  for (const id of FRANCHISE_WAREHOUSE_IDS) {
+  for (const id of PICKER_STATS_WAREHOUSE_IDS) {
     const wh = (warehouses as Record<string, unknown>)[id];
     out[id] = {
       features: sanitizeWarehouse(wh, today),
@@ -111,7 +111,7 @@ export async function incrementExtensionFeatureUsage(
   warehouseId: string,
   increments: FeatureUsageIncrements
 ): Promise<ExtensionFeatureUsageMap> {
-  if (!isFranchiseWarehouseId(warehouseId)) {
+  if (!isPickerStatsWarehouseId(warehouseId)) {
     throw new Error("Geçersiz depo.");
   }
 

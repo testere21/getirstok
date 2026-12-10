@@ -1,4 +1,4 @@
-// Depo tablosu ve özellik bayrakları — tek eklenti iki depoyu (Soğukkuyu, Bostanlı) kapsar.
+// Depo tablosu ve özellik bayrakları — tek eklenti üç depoyu (Soğukkuyu, Bostanlı, Ulupark) kapsar.
 //
 // Bu dosya hem içerik betiğinde (manifest `content_scripts`, content.js'ten önce) hem de arka plan
 // servis çalışanında (`importScripts`) yüklenir; ikisi de aynı kuralı kullanır.
@@ -12,6 +12,7 @@
 (function (root) {
   const SOGUKKUYU_ID = "6113e59fbb8549d0f20e65f5";
   const BOSTANLI_ID = "5dc32dc9734a192200caddfb";
+  const ULUPARK_ID = "60b4d307df4c67250e096bfb";
 
   /**
    * layout          Sadeleştirilmiş depo paneli görünümü (sekmeler, kartlar, tablo sayfaları, sayım penceresi)
@@ -106,6 +107,25 @@
     [BOSTANLI_ID]: {
       id: BOSTANLI_ID,
       name: "Bostanlı",
+      editable: true,
+      features: {
+        layout: true,
+        boardSearch: true,
+        bakery: true,
+        bakeryStats: true,
+        barcodeSearch: false,
+        picking: false,
+        expiryStock: false,
+        findInProductList: true,
+        findInShelfLabel: true,
+        showProductStock: true,
+        tokenSync: true,
+        transferCapture: true,
+      },
+    },
+    [ULUPARK_ID]: {
+      id: ULUPARK_ID,
+      name: "Ulupark",
       editable: true,
       features: {
         layout: true,
@@ -229,6 +249,7 @@
   const api = {
     SOGUKKUYU_ID,
     BOSTANLI_ID,
+    ULUPARK_ID,
     FEATURE_NAMES,
     LOCKED_FEATURES,
     EDITABLE_FEATURE_NAMES,

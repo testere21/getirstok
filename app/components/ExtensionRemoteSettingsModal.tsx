@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { X, Settings2, Loader2 } from "lucide-react";
-import { FRANCHISE_WAREHOUSES } from "@/app/lib/franchiseWarehouses";
+import { PICKER_STATS_WAREHOUSES } from "@/app/lib/franchiseWarehouses";
 import {
   REMOTE_FEATURE_KEYS,
   REMOTE_FEATURE_LABELS,
@@ -87,7 +87,7 @@ export function ExtensionRemoteSettingsModal({ isOpen, onClose }: ExtensionRemot
       }
       const raw = data.warehouses || {};
       const next: ExtensionRemoteFeaturesMap = {};
-      for (const wh of FRANCHISE_WAREHOUSES) {
+      for (const wh of PICKER_STATS_WAREHOUSES) {
         next[wh.id] = withDefaults(raw[wh.id]);
       }
       setMap(next);
@@ -142,7 +142,7 @@ export function ExtensionRemoteSettingsModal({ isOpen, onClose }: ExtensionRemot
       }
       const raw = data.warehouses || map;
       const next: ExtensionRemoteFeaturesMap = {};
-      for (const wh of FRANCHISE_WAREHOUSES) {
+      for (const wh of PICKER_STATS_WAREHOUSES) {
         next[wh.id] = withDefaults(raw[wh.id]);
       }
       setMap(next);
@@ -166,7 +166,7 @@ export function ExtensionRemoteSettingsModal({ isOpen, onClose }: ExtensionRemot
     >
       <button type="button" onClick={onClose} className="absolute inset-0 bg-black/50" aria-label="Kapat" />
       <div
-        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 sm:p-5"
+        className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
@@ -179,7 +179,7 @@ export function ExtensionRemoteSettingsModal({ isOpen, onClose }: ExtensionRemot
                 Eklenti ayarları (uzaktan)
               </h2>
               <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                İki depodaki eklentiler ~1–2 dk içinde uygular. Alt satırda bugünkü kullanım (yaklaşık 2 dk gecikmeli).
+                Üç depodaki (Soğukkuyu, Bostanlı, Ulupark) eklentiler ~1–2 dk içinde uygular. Alt satırda bugünkü kullanım (yaklaşık 2 dk gecikmeli).
               </p>
             </div>
           </div>
@@ -199,8 +199,8 @@ export function ExtensionRemoteSettingsModal({ isOpen, onClose }: ExtensionRemot
             Yükleniyor…
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {FRANCHISE_WAREHOUSES.map((wh) => (
+          <div className="grid gap-4 sm:grid-cols-3">
+            {PICKER_STATS_WAREHOUSES.map((wh) => (
               <div
                 key={wh.id}
                 className="rounded-xl border border-zinc-200 bg-zinc-50/80 p-3 dark:border-zinc-700 dark:bg-zinc-800/50"

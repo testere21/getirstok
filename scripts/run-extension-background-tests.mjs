@@ -11,7 +11,7 @@ const extDir = join(root, "chrome-extension");
 
 const SOG = "6113e59fbb8549d0f20e65f5";
 const BOS = "5dc32dc9734a192200caddfb";
-const ULU = "60b4d307df4c67250e096bfb";
+const ULU = "aaaaaaaaaaaaaaaaaaaaaaaa"; // bilinmeyen depo testi için
 const TOKEN = "eyJ" + "a".repeat(80);
 const TOKEN2 = "eyJ" + "b".repeat(80);
 

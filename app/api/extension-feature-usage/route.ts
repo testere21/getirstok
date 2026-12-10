@@ -8,7 +8,7 @@ import {
   readExtensionFeatureUsage,
   type FeatureUsageIncrements,
 } from "@/app/lib/extensionFeatureUsageService";
-import { isFranchiseWarehouseId } from "@/app/lib/franchiseWarehouses";
+import { isPickerStatsWarehouseId } from "@/app/lib/franchiseWarehouses";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   }
 
   const warehouseId = typeof body.warehouseId === "string" ? body.warehouseId : "";
-  if (!isFranchiseWarehouseId(warehouseId)) {
+  if (!isPickerStatsWarehouseId(warehouseId)) {
     return NextResponse.json(
       { success: false, error: "Geçerli warehouseId gerekli." },
       { status: 400, headers: CORS_HEADERS }
