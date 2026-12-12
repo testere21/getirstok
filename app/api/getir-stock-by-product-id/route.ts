@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getGetirStockByProductId, GetirApiError } from "@/app/lib/getirApiService";
-import { resolvePanelWarehouseId } from "@/app/lib/franchiseWarehouses";
+import { resolvePickerStatsWarehouseId } from "@/app/lib/franchiseWarehouses";
 
 export async function OPTIONS() {
   return new NextResponse(null, {
@@ -37,8 +37,8 @@ export async function GET(request: NextRequest) {
 
     console.log("[Getir Stock API] GET request received for product ID:", productId);
 
-    // Depo verilmezse Soğukkuyu (eski istemciler); tanınmayan depo reddedilir
-    const warehouseId = resolvePanelWarehouseId(searchParams.get("warehouseId"));
+    // Depo verilmezse Soğukkuyu; Ulupark dahil tanınan depolar (Stok butonu)
+    const warehouseId = resolvePickerStatsWarehouseId(searchParams.get("warehouseId"));
     if (!warehouseId) {
       return NextResponse.json(
         { error: "Geçersiz depo." },

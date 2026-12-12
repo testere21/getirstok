@@ -3,8 +3,8 @@
  * Müşteri bilgisi tutulmaz; yalnız ürünler, adetler ve raf lokasyonları.
  */
 
-/** Silinmeyi unutulan listeler bu süreden sonra kendiliğinden kalkar */
-export const PICKING_ORDER_TTL_MS = 24 * 60 * 60 * 1000;
+/** Silinmeyi unutulan listeler bu süreden sonra kendiliğinden kalkar (15 dk) */
+export const PICKING_ORDER_TTL_MS = 15 * 60 * 1000;
 export const PICKING_ORDER_MAX_ITEMS = 200;
 
 export interface PickingOrderItem {

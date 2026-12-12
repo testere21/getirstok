@@ -53,7 +53,7 @@ import { KasaPaletSayimTabContent } from "./components/KasaPaletSayimTabContent"
 import { IstatistiklerTabContent } from "./components/IstatistiklerTabContent";
 import { PickingOrdersModal } from "./components/PickingOrdersTabContent";
 import { subscribePickingOrders } from "@/app/lib/pickingOrderStore";
-import type { PickingOrder } from "@/app/lib/pickingOrders";
+import { isPickingOrderExpired, type PickingOrder } from "@/app/lib/pickingOrders";
 import { DpsHeaderSummary } from "./components/DpsHeaderSummary";
 import type { SayimPair } from "@/app/lib/sayimMatch";
 import type { StockItemWithId, ExpiringProductWithId } from "@/app/lib/types";
@@ -794,6 +794,16 @@ export default function Home() {
   const [pickingOrders, setPickingOrders] = useState<PickingOrder[]>([]);
   const [pickingOpen, setPickingOpen] = useState(false);
   useEffect(() => subscribePickingOrders(setPickingOrders), []);
+  // Rozet: 15 dk dolmuş paketleri beklemeden düşür (silme abonelik / Toplama penceresinde)
+  useEffect(() => {
+    const tick = () =>
+      setPickingOrders((prev) => {
+        const next = prev.filter((o) => !isPickingOrderExpired(o));
+        return next.length === prev.length ? prev : next;
+      });
+    const id = window.setInterval(tick, 15000);
+    return () => window.clearInterval(id);
+  }, []);
 
   /**
    * Fırın çık: ürün listesi (Firestore), raf stoğu ve görsel listesi yalnızca butona basılınca,

@@ -183,6 +183,73 @@
     }
   }
 
+  /**
+   * Kontrol Paneli sipariş listesi / detay: basketProductCount.unitProductCount
+   * Karttaki kısa kod sipariş id'sinin son 4 hanesi.
+   */
+  function extractOrderCountsFromNode(node, out, seen) {
+    if (!node || typeof node !== "object") return;
+    if (seen.has(node)) return;
+    seen.add(node);
+    if (Array.isArray(node)) {
+      for (const item of node) extractOrderCountsFromNode(item, out, seen);
+      return;
+    }
+    const id =
+      typeof node.id === "string"
+        ? node.id
+        : typeof node._id === "string"
+          ? node._id
+          : null;
+    const basket = node.basketProductCount;
+    let count = null;
+    if (basket && typeof basket === "object" && typeof basket.unitProductCount === "number") {
+      count = basket.unitProductCount;
+    } else if (typeof node.productCount === "number") {
+      count = node.productCount;
+    }
+    if (id && /^[a-f0-9]{24}$/i.test(id) && typeof count === "number" && count >= 0 && Number.isFinite(count)) {
+      const full = id.toLowerCase();
+      out[full] = count;
+      out[full.slice(-4)] = count;
+    }
+    for (const v of Object.values(node)) {
+      if (v && typeof v === "object") extractOrderCountsFromNode(v, out, seen);
+    }
+  }
+
+  function publishOrderCounts(json) {
+    if (!json || typeof json !== "object") return;
+    const counts = {};
+    extractOrderCountsFromNode(json, counts, new Set());
+    if (Object.keys(counts).length > 0) {
+      window.postMessage({ source: "getirstok-order-counts", counts }, "*");
+    }
+  }
+
+  function tryParseSocketPayload(raw) {
+    if (typeof raw !== "string" || !raw) return null;
+    // socket.io: 42["event", data] veya 42/namespace,["event", data]
+    const m = raw.match(/^\d+(?:\/[^,]+,)?(\[.*\])\s*$/);
+    if (m) {
+      try {
+        const arr = JSON.parse(m[1]);
+        if (Array.isArray(arr)) {
+          for (const item of arr) {
+            if (item && typeof item === "object") return item;
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+
   // ── Pişirme önerilerini sayfa açılmadan da çek ──
   // Getir isteği depoyu başlıklarla seçiyor (adreste depo yok); bu yüzden panelin kendi
   // gateway isteklerinin başlıkları kopyalanır. Token'ı panel yeniledikçe son başlıklar da yenilenir.
@@ -318,6 +385,7 @@
               publish(url, json);
               publishTransfer(meta, json);
               publishOrderBarcodes(json);
+              publishOrderCounts(json);
             })
             .catch(() => {});
         }
@@ -326,6 +394,31 @@
       }
       return res;
     };
+  }
+
+  // Canlı pano çoğu zaman socket.io / WebSocket ile güncellenir
+  try {
+    const OrigWS = window.WebSocket;
+    if (typeof OrigWS === "function") {
+      window.WebSocket = function (...args) {
+        const ws = new OrigWS(...args);
+        ws.addEventListener("message", (ev) => {
+          try {
+            const json = tryParseSocketPayload(ev.data);
+            if (!json) return;
+            publishOrderBarcodes(json);
+            publishOrderCounts(json);
+          } catch {
+            /* ignore */
+          }
+        });
+        return ws;
+      };
+      window.WebSocket.prototype = OrigWS.prototype;
+      Object.assign(window.WebSocket, OrigWS);
+    }
+  } catch {
+    /* WebSocket kancası kurulamadı */
   }
 
   const OrigXHR = window.XMLHttpRequest;
@@ -382,6 +475,7 @@
             json
           );
           publishOrderBarcodes(json);
+          publishOrderCounts(json);
         } catch {
           /* ignore */
         }

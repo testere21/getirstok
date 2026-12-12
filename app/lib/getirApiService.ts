@@ -1,5 +1,5 @@
 import { getGetirToken } from "./getirTokenService";
-import { isFranchiseWarehouseId } from "./franchiseWarehouses";
+import { isPickerStatsWarehouseId } from "./franchiseWarehouses";
 import { getProductIdByBarcode } from "./barcodeProductMappingService";
 import {
   getProductIdFromMergedCatalog,
@@ -70,9 +70,9 @@ export class GetirApiError extends Error {
   }
 }
 
-/** Stok okumaları varsayılan depoya düşmez: depo her zaman açıkça verilir ve tanınmalıdır. */
+/** Stok okumaları: Soğukkuyu / Bostanlı / Ulupark (eklenti Stok butonu). Varsayılan depoya düşmez. */
 function assertStockWarehouse(warehouseId: string): void {
-  if (!warehouseId || !isFranchiseWarehouseId(warehouseId)) {
+  if (!warehouseId || !isPickerStatsWarehouseId(warehouseId)) {
     throw new GetirApiError("Depo belirtilmedi veya geçersiz.", 400, "INVALID_WAREHOUSE");
   }
 }

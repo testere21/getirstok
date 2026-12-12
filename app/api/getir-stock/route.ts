@@ -5,7 +5,7 @@ import {
   getGetirStock,
   getGetirStocksByBarcodes,
 } from "@/app/lib/getirApiService";
-import { resolvePanelWarehouseId } from "@/app/lib/franchiseWarehouses";
+import { resolvePickerStatsWarehouseId } from "@/app/lib/franchiseWarehouses";
 
 /** CORS header'ları */
 const CORS_HEADERS = {
@@ -41,8 +41,8 @@ export async function GET(request: Request) {
     console.log("[Getir Stock API] Fetching stock for barcode:", barcode.trim());
     
     // Getir API'den stok bilgisini çek
-    // Depo verilmezse Soğukkuyu (eski istemciler); tanınmayan depo reddedilir
-    const warehouseId = resolvePanelWarehouseId(searchParams.get("warehouseId"));
+    // Depo verilmezse Soğukkuyu; Ulupark dahil tanınan depolar (Stok butonu)
+    const warehouseId = resolvePickerStatsWarehouseId(searchParams.get("warehouseId"));
     if (!warehouseId) {
       return NextResponse.json(
         { stock: null, error: "Geçersiz depo." },
@@ -94,8 +94,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as { barcodes?: unknown; warehouseId?: unknown };
-    // Depo verilmezse Soğukkuyu (eski istemciler); tanınmayan depo reddedilir
-    const warehouseId = resolvePanelWarehouseId(body?.warehouseId);
+    // Depo verilmezse Soğukkuyu; Ulupark dahil tanınan depolar
+    const warehouseId = resolvePickerStatsWarehouseId(body?.warehouseId);
     if (!warehouseId) {
       return NextResponse.json(
         { stocks: {}, error: "Geçersiz depo.", success: false },

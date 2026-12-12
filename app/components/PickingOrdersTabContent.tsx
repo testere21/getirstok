@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, MapPin, PackageCheck, ShoppingBasket, Trash2, X } from "lucide-react";
 import { deletePickingOrder } from "@/app/lib/pickingOrderStore";
-import type { PickingOrder, PickingOrderItem } from "@/app/lib/pickingOrders";
+import { isPickingOrderExpired, type PickingOrder, type PickingOrderItem } from "@/app/lib/pickingOrders";
 
 function ImageLightbox({ item, onClose }: { item: PickingOrderItem; onClose: () => void }) {
   useEffect(() => {
@@ -64,9 +64,21 @@ function timeAgo(iso: string, now: number): string {
   return `${Math.floor(minutes / 60)} sa önce`;
 }
 
-/** Eklentinin eski sürümü lokasyonları birleşik gönderebiliyordu ("BNK.017BNK.088") */
+/** Birleşik / çöp lokasyonlardan yalnız gerçek raf kodunu çıkar (BNK.018; "…LokasyonlarBNK.018" değil) */
 function splitLocations(locations: string[]): string[] {
-  return [...new Set(locations.flatMap((l) => l.match(/[a-zçğıöşü]+\.\d+/gi) ?? [l]))];
+  const out = new Set<string>();
+  for (const l of locations) {
+    const raw = String(l || "");
+    if (!raw.trim()) continue;
+    for (const m of raw.match(/[A-ZÇĞİÖŞÜ]{2,5}\.\d{1,5}/g) ?? []) out.add(m);
+    for (const m of raw.matchAll(/([A-ZÇĞİÖŞÜ]{2,5})\.{2,}(\d{1,5})/g)) {
+      out.add(`${m[1]}.${m[2]}`);
+    }
+    // Eski kayıt: tamamen küçük tek kod
+    const solo = raw.replace(/\s+/g, " ").trim();
+    if (/^[a-zçğıöşü]{2,5}\.\d{1,5}$/i.test(solo)) out.add(solo.toLocaleUpperCase("tr-TR"));
+  }
+  return [...out];
 }
 
 function totalQuantity(order: PickingOrder): number {
@@ -297,9 +309,25 @@ export function PickingOrdersTabContent({ orders, onError }: PickingOrdersTabCon
   const [zoomItem, setZoomItem] = useState<PickingOrderItem | null>(null);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30000);
+    const timer = setInterval(() => setNow(Date.now()), 15000);
     return () => clearInterval(timer);
   }, []);
+
+  // 15 dk'yı geçen paketleri gizle ve Firestore'dan sil (snapshot beklemeden)
+  useEffect(() => {
+    for (const order of orders) {
+      if (!isPickingOrderExpired(order, now)) continue;
+      void deletePickingOrder(order.orderId).catch(() => {});
+      setPickedByOrder((prev) => {
+        if (!(order.orderId in prev)) return prev;
+        const next = { ...prev };
+        delete next[order.orderId];
+        return next;
+      });
+    }
+  }, [orders, now]);
+
+  const visibleOrders = orders.filter((order) => !isPickingOrderExpired(order, now));
 
   const togglePicked = (orderId: string, index: number) => {
     setPickedByOrder((prev) => {
@@ -324,14 +352,14 @@ export function PickingOrdersTabContent({ orders, onError }: PickingOrdersTabCon
     }
   };
 
-  if (orders.length === 0) {
+  if (visibleOrders.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
         <ShoppingBasket className="size-10 text-zinc-300 dark:text-zinc-600" aria-hidden />
         <p className="text-base font-semibold text-zinc-700 dark:text-zinc-200">Toplanacak sipariş yok</p>
         <p className="max-w-md text-sm text-zinc-500 dark:text-zinc-400">
           Depo panelinde bir siparişin detayını açıp sağ alttaki <strong>TM</strong> butonuna basınca ürünleri burada
-          listelenir. Birden fazla siparişi aynı anda ekleyebilirsin.
+          listelenir. 15 dakikayı geçen listeler otomatik silinir.
         </p>
       </div>
     );
@@ -339,7 +367,7 @@ export function PickingOrdersTabContent({ orders, onError }: PickingOrdersTabCon
 
   return (
     <div className="grid gap-4 p-4 lg:grid-cols-2">
-      {orders.map((order) => {
+      {visibleOrders.map((order) => {
         const picked = new Set(pickedByOrder[order.orderId] ?? []);
         return (
           <PickingOrderCard

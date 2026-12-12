@@ -68,14 +68,16 @@ Tek eklenti iki depoda da çalışır. Depo, sayfa adresindeki `/r/{depo kimliğ
 | `tokenSync` (token gönderimi) | açık | açık |
 | `transferCapture` (Sevkiyat için transfer yakalama) | açık | açık |
 | `barcodeSearch` (sipariş barkod arama) | açık | kapalı |
-| `picking` (Toplama / TM düğmesi, barkod aramaya bağlı) | açık | kapalı |
+| `picking` (TM düğmesi + hazırlandı sütunu otomatik toplama) | açık | kapalı |
+
+**Hazırlandı → Toplama:** Kontrol Panelinde bir sipariş **Hazırlandı** sütununa geçince eklenti siparişi gizlice açıp (elle TM ile aynı veri) GetirWare toplama listesine gönderir; BNK lokasyonu ve ürünler panelde görünür. Aynı oturumda tekrar göndermez. Elle **TM** düğmesi durur.
 | `expiryStock` (SKT stok sütunu) | açık | kapalı |
 
 Eklenti ikonuna tıklayınca açılan pencerenin altındaki **Depo Özellikleri** bölümünden açık sekmedeki (yoksa son görülen) **tanınan depo** için, yani Soğukkuyu ya da Bostanlı, her özelliği "Varsayılan / Açık / Kapalı" yapabilirsiniz. Seçimler yalnızca eklentinin yüklü olduğu bu bilgisayardaki tarayıcıya aittir (başka bilgisayara geçmez). `bakeryStats`, `tokenSync` ve `transferCapture` kilitlidir: pencerede gösterilmez, kayıtlı bir seçim olsa bile her zaman açıktır. Ayarlar parola ile korunur (parola girilmeden seçimler kilitli kalır, pencere kapanınca tekrar kilitlenir). Seçimler `chrome.storage.local` içindeki `featureOverrides` alanında durur; değişiklikten sonra açık Getir depo sayfalarını yenileyin. Tanınmayan depolarda seçim dikkate alınmaz.
 
 ### Paket arama kutusu (Kontrol Paneli)
 
-Sipariş panosunun üstünde küçük bir **Paket ara** düğmesi durur; tıklayınca arama çubuğu aşağı doğru açılır. Çubuğun dışına tıklanınca (ya da Esc / düğmeye tekrar basılınca) çubuk kapanır, arama silinir ve pano varsayılan görünümüne döner. Yazılanlara göre kartlar süzülür: **BNK.050** gibi lokasyon, kurye ya da toplayıcı adı, sipariş kodu ve **paket içeriği** (ör. "eker ayran"; birden çok kelimede hepsi aranır, Türkçe harf farkı önemsenmez). Kartta ürün adı görünmediği için eşleşmeyen kartların sipariş pencereleri görünmeden açılıp okunur ve kapatılır (üstte "içerikler okunuyor" yazar); okunanlar 15 dakika önbellekte kalır, sonraki aramalar anında sonuç verir. "Temizle" yazıyı siler. Ayarlardan "Ana ekranda paket arama kutusu" ile kapatılabilir.
+Sipariş panosunun üstünde küçük bir **Paket ara** düğmesi durur; tıklayınca arama çubuğu yanına doğru açılır. Esc / düğmeye tekrar basılınca / 1,5 dk idle / sayfa değişince çubuk kapanır, arama silinir ve pano varsayılan görünümüne döner. Yazılanlara göre kartlar süzülür: **BNK.050** gibi lokasyon, kurye ya da toplayıcı adı, sipariş kodu anında; **paket içeriği** (ör. "sutas peynir") için en az **3 harf** yazılınca (yazmayı bitirdikten ~0,5 sn sonra) eşleşmeyen kartların sipariş pencereleri görünmeden sırayla açılıp okunur (üstte "okunuyor" yazar). Kısa yazılarda modal açılmaz — panel donmaz. Okunanlar 15 dakika önbellekte kalır. "Temizle" yazıyı siler. Ayarlardan "Ana ekranda paket arama kutusu" ile kapatılabilir.
 
 ### Sayfa görünümleri
 

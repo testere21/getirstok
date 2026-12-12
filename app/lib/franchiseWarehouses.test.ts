@@ -12,6 +12,7 @@ import {
   normalizeWarehouseId,
   requireExplicitWarehouseId,
   resolvePanelWarehouseId,
+  resolvePickerStatsWarehouseId,
   warehouseLabelPrefix,
   warehouseName,
 } from "./franchiseWarehouses";
@@ -52,6 +53,13 @@ test("resolvePanelWarehouseId: boş istek Soğukkuyu, tanınmayan depo reddedili
   assert.equal(resolvePanelWarehouseId(ULUPARK), null);
   assert.equal(resolvePanelWarehouseId("123"), null);
   assert.equal(resolvePanelWarehouseId(42), null);
+});
+
+test("resolvePickerStatsWarehouseId: stok / istatistik Ulupark kabul eder", () => {
+  assert.equal(resolvePickerStatsWarehouseId(undefined), SOGUKKUYU_WAREHOUSE_ID);
+  assert.equal(resolvePickerStatsWarehouseId(ULUPARK), ULUPARK);
+  assert.equal(resolvePickerStatsWarehouseId(BOSTANLI_WAREHOUSE_ID), BOSTANLI_WAREHOUSE_ID);
+  assert.equal(resolvePickerStatsWarehouseId("123"), null);
 });
 
 test("requireExplicitWarehouseId: depo verilmezse Soğukkuyu'ya düşmez", () => {

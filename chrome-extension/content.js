@@ -1086,6 +1086,15 @@ function ensureStyleOnce() {
     }
     :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table {
       background: transparent !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-wrapper,
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-content,
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-col:has(.ant-table-wrapper) {
+      max-width: 100% !important;
+      min-width: 0 !important;
+      overflow: hidden !important;
     }
     /* Her ürün satırı ayrı bir kart: border-spacing ile aralık, kenarlıklar hücrelerde */
     :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-container {
@@ -1093,6 +1102,8 @@ function ensureStyleOnce() {
       border: none !important;
       border-radius: 0 !important;
       box-shadow: none !important;
+      max-width: 100% !important;
+      overflow: hidden !important;
     }
     :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-container table {
       border: none !important;
@@ -1100,6 +1111,8 @@ function ensureStyleOnce() {
       border-collapse: separate !important;
       border-spacing: 0 8px !important;
       margin-top: -8px !important;
+      width: 100% !important;
+      table-layout: fixed !important;
     }
     :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-thead > tr > th {
       padding: 4px 14px 0 !important;
@@ -1109,9 +1122,15 @@ function ensureStyleOnce() {
       font-size: 11.5px !important;
       font-weight: 600 !important;
       color: #a19bb5 !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
     }
     :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-thead > tr > th:first-child {
-      width: 1% !important;
+      width: 64px !important;
+      white-space: nowrap !important;
+    }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-thead > tr > th:last-child {
+      width: 72px !important;
       white-space: nowrap !important;
     }
     :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-thead > tr > th::before {
@@ -1132,16 +1151,37 @@ function ensureStyleOnce() {
       font-weight: 600 !important;
       color: #1f1b2e !important;
       transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+      overflow: hidden !important;
+      max-width: 0 !important; /* table-layout:fixed ile uzun metin hücreyi şişirmesin */
     }
     :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row > td:first-child {
       padding-left: 10px !important;
       border-left: 1px solid #ebe6f7 !important;
       border-radius: 14px 0 0 14px !important;
       box-shadow: inset 4px 0 0 transparent;
+      width: 64px !important;
+      max-width: 64px !important;
     }
     :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row > td:last-child {
       border-right: 1px solid #ebe6f7 !important;
       border-radius: 0 14px 14px 0 !important;
+      width: 72px !important;
+      max-width: 72px !important;
+    }
+    /* Ürün adı: satır içinde kırılsın, Adet sütununu itmesin */
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row > td:not(:first-child):not(:has(> .getirstok-search-btn)) {
+      white-space: normal !important;
+      overflow-wrap: anywhere !important;
+      word-break: break-word !important;
+      line-height: 1.35 !important;
+    }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .getirstok-barcode-wrap,
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .getirstok-bc-card {
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .getirstok-bc-card {
+      flex-wrap: wrap !important;
     }
     :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row:hover {
       transform: translateY(-2px);
@@ -1189,8 +1229,10 @@ function ensureStyleOnce() {
       background: linear-gradient(145deg, #e4dcfa, #d8cff4);
     }
     :is(.ant-modal-content, .ant-modal-container).getirstok-order-modal .ant-table-tbody > tr.ant-table-row > td:has(> .getirstok-search-btn) {
-      width: 1% !important;
+      width: 72px !important;
+      max-width: 72px !important;
       white-space: nowrap !important;
+      overflow: visible !important;
       font-size: 16px !important;
       font-weight: 800 !important;
       color: #5d3ebc !important;
@@ -2133,16 +2175,81 @@ function tryInjectOrderProductSearch() {
 // ── Toplama modu: siparişin ürünlerini bizim paneldeki geçici toplama listesine gönder ──
 const PICKING_LABEL = "TM";
 const PICKING_TITLE = "Toplama modu: ürünleri paneldeki toplama listesine gönder";
+/**
+ * Raf kodu: BNK.012 — birleşik "BNK.017BNK.088" ve "BNK...012".
+ * Tüm modal/kart metninde `[a-z]+.\d+` kullanma: "…LokasyonlarBNK.018" tek çöp eşleşir.
+ * Getir UI kodları kısa büyük harf (2–5) + nokta + rakam.
+ */
+const SHELF_LOCATION_RE = /[A-ZÇĞİÖŞÜ]{2,5}\.\d{1,5}/g;
+const SHELF_LOCATION_ELLIPSIS_RE = /([A-ZÇĞİÖŞÜ]{2,5})\.{2,}(\d{1,5})/g;
+const SHELF_LOCATION_SOLO_RE = /^[a-zçğıöşü]{2,5}\.\d{1,5}$/i;
 
-/** Sipariş penceresinden toplama listesi: kimlik, raf lokasyonları, ürünler (müşteri bilgisi yok) */
-function collectOrderForPicking(modal) {
+function extractShelfLocations(...texts) {
+  const out = new Set();
+  for (const raw of texts) {
+    if (raw == null || raw === "") continue;
+    // normalizeText kullanma: küçük harfe çevrilince adres/etiket çorbası BNK'ya yapışır
+    const t = String(raw).replace(/\s+/g, " ").trim();
+    if (!t) continue;
+    for (const m of t.match(SHELF_LOCATION_RE) || []) out.add(m);
+    for (const m of t.matchAll(SHELF_LOCATION_ELLIPSIS_RE)) {
+      out.add(`${m[1]}.${m[2]}`);
+    }
+    // Tek başına küçük yazılmış kod (nadir)
+    const solo = normalizeText(t);
+    if (SHELF_LOCATION_SOLO_RE.test(solo)) out.add(solo.toLocaleUpperCase("tr-TR"));
+  }
+  return [...out];
+}
+
+/** Pano kartındaki lokasyon kabı (title / metin) — modal henüz dolmadan BNK için yedek */
+function collectLocationsFromCard(card) {
+  if (!card) return [];
+  const bits = [];
+  const loc = card.querySelector('[class*="locationContainer--"]');
+  if (loc) {
+    bits.push(loc.getAttribute("title"), loc.textContent);
+    for (const el of loc.querySelectorAll("[title]")) bits.push(el.getAttribute("title"));
+  }
+  // Tüm kart metni değil — kurye/şehir çorbası BNK ile birleşmesin
+  return extractShelfLocations(...bits);
+}
+
+/** Modal içinden lokasyon: yalnız Lokasyonlar alanı / etiketler (tüm modal metni değil) */
+function collectLocationsFromModal(modal) {
+  if (!modal) return [];
+  const bits = [];
+  const marked = modal.querySelector('[data-getirstok-field="location"] .ant-descriptions-item-content');
+  if (marked) {
+    bits.push(marked.getAttribute("title"), marked.textContent);
+    for (const el of marked.querySelectorAll("[title], .ant-tag")) {
+      bits.push(el.getAttribute("title"), el.textContent);
+    }
+  }
+  for (const item of modal.querySelectorAll(".ant-descriptions-item")) {
+    const label = normalizeText(
+      item.querySelector(".ant-descriptions-item-label")?.textContent || ""
+    ).toLocaleLowerCase("tr-TR");
+    if (!label.includes("lokasyon")) continue;
+    const content = item.querySelector(".ant-descriptions-item-content");
+    bits.push(content?.getAttribute("title"), content?.textContent);
+    for (const el of item.querySelectorAll("[title], .ant-tag")) {
+      bits.push(el.getAttribute("title"), el.textContent);
+    }
+  }
+  return extractShelfLocations(...bits);
+}
+
+/**
+ * Sipariş penceresinden toplama listesi: kimlik, raf lokasyonları, ürünler (müşteri bilgisi yok).
+ * @param {Element} modal
+ * @param {{ card?: Element }} [extras] — otomatik TM'de pano kartı BNK yedeği
+ */
+function collectOrderForPicking(modal, extras = {}) {
   const orderId = collectOrderIdOnly(modal);
-
-  // Birden çok lokasyon ayrı etiketlerde ama metinde boşluksuz ("BNK.017BNK.088"): kod kod okunur
-  const locationText = normalizeText(
-    modal.querySelector('[data-getirstok-field="location"] .ant-descriptions-item-content')?.textContent
-  );
-  const locations = [...new Set(locationText.match(/[a-zçğıöşü]+\.\d+/gi) || [])];
+  const locations = [
+    ...new Set([...collectLocationsFromModal(modal), ...collectLocationsFromCard(extras.card)]),
+  ];
 
   const items = [];
   for (const table of modal.querySelectorAll("table")) {
@@ -2206,7 +2313,16 @@ function tryInjectPickingButton() {
       e.preventDefault();
       e.stopPropagation();
       if (btn.dataset.state === "sending") return;
-      const order = collectOrderForPicking(btn.closest(MODAL_BOX_SELECTOR));
+      const modalBox = btn.closest(MODAL_BOX_SELECTOR);
+      const oid = collectOrderIdOnly(modalBox);
+      const boardCard =
+        (oid &&
+          boardOrderCards().find((c) => {
+            const k = boardCardKey(c);
+            return k && (k.includes(oid.slice(-4).toLowerCase()) || foldSearchText(oid).includes(k));
+          })) ||
+        null;
+      const order = collectOrderForPicking(modalBox, { card: boardCard });
       if (!order.orderId || order.items.length === 0) {
         setPickingButtonState(btn, "error", `! ${PICKING_LABEL}`, "Sipariş kimliği ya da ürünler bulunamadı");
         return;
@@ -2218,6 +2334,7 @@ function tryInjectPickingButton() {
             setPickingButtonState(btn, "error", `! ${PICKING_LABEL}`, `Gönderilemedi: ${res?.error || "sunucuya ulaşılamadı"}`);
             return;
           }
+          markAutoPickingSent(null, order.orderId);
           setPickingButtonState(
             btn,
             "done",
@@ -2292,6 +2409,7 @@ function decorateOrderModal(orderTable) {
       if (item.dataset.getirstokFilled !== filled) item.dataset.getirstokFilled = filled;
     }
   });
+  cacheOrderCountFromModal(modal);
 }
 
 function tryInjectButtons() {
@@ -2307,7 +2425,10 @@ function tryInjectButtons() {
   const barcodeSearchOn = featureOn("barcodeSearch");
   if (barcodeSearchOn) tryInjectBarcodeToggleButton();
   tryInjectOrderProductSearch();
-  if (featureOn("picking")) tryInjectPickingButton();
+  if (featureOn("picking")) {
+    tryInjectPickingButton();
+    scheduleAutoPickingPrepared();
+  }
 
   // 1) Eğer gerçek <table> varsa: ÜRÜN ADI sütunlarına Barkod/Stok + barkod ekle
   const showOrderBarkodBtn = featureOn("findInProductList") || featureOn("barcodeSearch");
@@ -2367,6 +2488,8 @@ function tryInjectButtons() {
         injectOrderActionButtons(nameCell, name, {
           barkod: showOrderBarkodBtn,
           stock: showOrderStockBtn,
+          // Ürün listesi → raf → Barkodist zinciri (eski "Bul")
+          find: featureOn("findInProductList"),
         });
         if (barcodeSearchOn) {
           // Panelde arama gramajlı adla daha isabetli
@@ -4280,6 +4403,39 @@ const LAYOUT_CSS = `
       font-weight: 700 !important;
       line-height: 18px !important;
     }
+    /* Ürün adedi: BNK satırıyla aynı dilde soft etiket (üstte mor şerit olmasın) */
+    [class*="orderCard--"] [class*="locationContainer--"] {
+      justify-content: space-between !important;
+      align-items: center !important;
+      gap: 8px !important;
+    }
+    [class*="orderCard--"] .getirstok-card-qty {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin: 0 !important;
+      padding: 1px 9px !important;
+      border: 1px solid #e4dcfb !important;
+      border-radius: 999px !important;
+      background: #f3f0ff !important;
+      color: #5d3ebc !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      font-variant-numeric: tabular-nums;
+      line-height: 18px !important;
+      white-space: nowrap;
+      flex-shrink: 0;
+      pointer-events: none;
+      box-shadow: none !important;
+    }
+    [class*="orderCard--"] .getirstok-card-qty::after {
+      content: " adet";
+      font-weight: 650;
+      opacity: 0.85;
+    }
+    [class*="orderCard--"] .getirstok-card-qty[data-empty="1"] {
+      display: none !important;
+    }
 
     /* ── Kurye / toplayıcı paneli ── */
     [class*="pickerAndCourierPanel--"] .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
@@ -4857,17 +5013,18 @@ async function openBarkodistForOrderProduct(name, cell = null) {
 }
 
 /**
- * Sipariş ürün adı hücresinin soluna Barkod / Stok butonları.
- * Barkod → katalog barkodu ile barkodist; Stok → depo stoğu rozeti.
+ * Sipariş ürün adı hücresinin soluna Barkod / Stok / Bul butonları.
+ * Barkod → katalog barkodu ile barkodist; Stok → depo stoğu; Bul → ürün listesi→raf→Barkodist.
  */
 function injectOrderActionButtons(cell, name, opts = {}) {
   if (!cell) return;
   const showBarkod = !!opts.barkod;
   const showStock = !!opts.stock;
+  const showFind = !!opts.find;
   ensureOrderActionButtonsStyleOnce();
 
   let actions = cell.querySelector(":scope > .getirstok-order-actions");
-  if (!showBarkod && !showStock) {
+  if (!showBarkod && !showStock && !showFind) {
     actions?.remove();
     return;
   }
@@ -4883,7 +5040,7 @@ function injectOrderActionButtons(cell, name, opts = {}) {
   }
   actions.dataset.productName = name;
 
-  const key = `${showBarkod ? "1" : "0"}${showStock ? "1" : "0"}|${name}`;
+  const key = `${showBarkod ? "1" : "0"}${showStock ? "1" : "0"}${showFind ? "1" : "0"}|${name}`;
   if (actions.dataset.key === key) return;
   actions.dataset.key = key;
   actions.replaceChildren();
@@ -4897,7 +5054,7 @@ function injectOrderActionButtons(cell, name, opts = {}) {
     barkodBtn.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      trackFeatureUse("findInProductList");
+      trackFeatureUse("barcodeSearch");
       void openBarkodistForOrderProduct(name, cell);
     });
     actions.appendChild(barkodBtn);
@@ -4915,6 +5072,24 @@ function injectOrderActionButtons(cell, name, opts = {}) {
       void showSelectedProductStock(name, cell);
     });
     actions.appendChild(stockBtn);
+  }
+  if (showFind) {
+    const findBtn = document.createElement("button");
+    findBtn.type = "button";
+    findBtn.className = "getirstok-order-action-btn";
+    findBtn.textContent = "Bul";
+    findBtn.title = "Ürün listesinde bul → raf etiketi → Barkodist";
+    findBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      trackFeatureUse("findInProductList");
+      void (async () => {
+        await copyText(name);
+        showProductFindToast(`"${name}" — ürün listesinde aranıyor`);
+        startProductFind("products", name, null, { openBarkodist: true });
+      })();
+    });
+    actions.appendChild(findBtn);
   }
 }
 
@@ -5773,16 +5948,24 @@ function decorateDashboardColumns() {
 const BOARD_SEARCH_ID = "getirstok-board-search";
 const BOARD_SEARCH_CACHE_MS = 15 * 60 * 1000;
 const BOARD_SEARCH_FAIL_MS = 2 * 60 * 1000;
+/** Görünen kart metni (BNK/kurye) anında süzülür; ürün içeriği taraması için min. uzunluk */
+const BOARD_SEARCH_SCAN_MIN_CHARS = 3;
+/** Yazmayı bitirene kadar tarama başlamasın (ms) */
+const BOARD_SEARCH_INPUT_DEBOUNCE_MS = 550;
+/** Kartlar arası kısa nefes — UI donmasın, input odak kaybetmesin */
+const BOARD_SEARCH_SCAN_YIELD_MS = 120;
 let boardSearchQuery = "";
 let boardSearchTimer = null;
-/** Son yazımdan 15 sn sonra aramayı temizle */
-const BOARD_SEARCH_IDLE_CLEAR_MS = 15 * 1000;
+/** Son yazımdan / açılıştan 1,5 dk sonra aramayı temizle */
+const BOARD_SEARCH_IDLE_CLEAR_MS = 90 * 1000; // 1,5 dk — yazarken / açıkken erken kapanmasın
 let boardSearchIdleTimer = null;
 /** Sayfa/sekme değişince temizlik için son path */
 let boardSearchLastPath = "";
 let boardScanRunning = false;
 let boardScanDone = 0;
 let boardScanTotal = 0;
+/** Yazım / Temizle ile artar; eski tarama döngüsü bunu görünce durur */
+let boardScanGeneration = 0;
 /** kart anahtarı -> { text: aranabilir ürün metni, at } */
 const boardContentCache = new Map();
 /** kart anahtarı -> en son başarısız deneme zamanı */
@@ -5799,6 +5982,12 @@ function boardSearchTokens() {
   return foldSearchText(boardSearchQuery).split(" ").filter(Boolean);
 }
 
+/** Ürün içeriği taraması için yeterince uzun mu (kısa yazılarda modal açılmaz → donma olmaz) */
+function boardSearchReadyForContentScan(tokens = boardSearchTokens()) {
+  const joined = tokens.join("");
+  return joined.length >= BOARD_SEARCH_SCAN_MIN_CHARS;
+}
+
 function boardOrderCards() {
   return Array.from(document.querySelectorAll('[class*="orderCard--"]')).filter(
     (card) => !card.parentElement?.closest('[class*="orderCard--"]')
@@ -5812,16 +6001,33 @@ function boardCardKey(card) {
   return key && key !== "-" ? key : null;
 }
 
+function boardCardVisibleText(card) {
+  return foldSearchText(card.textContent);
+}
+
 function boardCardMatches(card, tokens) {
   const key = boardCardKey(card);
   const cached = key ? boardContentCache.get(key) : null;
-  const haystack = `${foldSearchText(card.textContent)} ${cached?.text ?? ""}`;
+  const haystack = `${boardCardVisibleText(card)} ${cached?.text ?? ""}`;
   return tokens.every((t) => haystack.includes(t));
 }
 
 function setBoardSearchStatus(text) {
   const el = document.querySelector(`#${BOARD_SEARCH_ID} .getirstok-board-search-status`);
   if (el && el.textContent !== text) el.textContent = text;
+}
+
+function focusBoardSearchInput() {
+  const input = document.querySelector(`#${BOARD_SEARCH_ID} .getirstok-board-search-input`);
+  if (!input || document.activeElement === input) return;
+  // Modal kapanınca odak geri gelsin; seçim imlecini sonda tut
+  try {
+    input.focus({ preventScroll: true });
+    const len = input.value.length;
+    input.setSelectionRange(len, len);
+  } catch {
+    /* ignore */
+  }
 }
 
 function applyBoardFilter() {
@@ -5838,7 +6044,9 @@ function applyBoardFilter() {
   if (tokens.length === 0) {
     setBoardSearchStatus("");
   } else if (boardScanRunning) {
-    setBoardSearchStatus(`${shown} paket · içerikler okunuyor ${boardScanDone}/${boardScanTotal}`);
+    setBoardSearchStatus(`${shown} · okunuyor ${boardScanDone}/${boardScanTotal}`);
+  } else if (!boardSearchReadyForContentScan(tokens)) {
+    setBoardSearchStatus(`${shown} / ${cards.length} · 3+ harf`);
   } else {
     setBoardSearchStatus(`${shown} / ${cards.length} paket`);
   }
@@ -5885,34 +6093,45 @@ async function closeScannedModal(modal) {
 }
 
 /** Tek kartın içeriğini okur; başarıda önbelleğe yazar. */
-async function scanBoardCard(card) {
+async function scanBoardCard(card, generation) {
   const key = boardCardKey(card);
   if (!key) return false;
+  if (generation !== boardScanGeneration) return false;
   // Kullanıcının açtığı bir pencere varsa ona dokunma
   if (visibleOrderModalContent()) {
     if (!(await waitForElement(() => (visibleOrderModalContent() ? null : true), 3000))) return false;
   }
+  if (generation !== boardScanGeneration) return false;
   const root = document.documentElement;
   root.setAttribute("data-getirstok-scanning", "1");
   let modal = null;
   try {
     simulateClick(card.querySelector('[class*="textWithIcons--"]') || card);
-    modal = await waitForElement(() => visibleOrderModalContent(), 3500);
+    modal = await waitForElement(() => {
+      if (generation !== boardScanGeneration) return "abort";
+      return visibleOrderModalContent();
+    }, 3500);
+    if (generation !== boardScanGeneration || modal === "abort") return false;
     if (!modal) return false;
     const names = await waitForElement(() => {
+      if (generation !== boardScanGeneration) return "abort";
       const found = readModalProductNames(modal);
       return found.length ? found : null;
     }, 3500);
-    if (!names) return false;
+    if (generation !== boardScanGeneration || names === "abort") return false;
+    if (!names || names.length === 0) return false;
     boardContentCache.set(key, { text: foldSearchText(names.join(" ")), at: Date.now() });
     return true;
   } finally {
-    if (modal) await closeScannedModal(modal);
+    if (modal && modal !== "abort") await closeScannedModal(modal);
     root.removeAttribute("data-getirstok-scanning");
+    // Modal odak çaldıysa arama kutusuna geri ver — kullanıcı yazmaya devam edebilsin
+    if (boardSearchOpen) focusBoardSearchInput();
   }
 }
 
 function boardCardsNeedingScan(tokens) {
+  if (!boardSearchReadyForContentScan(tokens)) return [];
   const now = Date.now();
   return boardOrderCards().filter((card) => {
     const key = boardCardKey(card);
@@ -5926,28 +6145,222 @@ function boardCardsNeedingScan(tokens) {
 }
 
 async function runBoardScan() {
-  if (boardScanRunning) return;
+  if (boardScanRunning || autoPickingRunning) return;
+  if (!boardSearchReadyForContentScan()) return;
+  const generation = boardScanGeneration;
   boardScanRunning = true;
   boardScanDone = 0;
   try {
     for (let guard = 0; guard < 300; guard++) {
+      if (generation !== boardScanGeneration) break;
       const tokens = boardSearchTokens();
-      if (tokens.length === 0 || !featureOn("boardSearch") || !document.getElementById(BOARD_SEARCH_ID)) break;
+      if (
+        tokens.length === 0 ||
+        !boardSearchReadyForContentScan(tokens) ||
+        !featureOn("boardSearch") ||
+        !document.getElementById(BOARD_SEARCH_ID)
+      ) {
+        break;
+      }
       const pending = boardCardsNeedingScan(tokens);
       if (pending.length === 0) break;
       boardScanTotal = boardScanDone + pending.length;
       applyBoardFilter();
       const card = pending[0];
-      const ok = await scanBoardCard(card).catch(() => false);
+      const ok = await scanBoardCard(card, generation).catch(() => false);
+      if (generation !== boardScanGeneration) break;
       const key = boardCardKey(card);
       if (!ok && key) boardScanFailed.set(key, Date.now());
       boardScanDone++;
       applyBoardFilter();
+      // Sonraki karta geçmeden önce UI'ye nefes ver (yazı / tıklama donmasın)
+      await new Promise((r) => setTimeout(r, BOARD_SEARCH_SCAN_YIELD_MS));
     }
   } finally {
     boardScanRunning = false;
     document.documentElement.removeAttribute("data-getirstok-scanning");
     applyBoardFilter();
+    if (boardSearchOpen) focusBoardSearchInput();
+    // Yeni tarama debounce / decorateBoardSearch tarafından istenir; burada yeniden başlatma
+    // (her tuşta finally→hemen tarama döngüsü donmayı geri getirirdi)
+    if (featureOn("picking")) scheduleAutoPickingPrepared();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Hazırlandı sütunu → otomatik TM (toplama listesi)
+// Kart ürüne sahip değil; paket arama gibi gizli modal açılır, collectOrderForPicking + POST.
+// ---------------------------------------------------------------------------
+const AUTO_PICKING_SENT_KEY = "getirstok.autoPicking.sent";
+const AUTO_PICKING_FAIL_MS = 2 * 60 * 1000;
+const AUTO_PICKING_DEBOUNCE_MS = 400;
+let autoPickingRunning = false;
+let autoPickingTimer = null;
+/** kart anahtarı → son başarısız deneme */
+const autoPickingFailed = new Map();
+
+function readAutoPickingSent() {
+  try {
+    const raw = sessionStorage.getItem(AUTO_PICKING_SENT_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(
+      (Array.isArray(arr) ? arr : []).map((x) => String(x).toLowerCase()).filter(Boolean)
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+let autoPickingSent = readAutoPickingSent();
+
+function autoPickingSentHas(id) {
+  return !!id && autoPickingSent.has(String(id).toLowerCase());
+}
+
+function markAutoPickingSent(cardKey, orderId) {
+  let changed = false;
+  if (cardKey) {
+    const k = String(cardKey).toLowerCase();
+    if (!autoPickingSent.has(k)) {
+      autoPickingSent.add(k);
+      changed = true;
+    }
+  }
+  if (orderId) {
+    const id = String(orderId).toLowerCase();
+    if (!autoPickingSent.has(id)) {
+      autoPickingSent.add(id);
+      changed = true;
+    }
+  }
+  if (!changed) return;
+  try {
+    sessionStorage.setItem(AUTO_PICKING_SENT_KEY, JSON.stringify([...autoPickingSent].slice(-300)));
+  } catch {
+    /* ignore */
+  }
+}
+
+function preparedOrderCards() {
+  return Array.from(
+    document.querySelectorAll('[data-getirstok-stage="prepared"] [class*="orderCard--"]')
+  ).filter((card) => !card.parentElement?.closest('[class*="orderCard--"]'));
+}
+
+function preparedCardsNeedingAutoPick() {
+  const now = Date.now();
+  return preparedOrderCards().filter((card) => {
+    const key = boardCardKey(card);
+    if (!key || autoPickingSentHas(key)) return false;
+    const failedAt = autoPickingFailed.get(key);
+    if (failedAt && now - failedAt < AUTO_PICKING_FAIL_MS) return false;
+    return true;
+  });
+}
+
+function scheduleAutoPickingPrepared() {
+  if (!isWarehousePanel || !featureOn("picking")) return;
+  clearTimeout(autoPickingTimer);
+  autoPickingTimer = setTimeout(() => {
+    autoPickingTimer = null;
+    void runAutoPickingPrepared();
+  }, AUTO_PICKING_DEBOUNCE_MS);
+}
+
+function postPickingOrder(order) {
+  return new Promise((resolve) => {
+    try {
+      chrome.runtime.sendMessage({ type: "GETIRSTOK_PICKING_ADD", order }, (res) => {
+        if (chrome.runtime.lastError) {
+          resolve({ ok: false, error: chrome.runtime.lastError.message });
+          return;
+        }
+        resolve(res || { ok: false, error: "Yanıt yok" });
+      });
+    } catch (e) {
+      resolve({ ok: false, error: String(e?.message || e) });
+    }
+  });
+}
+
+/** Tek hazırlandı kartını gizli açıp toplama listesine gönderir */
+async function autoPickPreparedCard(card) {
+  const key = boardCardKey(card);
+  if (!key || autoPickingSentHas(key)) return true;
+  // Kullanıcının açık penceresine dokunma
+  if (visibleOrderModalContent() && !document.documentElement.hasAttribute("data-getirstok-scanning")) {
+    if (!(await waitForElement(() => (visibleOrderModalContent() ? null : true), 8000))) return false;
+  }
+  const root = document.documentElement;
+  root.setAttribute("data-getirstok-scanning", "1");
+  let modal = null;
+  try {
+    simulateClick(card.querySelector('[class*="textWithIcons--"]') || card);
+    modal = await waitForElement(() => visibleOrderModalContent(), 4000);
+    if (!modal) return false;
+    // Ürünler gelsin; BNK bazen biraz sonra / kartta kalır — kart yedeği her zaman birleşir
+    const order = await waitForElement(() => {
+      const o = collectOrderForPicking(modal, { card });
+      return o.orderId && o.items.length > 0 ? o : null;
+    }, 6000);
+    if (!order) return false;
+    if (order.locations.length === 0) {
+      await sleep(500);
+      const again = collectOrderForPicking(modal, { card });
+      order.locations = again.locations;
+    }
+    if (autoPickingSentHas(order.orderId)) {
+      markAutoPickingSent(key, order.orderId);
+      return true;
+    }
+    const res = await postPickingOrder(order);
+    if (!res?.ok) return false;
+    markAutoPickingSent(key, order.orderId);
+    trackFeatureUse("picking");
+    const locLabel =
+      order.locations.length > 0
+        ? order.locations.length === 1
+          ? order.locations[0]
+          : `${order.locations[0]} +${order.locations.length - 1}`
+        : key;
+    showProductFindToast(`TM otomatik: ${locLabel} · ${order.items.length} ürün`);
+    return true;
+  } finally {
+    if (modal) await closeScannedModal(modal);
+    root.removeAttribute("data-getirstok-scanning");
+  }
+}
+
+async function runAutoPickingPrepared() {
+  if (!featureOn("picking") || autoPickingRunning || boardScanRunning) return;
+  const pending = preparedCardsNeedingAutoPick();
+  if (pending.length === 0) return;
+  autoPickingRunning = true;
+  try {
+    for (const card of pending) {
+      if (!featureOn("picking") || boardScanRunning) break;
+      // Kart hâlâ hazırlandı sütununda mı?
+      if (!card.isConnected || !card.closest('[data-getirstok-stage="prepared"]')) continue;
+      const key = boardCardKey(card);
+      if (!key || autoPickingSentHas(key)) continue;
+      const ok = await autoPickPreparedCard(card).catch(() => false);
+      if (!ok && key) autoPickingFailed.set(key, Date.now());
+      await sleep(BOARD_SEARCH_SCAN_YIELD_MS);
+    }
+  } finally {
+    autoPickingRunning = false;
+    document.documentElement.removeAttribute("data-getirstok-scanning");
+    // Paket arama bekliyorsa devam etsin
+    if (
+      featureOn("boardSearch") &&
+      boardSearchReadyForContentScan() &&
+      !boardScanRunning &&
+      boardCardsNeedingScan(boardSearchTokens()).length > 0
+    ) {
+      void runBoardScan();
+    } else if (preparedCardsNeedingAutoPick().length > 0) {
+      scheduleAutoPickingPrepared();
+    }
   }
 }
 
@@ -5956,7 +6369,7 @@ function clearBoardSearchIdleTimer() {
   boardSearchIdleTimer = null;
 }
 
-/** Yazım/açılıştan 15 sn sonra kutuyu kapatıp temizler */
+/** Yazım/açılıştan 1,5 dk sonra kutuyu kapatıp temizler */
 function armBoardSearchIdleClear() {
   clearBoardSearchIdleTimer();
   boardSearchIdleTimer = setTimeout(() => {
@@ -5968,11 +6381,15 @@ function armBoardSearchIdleClear() {
 
 function onBoardSearchInput(value) {
   boardSearchQuery = value;
+  // Her tuşta eski taramayı iptal et — yazarken modal açılmasın / donma olmasın
+  boardScanGeneration += 1;
   clearTimeout(boardSearchTimer);
+  // Görünen metin filtresi hemen (hafif); ürün tarama debounce sonrası
+  applyBoardFilter();
   boardSearchTimer = setTimeout(() => {
     applyBoardFilter();
-    if (boardSearchTokens().length > 0) void runBoardScan();
-  }, 220);
+    if (boardSearchReadyForContentScan()) void runBoardScan();
+  }, BOARD_SEARCH_INPUT_DEBOUNCE_MS);
   if (normalizeText(value)) armBoardSearchIdleClear();
   else clearBoardSearchIdleTimer();
 }
@@ -5980,7 +6397,7 @@ function onBoardSearchInput(value) {
 let boardSearchOpen = false;
 
 /** Arama çubuğunu açar/kapatır. Kapanınca arama temizlenir ve pano varsayılan görünümüne döner.
- * Dışarı tıklayınca kapanmaz; yalnız Paket ara düğmesi, Escape, 15 sn idle veya sayfa değişince kapanır. */
+ * Dışarı tıklayınca kapanmaz; yalnız Paket ara düğmesi, Escape, 1,5 dk idle veya sayfa değişince kapanır. */
 function setBoardSearchOpen(open) {
   const bar = document.getElementById(BOARD_SEARCH_ID);
   boardSearchOpen = open;
@@ -5988,6 +6405,7 @@ function setBoardSearchOpen(open) {
     if (!open) {
       clearBoardSearchIdleTimer();
       clearTimeout(boardSearchTimer);
+      boardScanGeneration += 1;
       boardSearchQuery = "";
     }
     return;
@@ -6002,6 +6420,7 @@ function setBoardSearchOpen(open) {
   }
   clearBoardSearchIdleTimer();
   clearTimeout(boardSearchTimer);
+  boardScanGeneration += 1; // açık taramayı iptal et
   boardSearchQuery = "";
   if (input) {
     input.value = "";
@@ -6060,18 +6479,18 @@ function buildBoardSearchBar() {
 
 const BOARD_SEARCH_CSS = `
 #${BOARD_SEARCH_ID}{display:flex;align-items:center;margin:0 0 8px;max-width:100%}
-#${BOARD_SEARCH_ID} .getirstok-board-search-shell{display:inline-flex;align-items:center;max-width:min(560px,100%);height:34px;padding:0;border:1px solid #d9d2ee;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(93,62,188,.1);overflow:hidden;transition:border-color .18s,box-shadow .18s,max-width .28s ease}
-#${BOARD_SEARCH_ID}[data-open="1"] .getirstok-board-search-shell{max-width:min(560px,100%);border-color:#5d3ebc;box-shadow:0 0 0 2px rgba(93,62,188,.12),0 1px 3px rgba(93,62,188,.1)}
-#${BOARD_SEARCH_ID} .getirstok-board-search-toggle{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;height:34px;padding:0 14px;border:none;border-radius:999px;background:transparent;color:#5d3ebc;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
-#${BOARD_SEARCH_ID} .getirstok-board-search-toggle:hover{background:#f6f3ff}
-#${BOARD_SEARCH_ID}[data-open="1"] .getirstok-board-search-toggle{background:#5d3ebc;color:#fff;border-radius:999px 0 0 999px}
+#${BOARD_SEARCH_ID} .getirstok-board-search-shell{display:inline-flex;align-items:stretch;max-width:min(560px,100%);height:36px;padding:0;border:1px solid #d9d2ee;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(93,62,188,.08);overflow:hidden;transition:border-color .18s,box-shadow .18s}
+#${BOARD_SEARCH_ID}[data-open="1"] .getirstok-board-search-shell{border-color:#cfc3f5;box-shadow:0 0 0 3px rgba(93,62,188,.1)}
+#${BOARD_SEARCH_ID} .getirstok-board-search-toggle{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;height:100%;padding:0 14px;border:none;border-radius:0;background:#f6f3ff;color:#5d3ebc;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap}
+#${BOARD_SEARCH_ID} .getirstok-board-search-toggle:hover{background:#efeafc}
+#${BOARD_SEARCH_ID}[data-open="1"] .getirstok-board-search-toggle{background:#5d3ebc;color:#fff}
 #${BOARD_SEARCH_ID} .getirstok-board-search-expand{display:flex;align-items:center;gap:6px;width:0;min-width:0;opacity:0;overflow:hidden;padding:0;pointer-events:none;transition:width .28s ease,opacity .2s ease,padding .28s ease}
-#${BOARD_SEARCH_ID}[data-open="1"] .getirstok-board-search-expand{width:min(420px,70vw);opacity:1;padding:0 10px 0 4px;pointer-events:auto}
+#${BOARD_SEARCH_ID}[data-open="1"] .getirstok-board-search-expand{width:min(420px,70vw);opacity:1;padding:0 10px 0 8px;pointer-events:auto}
 #${BOARD_SEARCH_ID} .getirstok-board-search-input{flex:1 1 auto;min-width:0;width:100%;height:28px;padding:0 8px;border:none;border-radius:0;font-size:13.5px;outline:none;background:transparent;color:#1f1b2e}
 #${BOARD_SEARCH_ID} .getirstok-board-search-input::placeholder{color:#9b93b5}
 #${BOARD_SEARCH_ID} .getirstok-board-search-clear{flex:0 0 auto;height:26px;padding:0 10px;border:none;border-radius:999px;background:#efeafc;color:#5d3ebc;font-size:12px;font-weight:600;cursor:pointer}
 #${BOARD_SEARCH_ID} .getirstok-board-search-clear[hidden]{display:none}
-#${BOARD_SEARCH_ID} .getirstok-board-search-status{flex:0 0 auto;font-size:12px;font-weight:600;color:#5d3ebc;white-space:nowrap;max-width:7em;overflow:hidden;text-overflow:ellipsis}
+#${BOARD_SEARCH_ID} .getirstok-board-search-status{flex:0 0 auto;font-size:12px;font-weight:600;color:#5d3ebc;white-space:nowrap;max-width:11em;overflow:hidden;text-overflow:ellipsis}
 [data-getirstok-search-hide]{display:none!important}
 html[data-getirstok-scanning] .ant-modal-root,html[data-getirstok-scanning] .ant-modal-mask,html[data-getirstok-scanning] .ant-modal-wrap{opacity:0!important;pointer-events:none!important}
 html[data-getirstok-scanning] body{overflow:auto!important;width:auto!important}
@@ -6125,9 +6544,16 @@ function decorateBoardSearch() {
     board.parentNode.insertBefore(bar, board);
   }
   applyBoardFilter();
-  // Yeni gelen kartlar için (arama açıkken) içerik taraması
-  if (boardSearchTokens().length > 0 && !boardScanRunning && boardCardsNeedingScan(boardSearchTokens()).length > 0) {
+  // Yeni gelen kartlar için (arama açıkken, 3+ harf) içerik taraması
+  if (
+    boardSearchReadyForContentScan() &&
+    !boardScanRunning &&
+    !autoPickingRunning &&
+    boardCardsNeedingScan(boardSearchTokens()).length > 0
+  ) {
     void runBoardScan();
+  } else if (featureOn("picking")) {
+    scheduleAutoPickingPrepared();
   }
 }
 
@@ -6146,6 +6572,8 @@ function decorateWarehouseFast() {
   decorateReturnsPage();
   decorateInventoryTaskTables();
   if (productFindPending && !productFindRunning) void runPendingProductFind();
+  // Hazırlandı sütununa düşen kart → otomatik TM (debounce içeride)
+  if (featureOn("picking")) scheduleAutoPickingPrepared();
 }
 
 function decorateWarehouseLayout() {
@@ -6157,6 +6585,7 @@ function decorateWarehouseLayout() {
       const value = normalizeText(row.textContent);
       setDataAttr(row, "data-getirstok-empty-row", value === "-" || value === "" ? "1" : null);
     }
+    decorateBoardOrderCounts();
   }
 
   if (pageViewMode("courier") === "new") {
@@ -6167,6 +6596,88 @@ function decorateWarehouseLayout() {
   } else {
     revertPageView("courier");
   }
+
+  // Stage attr'ları set edildikten sonra hazırlandı → otomatik TM
+  if (featureOn("picking")) scheduleAutoPickingPrepared();
+}
+
+/** Sipariş id / son 4 hane → ürün adedi (basketProductCount.unitProductCount) */
+const boardOrderCounts = Object.create(null);
+
+function boardCardOrderKey(card) {
+  const first = card.querySelector('[class*="textWithIcons--"]');
+  const key = normalizeText(first?.textContent).toLowerCase();
+  return key && key !== "-" ? key : null;
+}
+
+function lookupBoardOrderCount(card) {
+  const key = boardCardOrderKey(card);
+  if (!key) return null;
+  if (typeof boardOrderCounts[key] === "number") return boardOrderCounts[key];
+  // Bazen kartta daha uzun kod görünür
+  if (key.length > 4) {
+    const short = key.slice(-4);
+    if (typeof boardOrderCounts[short] === "number") return boardOrderCounts[short];
+  }
+  return null;
+}
+
+function mergeBoardOrderCounts(counts) {
+  if (!counts || typeof counts !== "object") return false;
+  let changed = false;
+  for (const [k, v] of Object.entries(counts)) {
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) continue;
+    const key = String(k).toLowerCase();
+    if (boardOrderCounts[key] !== v) {
+      boardOrderCounts[key] = v;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/** Kontrol Paneli kartlarına ürün adedi (BNK satırında, soft etiket) */
+function decorateBoardOrderCounts() {
+  if (!featureOn("layout")) return;
+  for (const card of document.querySelectorAll('[class*="orderCard--"]')) {
+    if (card.parentElement?.closest('[class*="orderCard--"]')) continue;
+    // Eski üst-şerit rozetleri temizle
+    for (const stale of card.querySelectorAll(":scope > .getirstok-card-qty")) stale.remove();
+
+    const loc = card.querySelector('[class*="locationContainer--"]');
+    let badge = loc?.querySelector(":scope > .getirstok-card-qty") || null;
+    const count = lookupBoardOrderCount(card);
+    if (count == null) {
+      if (badge) badge.dataset.empty = "1";
+      continue;
+    }
+    if (!loc) continue;
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "getirstok-card-qty";
+      badge.title = "Ürün adedi";
+      loc.insertBefore(badge, loc.firstChild);
+    }
+    const label = String(count);
+    if (badge.textContent !== label) badge.textContent = label;
+    delete badge.dataset.empty;
+  }
+}
+
+/** Sipariş detayı açılınca Adet alanını da önbelleğe al (API gecikmesinde yedek) */
+function cacheOrderCountFromModal(modal) {
+  if (!modal) return;
+  const orderId = collectOrderIdOnly(modal);
+  if (!orderId) return;
+  const countEl = modal.querySelector('[data-getirstok-field="count"] .ant-descriptions-item-content');
+  const raw = normalizeText(countEl?.textContent);
+  const n = Number.parseInt(raw, 10);
+  if (!Number.isFinite(n) || n < 0) return;
+  const full = orderId.toLowerCase();
+  if (boardOrderCounts[full] === n && boardOrderCounts[full.slice(-4)] === n) return;
+  boardOrderCounts[full] = n;
+  boardOrderCounts[full.slice(-4)] = n;
+  decorateBoardOrderCounts();
 }
 
 // -----------------------------
@@ -9194,6 +9705,14 @@ if (isWarehousePanel) {
       } catch {
         /* ignore */
       }
+      return;
+    }
+    if (data && data.source === "getirstok-order-barcodes" && data.barcodes) {
+      Object.assign(liveOrderBarcodes, data.barcodes);
+      return;
+    }
+    if (data && data.source === "getirstok-order-counts" && data.counts) {
+      if (mergeBoardOrderCounts(data.counts)) decorateBoardOrderCounts();
     }
   });
 }

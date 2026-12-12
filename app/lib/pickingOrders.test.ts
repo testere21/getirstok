@@ -35,9 +35,10 @@ test("kimliksiz ya da ürünsüz sipariş reddedilir", () => {
   assert.equal(sanitizePickingOrder(null, now), null);
 });
 
-test("24 saati geçen liste süresi dolmuş sayılır", () => {
+test("15 dakikayı geçen liste süresi dolmuş sayılır", () => {
   const addedAt = now.toISOString();
   assert.equal(isPickingOrderExpired({ addedAt }, now.getTime() + PICKING_ORDER_TTL_MS - 1), false);
   assert.equal(isPickingOrderExpired({ addedAt }, now.getTime() + PICKING_ORDER_TTL_MS + 1), true);
   assert.equal(isPickingOrderExpired({ addedAt: "bozuk" }, now.getTime()), true);
+  assert.equal(PICKING_ORDER_TTL_MS, 15 * 60 * 1000);
 });
