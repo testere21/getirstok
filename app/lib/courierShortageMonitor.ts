@@ -29,6 +29,13 @@ import {
   type CourierMonitorState,
   type CourierPrevStatus,
 } from "./courierMonitorState";
+import {
+  cacheCoversLocalDay,
+  parseWeeklyCourierPlanSlots,
+  plannedTypesAtLocalHour,
+  readCourierPlanWeekCache,
+  refreshCourierPlanWeekFromApi,
+} from "./courierPlanCache";
 
 const GATEWAY = "https://franchise-api-gateway.getirapi.com";
 export const IZMIR_CITY_ID = "5dcf11d00000010002000000";
@@ -200,9 +207,22 @@ export function fleetVehicleTypeToKind(type: unknown): CourierVehicleKind | null
 }
 
 export function parseCourierPlanByType(
-  json: unknown
+  json: unknown,
+  nowMs: number = Date.now()
 ): Map<string, Pick<VehicleTypeCounts, CourierVehicleKind>> {
   const result = new Map<string, Pick<VehicleTypeCounts, CourierVehicleKind>>();
+
+  // Haftalık panel formatı: { courierPlan: [{ startDateL, warehouseId, courierPlanByCourierType }] }
+  const weekly = (json as { courierPlan?: unknown } | null)?.courierPlan;
+  if (Array.isArray(weekly) && weekly.length > 0) {
+    const slots = parseWeeklyCourierPlanSlots(json);
+    for (const [id, counts] of plannedTypesAtLocalHour(slots, nowMs)) {
+      result.set(id, counts);
+    }
+    return result;
+  }
+
+  // Eski anlık format: { warehouse: [{ warehouseId, courierPlanByCourierType }] }
   const list = (json as { warehouse?: unknown } | null)?.warehouse;
   if (!Array.isArray(list)) return result;
 
@@ -881,27 +901,20 @@ export async function checkAndAlertCourierShortage(options?: {
     throw new Error("Bayi paneli token'ı bulunamadı (Firestore getir_tokens).");
   }
 
-  const cityId = options?.cityId ?? IZMIR_CITY_ID;
+  void options?.cityId; // geriye uyumluluk (eski cityId plan endpoint'i kalktı)
   const now = options?.nowMs ?? Date.now();
   const checkedAt = new Date(now).toISOString();
   const today = istanbulDayKey(new Date(now));
   const hourKey = istanbulHourKey(new Date(now));
 
-  const [planJson, couriersJson] = await Promise.all([
-    gatewayJson(
-      `${GATEWAY}/warehouses/courier-plan/${cityId}?currentDate=${now}`,
-      { method: "GET" },
-      token
-    ),
-    gatewayJson(
-      `${GATEWAY}/courier/filter`,
-      {
-        method: "POST",
-        body: JSON.stringify({ isLoggedIn: true }),
-      },
-      token
-    ),
-  ]);
+  const couriersJson = await gatewayJson(
+    `${GATEWAY}/courier/filter`,
+    {
+      method: "POST",
+      body: JSON.stringify({ isLoggedIn: true }),
+    },
+    token
+  );
 
   let state: CourierMonitorState = options?.skipState
     ? emptyCourierMonitorState(today)
@@ -923,7 +936,22 @@ export async function checkAndAlertCourierShortage(options?: {
     state.couriers = keepCouriers;
   }
 
-  const plannedByType = parseCourierPlanByType(planJson);
+  // Plan: haftalık Firestore önbelleği; gün kapsanmıyorsa between-dates API'den yenile (günde ~1)
+  let plannedByType = new Map<string, Pick<VehicleTypeCounts, CourierVehicleKind>>();
+  if (!options?.skipState) {
+    let cache = await readCourierPlanWeekCache();
+    if (!cacheCoversLocalDay(cache, today) && !options?.dryRun) {
+      try {
+        cache = await refreshCourierPlanWeekFromApi(token, PICKER_STATS_WAREHOUSE_IDS, new Date(now));
+      } catch (err) {
+        console.error("[courierShortageMonitor] haftalık plan yenilenemedi:", err);
+      }
+    }
+    if (cacheCoversLocalDay(cache, today) && cache) {
+      plannedByType = plannedTypesAtLocalHour(cache.slots, now);
+    }
+  }
+
   const activeDetailed = countActiveCouriersDetailed(couriersJson);
   const { warehouses, shortages } = evaluateCourierShortage(plannedByType, activeDetailed);
 

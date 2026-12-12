@@ -34,6 +34,27 @@ describe("courierShortageMonitor", () => {
     assert.equal(fleetVehicleTypeToKind(999), null);
   });
 
+  it("haftalık courierPlan startDateL ile o saatin planını bulur", () => {
+    const json = {
+      courierPlan: [
+        {
+          warehouseId: BOSTANLI_WAREHOUSE_ID,
+          startDateL: "2026-12-12T11:00:00.000Z",
+          courierPlanByCourierType: { moto: 7, car: 5, eBike: 2 },
+        },
+        {
+          warehouseId: BOSTANLI_WAREHOUSE_ID,
+          startDateL: "2026-12-12T12:00:00.000Z",
+          courierPlanByCourierType: { moto: 10, car: 5, eBike: 2 },
+        },
+      ],
+    };
+    // 12:30 Istanbul = 09:30 UTC
+    const at12 = Date.parse("2026-12-12T09:30:00.000Z");
+    const byType = parseCourierPlanByType(json, at12);
+    assert.deepEqual(byType.get(BOSTANLI_WAREHOUSE_ID), { moto: 10, car: 5, eBike: 2 });
+  });
+
   it("planlanan kurye sayılarını araç tiplerinden toplar", () => {
     const byType = parseCourierPlanByType({
       warehouse: [
