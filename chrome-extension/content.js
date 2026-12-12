@@ -107,12 +107,15 @@ function currentWarehouseId() {
   return activeWarehouseId() || WH.SOGUKKUYU_ID;
 }
 
-/** Uzaktan izlenen özellikler (panel hebele kullanım logu) */
+/** Uzaktan izlenen özellikler (panel hebele kullanım logu) — REMOTE_FEATURE_KEYS ile uyumlu */
 const TRACKED_FEATURE_NAMES = new Set([
   "barcodeSearch",
+  "panelSearch",
+  "showProductStock",
   "findInProductList",
   "findInShelfLabel",
-  "showProductStock",
+  "picking",
+  "boardSearch",
   "bakery",
 ]);
 
@@ -1461,7 +1464,7 @@ function injectButtonIntoCell(cell, name) {
     e.stopPropagation();
     const q = btn.dataset.query || "";
     if (!q) return;
-    trackFeatureUse("barcodeSearch");
+    trackFeatureUse("panelSearch");
     try {
       await navigator.clipboard.writeText(q);
       btn.classList.add("copied");
@@ -1474,6 +1477,15 @@ function injectButtonIntoCell(cell, name) {
     } catch {}
   });
   cell.appendChild(btn);
+}
+
+function removeOrderPanelSearchButtons() {
+  document.querySelectorAll(".getirstok-search-btn").forEach((el) => el.remove());
+}
+
+function removeOrderBarcodeDisplayUi() {
+  document.getElementById("getirstok-toggle-barcodes-btn")?.remove();
+  document.querySelectorAll(".getirstok-barcode-wrap").forEach((el) => el.remove());
 }
 
 // ── Barkod çizici: geçerli 13 haneli → EAN-13, diğerleri → Code128 (B/C) ──
@@ -1951,6 +1963,7 @@ function tryInjectBarcodeToggleButton() {
     e.preventDefault();
     e.stopPropagation();
     showBarcodes = !showBarcodes;
+    if (showBarcodes) trackFeatureUse("barcodeSearch");
     updateToggleButtonState(toggleBtn);
     updateAllBarcodeBadges();
   });
@@ -2423,7 +2436,10 @@ function tryInjectButtons() {
   // Sipariş penceresinin yeniden stili de bu stil bloğundadır; barkod kapalı olsa da gerekir
   ensureStyleOnce();
   const barcodeSearchOn = featureOn("barcodeSearch");
+  const panelSearchOn = featureOn("panelSearch");
   if (barcodeSearchOn) tryInjectBarcodeToggleButton();
+  else removeOrderBarcodeDisplayUi();
+  if (!panelSearchOn) removeOrderPanelSearchButtons();
   tryInjectOrderProductSearch();
   if (featureOn("picking")) {
     tryInjectPickingButton();
@@ -2433,6 +2449,7 @@ function tryInjectButtons() {
   // 1) Eğer gerçek <table> varsa: ÜRÜN ADI sütunlarına Barkod/Stok + barkod ekle
   const showOrderBarkodBtn = featureOn("findInProductList") || featureOn("barcodeSearch");
   const showOrderStockBtn = featureOn("showProductStock");
+  const showOrderFindBtn = featureOn("findInProductList");
   const tables = Array.from(document.querySelectorAll("table"));
   for (const table of tables) {
     const thead = table.querySelector("thead");
@@ -2455,8 +2472,16 @@ function tryInjectButtons() {
     if (nameColIndices.length === 0) continue;
 
     decorateOrderModal(table);
-    // Barkod satırı / panel ara kapalıysa hâlâ Barkod+Stok butonları eklenebilir
-    if (!barcodeSearchOn && !showOrderBarkodBtn && !showOrderStockBtn) continue;
+    // Barkod / panel ara kapalıysa hâlâ Barkod+Stok+Bul butonları eklenebilir
+    if (
+      !barcodeSearchOn &&
+      !panelSearchOn &&
+      !showOrderBarkodBtn &&
+      !showOrderStockBtn &&
+      !showOrderFindBtn
+    ) {
+      continue;
+    }
 
     // Her ürün adı sütununun sağındaki ilk "Adet" sütunu (iki sütunlu tabloda kendi adet'i)
     const qtyColByName = new Map();
@@ -2488,16 +2513,14 @@ function tryInjectButtons() {
         injectOrderActionButtons(nameCell, name, {
           barkod: showOrderBarkodBtn,
           stock: showOrderStockBtn,
-          // Ürün listesi → raf → Barkodist zinciri (eski "Bul")
-          find: featureOn("findInProductList"),
+          find: showOrderFindBtn,
         });
-        if (barcodeSearchOn) {
-          // Panelde arama gramajlı adla daha isabetli
+        if (panelSearchOn) {
           const { size } = resolveBarcodeInfo(name, image);
           const query = size && !/\)\s*$/.test(name) ? `${name} (${size})` : name;
           injectButtonIntoCell(qtyCell || nameCell, query);
-          injectBarcodeIntoCell(nameCell, name, image);
         }
+        if (barcodeSearchOn) injectBarcodeIntoCell(nameCell, name, image);
       }
     }
   }
@@ -5077,7 +5100,7 @@ function injectOrderActionButtons(cell, name, opts = {}) {
     const findBtn = document.createElement("button");
     findBtn.type = "button";
     findBtn.className = "getirstok-order-action-btn";
-    findBtn.textContent = "Bul";
+    findBtn.textContent = "Ürün listesinde bul";
     findBtn.title = "Ürün listesinde bul → raf etiketi → Barkodist";
     findBtn.addEventListener("click", (e) => {
       e.preventDefault();
@@ -5104,7 +5127,7 @@ function ensureOrderActionButtonsStyleOnce() {
       gap: 4px !important;
       float: left !important;
       margin: 0 10px 6px 0 !important;
-      max-width: 64px !important;
+      max-width: 128px !important;
       position: relative !important;
       z-index: 2 !important;
     }
@@ -6401,6 +6424,7 @@ let boardSearchOpen = false;
 function setBoardSearchOpen(open) {
   const bar = document.getElementById(BOARD_SEARCH_ID);
   boardSearchOpen = open;
+  if (open) trackFeatureUse("boardSearch");
   if (!bar) {
     if (!open) {
       clearBoardSearchIdleTimer();

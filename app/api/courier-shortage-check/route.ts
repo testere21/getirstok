@@ -26,12 +26,12 @@ async function handle(req: NextRequest) {
 
     if (isTest) {
       const summary = result.warehouses
-        .map(
-          (w) =>
-            `• <b>${w.warehouseName}</b>: Planlanan ${w.planned} / Sistemde ${w.active} (Müsait ${w.breakdown.available}, Siparişte ${w.breakdown.onOrder}, Dönüşte ${w.breakdown.returning}, Meşgul ${w.breakdown.busy})`
-        )
+        .map((w) => {
+          const types = `Motor ${w.activeByType.moto}/${w.plannedByType.moto} · E-bisiklet ${w.activeByType.eBike}/${w.plannedByType.eBike} · Araç ${w.activeByType.car}/${w.plannedByType.car}`;
+          return `• <b>${w.warehouseName}</b>: Plan ${w.planned} / Sistem ${w.active}\n  ${types}\n  (Müsait ${w.breakdown.available}, Siparişte ${w.breakdown.onOrder}, Dönüşte ${w.breakdown.returning}, Meşgul ${w.breakdown.busy})`;
+        })
         .join("\n");
-      const testMsg = `🧪 <b>Kurye İzleme Deneme Bildirimi</b>\n\n${summary}\n\nEksik depo: ${result.shortages.length} | +20 dk dönüş/mola: ${result.longStatusAlerts.length}`;
+      const testMsg = `🧪 <b>Kurye İzleme Deneme Bildirimi</b>\n\n${summary}\n\nEksik depo/tip: ${result.shortages.length} | Dönüşte +15 dk: ${result.longStatusAlerts.length} | Yeni mola: ${result.molaEnterAlerts.length}`;
       const sent = await sendCourierAlertTelegram(testMsg);
       return NextResponse.json({
         success: true,

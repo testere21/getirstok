@@ -278,9 +278,6 @@ function settingsNote() {
   if (!features.layout) {
     warnings.push("Sadeleştirilmiş görünüm kapalı: tüm sayfalar eski görünümde, aşağıdaki sayfa görünümleri uygulanmaz.");
   }
-  if (features.picking && !features.barcodeSearch) {
-    warnings.push("Toplama modu çalışması için barkod eşleştirme de açık olmalı.");
-  }
   settingsNoteDiv.className = warnings.length ? "settings-note warn" : "settings-note";
   const base = settingsJustSaved
     ? "Kaydedildi. Değişiklik için açık Getir depo sayfalarını yenileyin."

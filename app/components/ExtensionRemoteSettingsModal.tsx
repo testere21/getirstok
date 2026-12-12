@@ -179,7 +179,8 @@ export function ExtensionRemoteSettingsModal({ isOpen, onClose }: ExtensionRemot
                 Eklenti ayarları (uzaktan)
               </h2>
               <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Üç depodaki (Soğukkuyu, Bostanlı, Ulupark) eklentiler ~1–2 dk içinde uygular. Alt satırda bugünkü kullanım (yaklaşık 2 dk gecikmeli).
+                Üç depo ~1–2 dk içinde uygular. Alt satırdaki sayılar ayarın açık/kapalı hali değil; bugün o
+                özelliğin kaç kez kullanıldığıdır (~2 dk gecikmeli).
               </p>
             </div>
           </div>

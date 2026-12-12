@@ -19,23 +19,26 @@
    * boardSearch     Kontrol Paneli'nde paket arama kutusu (BNK kodu, kurye, toplayıcı, ürün içeriği)
    * bakery          Pişirme Önerileri sayfası, "Fırın" sekme rozeti ve sesli uyarı
    * bakeryStats     Pişirme istatistiği kaydı (depo başına, panele gönderilir)
-   * barcodeSearch   Sipariş penceresinde barkod eşleştirme/gösterme ve "panelde ara" oku
+   * barcodeSearch   Siparişte "Barkodları göster" + ürün altında barkod
+   * panelSearch     Siparişte adet yanındaki "panelde ara" ok butonu
    * picking         TM düğmesi + hazırlandı sütunu otomatik toplama listesine gönderme
    * expiryStock     Sayım görevinde SKT kayıtlarından stok sütunu ve sistem stoğu yedeği
    * tokenSync       Depo paneli token'ı ve oturum yenileme bilgisini panele gönderme
    * transferCapture Sevkiyat için transfer listesi isteğini panele yakalama
    */
+  // Sıra = ayarlar penceresi / panel uzaktan listesi (kilitliler listede yok)
   const FEATURE_NAMES = [
     "layout",
     "boardSearch",
     "bakery",
     "bakeryStats",
     "barcodeSearch",
-    "picking",
-    "expiryStock",
+    "panelSearch",
+    "showProductStock",
     "findInProductList",
     "findInShelfLabel",
-    "showProductStock",
+    "picking",
+    "expiryStock",
     "tokenSync",
     "transferCapture",
   ];
@@ -54,7 +57,8 @@
     boardSearch: "Ana ekranda paket arama kutusu",
     bakery: "Pişirme önerileri (rozet ve ses)",
     bakeryStats: "Pişirme istatistiği",
-    barcodeSearch: "Barkod eşleştirme ve arama",
+    barcodeSearch: "Barkodları göster",
+    panelSearch: "Panelde ara (adet yanı ok)",
     picking: "Toplama (TM + hazırlandı otomatik)",
     expiryStock: "Sayımda stok sütunu (SKT)",
     findInProductList: "Bul (liste → raf → Barkodist)",
@@ -95,6 +99,7 @@
         bakery: true,
         bakeryStats: true,
         barcodeSearch: true,
+        panelSearch: true,
         picking: true,
         expiryStock: true,
         findInProductList: true,
@@ -114,6 +119,7 @@
         bakery: true,
         bakeryStats: true,
         barcodeSearch: false,
+        panelSearch: false,
         picking: false,
         expiryStock: false,
         findInProductList: true,
@@ -133,6 +139,7 @@
         bakery: true,
         bakeryStats: true,
         barcodeSearch: false,
+        panelSearch: false,
         picking: false,
         expiryStock: false,
         findInProductList: true,
@@ -151,6 +158,7 @@
     bakery: false,
     bakeryStats: false,
     barcodeSearch: false,
+    panelSearch: false,
     picking: false,
     expiryStock: false,
     findInProductList: false,

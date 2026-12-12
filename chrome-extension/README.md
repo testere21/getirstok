@@ -55,25 +55,20 @@ Her panel için:
 - `popup.js` - Popup script (token durumunu gösterme)
 - `warehouses.js` - Depo tablosu (Soğukkuyu, Bostanlı) ve depo başına özellik bayrakları
 
-## Depolar ve özellikler (2.1.0)
+## Depolar ve özellikler (2.2.49)
 
-Tek eklenti iki depoda da çalışır. Depo, sayfa adresindeki `/r/{depo kimliği}/` bölümünden anlaşılır; adreste yoksa en son görülen depo kullanılır. Tanınmayan depoda yalnızca temel düzen çalışır, hiçbir şey sunucuya gönderilmez.
+Tek eklenti üç depoda çalışır (Soğukkuyu, Bostanlı, Ulupark). Depo, sayfa adresindeki `/r/{depo kimliği}/` bölümünden anlaşılır. Tanınmayan depoda yalnızca temel düzen çalışır.
 
-| Özellik | Soğukkuyu | Bostanlı |
-| --- | --- | --- |
-| `layout` (düzen düzeltmeleri) | açık | açık |
-| `boardSearch` (Kontrol Paneli'nde paket arama kutusu) | açık | açık |
-| `bakery` (Fırın sekmesi) | açık | açık |
-| `bakeryStats` (Fırın istatistiği) | açık | açık |
-| `tokenSync` (token gönderimi) | açık | açık |
-| `transferCapture` (Sevkiyat için transfer yakalama) | açık | açık |
-| `barcodeSearch` (sipariş barkod arama) | açık | kapalı |
-| `picking` (TM düğmesi + hazırlandı sütunu otomatik toplama) | açık | kapalı |
+| Özellik | Soğukkuyu | Bostanlı | Ulupark |
+| --- | --- | --- | --- |
+| `layout` / `boardSearch` / `bakery` | açık | açık | açık |
+| `barcodeSearch` / `panelSearch` / `picking` / `expiryStock` | açık | kapalı | kapalı |
+| `findInProductList` / `findInShelfLabel` / `showProductStock` | açık | açık | açık |
+| `bakeryStats` / `tokenSync` / `transferCapture` (kilitli) | açık | açık | açık |
 
-**Hazırlandı → Toplama:** Kontrol Panelinde bir sipariş **Hazırlandı** sütununa geçince eklenti siparişi gizlice açıp (elle TM ile aynı veri) GetirWare toplama listesine gönderir; BNK lokasyonu ve ürünler panelde görünür. Aynı oturumda tekrar göndermez. Elle **TM** düğmesi durur.
-| `expiryStock` (SKT stok sütunu) | açık | kapalı |
+**Hazırlandı → Toplama:** sipariş Hazırlandı sütununa geçince otomatik TM; elle TM de durur. Paneleden (hebele) uzaktan: Barkod, Stok, Bul, Raf, Toplama, paket arama, fırın + bugünkü kullanım sayaçları.
 
-Eklenti ikonuna tıklayınca açılan pencerenin altındaki **Depo Özellikleri** bölümünden açık sekmedeki (yoksa son görülen) **tanınan depo** için, yani Soğukkuyu ya da Bostanlı, her özelliği "Varsayılan / Açık / Kapalı" yapabilirsiniz. Seçimler yalnızca eklentinin yüklü olduğu bu bilgisayardaki tarayıcıya aittir (başka bilgisayara geçmez). `bakeryStats`, `tokenSync` ve `transferCapture` kilitlidir: pencerede gösterilmez, kayıtlı bir seçim olsa bile her zaman açıktır. Ayarlar parola ile korunur (parola girilmeden seçimler kilitli kalır, pencere kapanınca tekrar kilitlenir). Seçimler `chrome.storage.local` içindeki `featureOverrides` alanında durur; değişiklikten sonra açık Getir depo sayfalarını yenileyin. Tanınmayan depolarda seçim dikkate alınmaz.
+Eklenti popup **Depo ayarları** aynı etiketlerle yerel Açık/Kapalı sunar (parola korumalı). Uzaktan anahtar varsa yerel seçimi ezer.
 
 ### Paket arama kutusu (Kontrol Paneli)
 

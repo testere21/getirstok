@@ -14,22 +14,28 @@ import {
 const COLLECTION = "extension_remote_features";
 const DOC_ID = "all";
 
-/** Panel + eklenti uzaktan kontrol edebileceği özellikler */
+/** Panel + eklenti uzaktan kontrol edebileceği özellikler (eklenti popup sırasına yakın) */
 export const REMOTE_FEATURE_KEYS = [
   "barcodeSearch",
+  "panelSearch",
+  "showProductStock",
   "findInProductList",
   "findInShelfLabel",
-  "showProductStock",
+  "picking",
+  "boardSearch",
   "bakery",
 ] as const;
 
 export type RemoteFeatureKey = (typeof REMOTE_FEATURE_KEYS)[number];
 
 export const REMOTE_FEATURE_LABELS: Record<RemoteFeatureKey, string> = {
-  barcodeSearch: "Barkod eşleştirme ve arama",
-  findInProductList: "Ürün listesinde bul",
+  barcodeSearch: "Barkodları göster",
+  panelSearch: "Panelde ara (adet yanı ok)",
+  showProductStock: "Stok butonu",
+  findInProductList: "Bul (liste → raf → Barkodist)",
   findInShelfLabel: "Raf etiketinde bul",
-  showProductStock: "Stok göster",
+  picking: "Toplama (TM + hazırlandı otomatik)",
+  boardSearch: "Ana ekranda paket arama kutusu",
   bakery: "Pişirme önerileri (rozet ve ses)",
 };
 
