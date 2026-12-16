@@ -21,7 +21,7 @@
    * bakeryStats     Pişirme istatistiği kaydı (depo başına, panele gönderilir)
    * barcodeSearch   Siparişte "Barkodları göster" + ürün altında barkod
    * panelSearch     Siparişte adet yanındaki "panelde ara" ok butonu
-   * picking         TM düğmesi + hazırlandı sütunu otomatik toplama listesine gönderme
+   * picking         Sipariş detayında TM düğmesi (manuel toplama listesine gönderme)
    * expiryStock     Sayım görevinde SKT kayıtlarından stok sütunu ve sistem stoğu yedeği
    * tokenSync       Depo paneli token'ı ve oturum yenileme bilgisini panele gönderme
    * transferCapture Sevkiyat için transfer listesi isteğini panele yakalama
@@ -59,7 +59,7 @@
     bakeryStats: "Pişirme istatistiği",
     barcodeSearch: "Barkodları göster",
     panelSearch: "Panelde ara (adet yanı ok)",
-    picking: "Toplama (TM + hazırlandı otomatik)",
+    picking: "Toplama (TM butonu)",
     expiryStock: "Sayımda stok sütunu (SKT)",
     findInProductList: "Bul (liste → raf → Barkodist)",
     findInShelfLabel: "Raf etiketinde bul",

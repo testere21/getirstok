@@ -19,6 +19,7 @@ import {
   findMolaEnterAlerts,
   fleetVehicleTypeToKind,
   findLongStatusCouriers,
+  isCourierMonitorQuietHours,
   listLoggedInCouriers,
   MOLA_LONG_THRESHOLD_MINUTES,
   parseCourierPlanByType,
@@ -27,6 +28,19 @@ import {
 } from "./courierShortageMonitor";
 
 describe("courierShortageMonitor", () => {
+  it("sessiz saat: 01:00–07:30 İstanbul", () => {
+    // 2026-12-12 01:15 Istanbul = 2026-12-11 22:15 UTC
+    assert.equal(isCourierMonitorQuietHours(new Date("2026-12-11T22:15:00.000Z")), true);
+    // 07:29 Istanbul
+    assert.equal(isCourierMonitorQuietHours(new Date("2026-12-12T04:29:00.000Z")), true);
+    // 07:30 Istanbul — çalışır
+    assert.equal(isCourierMonitorQuietHours(new Date("2026-12-12T04:30:00.000Z")), false);
+    // 00:59 Istanbul — çalışır
+    assert.equal(isCourierMonitorQuietHours(new Date("2026-12-11T21:59:00.000Z")), false);
+    // 12:00 Istanbul
+    assert.equal(isCourierMonitorQuietHours(new Date("2026-12-12T09:00:00.000Z")), false);
+  });
+
   it("fleetVehicleType eşlemesi: 200 motor, 400 araç, 500 e-bisiklet", () => {
     assert.equal(fleetVehicleTypeToKind(200), "moto");
     assert.equal(fleetVehicleTypeToKind(400), "car");
@@ -198,7 +212,7 @@ describe("courierShortageMonitor", () => {
     assert.equal(classifyBusyReason(null), "busy");
   });
 
-  it(`dönüş >${RETURNING_THRESHOLD_MINUTES}, mola ≥${MOLA_LONG_THRESHOLD_MINUTES}, meşgul >${BUSY_LONG_THRESHOLD_MINUTES} dk`, () => {
+  it(`dönüş/mola/meşgul >${RETURNING_THRESHOLD_MINUTES} dk`, () => {
     const nowMs = Date.parse("2026-12-09T14:00:00.000Z");
     const alerts = findLongStatusCouriers(
       {
@@ -216,7 +230,7 @@ describe("courierShortageMonitor", () => {
             warehouse: BOSTANLI_WAREHOUSE_ID,
             status: 200,
             lastBusyOption: { tr: "Yemek Molası" },
-            statusLastChangedAt: "2026-12-09T13:40:00.000Z", // 20 dk mola
+            statusLastChangedAt: "2026-12-09T13:39:00.000Z", // 21 dk mola
           },
           {
             _id: "c2b",
@@ -224,7 +238,7 @@ describe("courierShortageMonitor", () => {
             warehouse: BOSTANLI_WAREHOUSE_ID,
             status: 200,
             lastBusyOption: { tr: "Yemek Molası" },
-            statusLastChangedAt: "2026-12-09T13:41:00.000Z", // 19 dk — henüz yok
+            statusLastChangedAt: "2026-12-09T13:40:00.000Z", // 20 dk — henüz yok
           },
           {
             _id: "c6",
@@ -232,7 +246,7 @@ describe("courierShortageMonitor", () => {
             warehouse: ULUPARK_WAREHOUSE_ID,
             status: 200,
             lastBusyOption: { tr: "Araç Arızası" },
-            statusLastChangedAt: "2026-12-09T13:57:00.000Z", // 3 dk meşgul
+            statusLastChangedAt: "2026-12-09T13:39:00.000Z", // 21 dk meşgul
           },
           {
             _id: "c6b",
@@ -240,7 +254,7 @@ describe("courierShortageMonitor", () => {
             warehouse: ULUPARK_WAREHOUSE_ID,
             status: 200,
             lastBusyOption: { tr: "Araç Arızası" },
-            statusLastChangedAt: "2026-12-09T13:58:30.000Z", // 1.5 dk — yok
+            statusLastChangedAt: "2026-12-09T13:50:00.000Z", // 10 dk — yok
           },
           {
             _id: "c3",
@@ -267,9 +281,9 @@ describe("courierShortageMonitor", () => {
     assert.ok(alerts.some((a) => a.kind === "returning" && a.courierName === "Ulupark Kuryesi"));
 
     const msg = buildCourierAlertMessage([], alerts, "2026-12-09T14:00:00.000Z");
-    assert.match(msg, /DÖNÜŞTE UZUN SÜRE/);
-    assert.match(msg, /MOLADA UZUN SÜRE/);
-    assert.match(msg, /MEŞGULDE UZUN SÜRE/);
+    assert.match(msg, /DÖNÜŞTE UZUN SÜRE \(\+20 dk\)/);
+    assert.match(msg, /MOLADA UZUN SÜRE \(\+20 dk\)/);
+    assert.match(msg, /MEŞGULDE UZUN SÜRE \(\+20 dk\)/);
     assert.doesNotMatch(msg, /Kısa Mola/);
     assert.doesNotMatch(msg, /Kısa Meşgul/);
   });
@@ -316,14 +330,13 @@ describe("courierShortageMonitor", () => {
 
     assert.deepEqual(findLoginLogoutAlerts({ couriers: [{ _id: "x" }] }, {}), []);
 
+    // Anlık giriş/çıkış Telegram'da kapalı; tespit fonksiyonu hâlâ çalışır
     const msg = buildCourierAlertMessage([], [], "2026-12-09T14:00:00.000Z", [], alerts);
-    assert.match(msg, /sisteme girdi/);
-    assert.match(msg, /Yeni Kurye/);
-    assert.match(msg, /sistemden çıktı/);
-    assert.match(msg, /Çıkan Kurye/);
+    assert.doesNotMatch(msg, /sisteme girdi/);
+    assert.doesNotMatch(msg, /sistemden çıktı/);
   });
 
-  it("molaya yeni geçen kuryeyi anında yakalar", () => {
+  it("molaya yeni geçen kuryeyi tespit eder ama Telegram mesajına yazmaz", () => {
     const json = {
       couriers: [
         {
@@ -333,14 +346,6 @@ describe("courierShortageMonitor", () => {
           status: 200,
           lastBusyOption: { tr: "Yemek Molası" },
           statusLastChangedAt: "2026-12-09T13:59:50.000Z",
-        },
-        {
-          _id: "m2",
-          name: "Muharrem Özmen",
-          warehouse: BOSTANLI_WAREHOUSE_ID,
-          status: 200,
-          lastBusyOption: { tr: "Mola" },
-          statusLastChangedAt: "2026-12-09T13:00:00.000Z",
         },
         {
           _id: "m3",
@@ -370,12 +375,10 @@ describe("courierShortageMonitor", () => {
     const alerts = findMolaEnterAlerts(json, prev);
     assert.equal(alerts.length, 1);
     assert.equal(alerts[0].courierName, "Ali Yılmaz");
-    assert.equal(alerts[0].reason, "Yemek Molası");
 
     const msg = buildCourierAlertMessage([], [], "2026-12-09T14:00:00.000Z", alerts);
-    assert.match(msg, /Molaya geçti/);
-    assert.match(msg, /Yemek Molası/);
-    assert.doesNotMatch(msg, /Muharrem/);
+    assert.doesNotMatch(msg, /Molaya geçti/);
+    assert.doesNotMatch(msg, /Meşgule geçti/);
   });
 
   it("08:00 giriş listesi mesajını üretir", () => {

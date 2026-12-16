@@ -66,7 +66,7 @@ Tek eklenti üç depoda çalışır (Soğukkuyu, Bostanlı, Ulupark). Depo, sayf
 | `findInProductList` / `findInShelfLabel` / `showProductStock` | açık | açık | açık |
 | `bakeryStats` / `tokenSync` / `transferCapture` (kilitli) | açık | açık | açık |
 
-**Hazırlandı → Toplama:** sipariş Hazırlandı sütununa geçince otomatik TM; elle TM de durur. Paneleden (hebele) uzaktan: Barkod, Stok, Bul, Raf, Toplama, paket arama, fırın + bugünkü kullanım sayaçları.
+**Toplama (TM):** sipariş detayında sağ alttaki TM ile panele manuel gönderilir (otomatik TM yok). Paneleden (hebele) uzaktan: Barkod, Stok, Bul, Raf, Toplama, paket arama, fırın + bugünkü kullanım sayaçları.
 
 Eklenti popup **Depo ayarları** aynı etiketlerle yerel Açık/Kapalı sunar (parola korumalı). Uzaktan anahtar varsa yerel seçimi ezer.
 

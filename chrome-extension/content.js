@@ -2256,7 +2256,7 @@ function collectLocationsFromModal(modal) {
 /**
  * Sipariş penceresinden toplama listesi: kimlik, raf lokasyonları, ürünler (müşteri bilgisi yok).
  * @param {Element} modal
- * @param {{ card?: Element }} [extras] — otomatik TM'de pano kartı BNK yedeği
+ * @param {{ card?: Element }} [extras] — pano kartından BNK yedeği (opsiyonel)
  */
 function collectOrderForPicking(modal, extras = {}) {
   const orderId = collectOrderIdOnly(modal);
@@ -2441,10 +2441,7 @@ function tryInjectButtons() {
   else removeOrderBarcodeDisplayUi();
   if (!panelSearchOn) removeOrderPanelSearchButtons();
   tryInjectOrderProductSearch();
-  if (featureOn("picking")) {
-    tryInjectPickingButton();
-    scheduleAutoPickingPrepared();
-  }
+  if (featureOn("picking")) tryInjectPickingButton();
 
   // 1) Eğer gerçek <table> varsa: ÜRÜN ADI sütunlarına Barkod/Stok + barkod ekle
   const showOrderBarkodBtn = featureOn("findInProductList") || featureOn("barcodeSearch");
@@ -6168,7 +6165,7 @@ function boardCardsNeedingScan(tokens) {
 }
 
 async function runBoardScan() {
-  if (boardScanRunning || autoPickingRunning) return;
+  if (boardScanRunning) return;
   if (!boardSearchReadyForContentScan()) return;
   const generation = boardScanGeneration;
   boardScanRunning = true;
@@ -6206,186 +6203,10 @@ async function runBoardScan() {
     if (boardSearchOpen) focusBoardSearchInput();
     // Yeni tarama debounce / decorateBoardSearch tarafından istenir; burada yeniden başlatma
     // (her tuşta finally→hemen tarama döngüsü donmayı geri getirirdi)
-    if (featureOn("picking")) scheduleAutoPickingPrepared();
   }
 }
 
-// ---------------------------------------------------------------------------
-// Hazırlandı sütunu → otomatik TM (toplama listesi)
-// Kart ürüne sahip değil; paket arama gibi gizli modal açılır, collectOrderForPicking + POST.
-// ---------------------------------------------------------------------------
-const AUTO_PICKING_SENT_KEY = "getirstok.autoPicking.sent";
-const AUTO_PICKING_FAIL_MS = 2 * 60 * 1000;
-const AUTO_PICKING_DEBOUNCE_MS = 400;
-let autoPickingRunning = false;
-let autoPickingTimer = null;
-/** kart anahtarı → son başarısız deneme */
-const autoPickingFailed = new Map();
-
-function readAutoPickingSent() {
-  try {
-    const raw = sessionStorage.getItem(AUTO_PICKING_SENT_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    return new Set(
-      (Array.isArray(arr) ? arr : []).map((x) => String(x).toLowerCase()).filter(Boolean)
-    );
-  } catch {
-    return new Set();
-  }
-}
-
-let autoPickingSent = readAutoPickingSent();
-
-function autoPickingSentHas(id) {
-  return !!id && autoPickingSent.has(String(id).toLowerCase());
-}
-
-function markAutoPickingSent(cardKey, orderId) {
-  let changed = false;
-  if (cardKey) {
-    const k = String(cardKey).toLowerCase();
-    if (!autoPickingSent.has(k)) {
-      autoPickingSent.add(k);
-      changed = true;
-    }
-  }
-  if (orderId) {
-    const id = String(orderId).toLowerCase();
-    if (!autoPickingSent.has(id)) {
-      autoPickingSent.add(id);
-      changed = true;
-    }
-  }
-  if (!changed) return;
-  try {
-    sessionStorage.setItem(AUTO_PICKING_SENT_KEY, JSON.stringify([...autoPickingSent].slice(-300)));
-  } catch {
-    /* ignore */
-  }
-}
-
-function preparedOrderCards() {
-  return Array.from(
-    document.querySelectorAll('[data-getirstok-stage="prepared"] [class*="orderCard--"]')
-  ).filter((card) => !card.parentElement?.closest('[class*="orderCard--"]'));
-}
-
-function preparedCardsNeedingAutoPick() {
-  const now = Date.now();
-  return preparedOrderCards().filter((card) => {
-    const key = boardCardKey(card);
-    if (!key || autoPickingSentHas(key)) return false;
-    const failedAt = autoPickingFailed.get(key);
-    if (failedAt && now - failedAt < AUTO_PICKING_FAIL_MS) return false;
-    return true;
-  });
-}
-
-function scheduleAutoPickingPrepared() {
-  if (!isWarehousePanel || !featureOn("picking")) return;
-  clearTimeout(autoPickingTimer);
-  autoPickingTimer = setTimeout(() => {
-    autoPickingTimer = null;
-    void runAutoPickingPrepared();
-  }, AUTO_PICKING_DEBOUNCE_MS);
-}
-
-function postPickingOrder(order) {
-  return new Promise((resolve) => {
-    try {
-      chrome.runtime.sendMessage({ type: "GETIRSTOK_PICKING_ADD", order }, (res) => {
-        if (chrome.runtime.lastError) {
-          resolve({ ok: false, error: chrome.runtime.lastError.message });
-          return;
-        }
-        resolve(res || { ok: false, error: "Yanıt yok" });
-      });
-    } catch (e) {
-      resolve({ ok: false, error: String(e?.message || e) });
-    }
-  });
-}
-
-/** Tek hazırlandı kartını gizli açıp toplama listesine gönderir */
-async function autoPickPreparedCard(card) {
-  const key = boardCardKey(card);
-  if (!key || autoPickingSentHas(key)) return true;
-  // Kullanıcının açık penceresine dokunma
-  if (visibleOrderModalContent() && !document.documentElement.hasAttribute("data-getirstok-scanning")) {
-    if (!(await waitForElement(() => (visibleOrderModalContent() ? null : true), 8000))) return false;
-  }
-  const root = document.documentElement;
-  root.setAttribute("data-getirstok-scanning", "1");
-  let modal = null;
-  try {
-    simulateClick(card.querySelector('[class*="textWithIcons--"]') || card);
-    modal = await waitForElement(() => visibleOrderModalContent(), 4000);
-    if (!modal) return false;
-    // Ürünler gelsin; BNK bazen biraz sonra / kartta kalır — kart yedeği her zaman birleşir
-    const order = await waitForElement(() => {
-      const o = collectOrderForPicking(modal, { card });
-      return o.orderId && o.items.length > 0 ? o : null;
-    }, 6000);
-    if (!order) return false;
-    if (order.locations.length === 0) {
-      await sleep(500);
-      const again = collectOrderForPicking(modal, { card });
-      order.locations = again.locations;
-    }
-    if (autoPickingSentHas(order.orderId)) {
-      markAutoPickingSent(key, order.orderId);
-      return true;
-    }
-    const res = await postPickingOrder(order);
-    if (!res?.ok) return false;
-    markAutoPickingSent(key, order.orderId);
-    trackFeatureUse("picking");
-    const locLabel =
-      order.locations.length > 0
-        ? order.locations.length === 1
-          ? order.locations[0]
-          : `${order.locations[0]} +${order.locations.length - 1}`
-        : key;
-    showProductFindToast(`TM otomatik: ${locLabel} · ${order.items.length} ürün`);
-    return true;
-  } finally {
-    if (modal) await closeScannedModal(modal);
-    root.removeAttribute("data-getirstok-scanning");
-  }
-}
-
-async function runAutoPickingPrepared() {
-  if (!featureOn("picking") || autoPickingRunning || boardScanRunning) return;
-  const pending = preparedCardsNeedingAutoPick();
-  if (pending.length === 0) return;
-  autoPickingRunning = true;
-  try {
-    for (const card of pending) {
-      if (!featureOn("picking") || boardScanRunning) break;
-      // Kart hâlâ hazırlandı sütununda mı?
-      if (!card.isConnected || !card.closest('[data-getirstok-stage="prepared"]')) continue;
-      const key = boardCardKey(card);
-      if (!key || autoPickingSentHas(key)) continue;
-      const ok = await autoPickPreparedCard(card).catch(() => false);
-      if (!ok && key) autoPickingFailed.set(key, Date.now());
-      await sleep(BOARD_SEARCH_SCAN_YIELD_MS);
-    }
-  } finally {
-    autoPickingRunning = false;
-    document.documentElement.removeAttribute("data-getirstok-scanning");
-    // Paket arama bekliyorsa devam etsin
-    if (
-      featureOn("boardSearch") &&
-      boardSearchReadyForContentScan() &&
-      !boardScanRunning &&
-      boardCardsNeedingScan(boardSearchTokens()).length > 0
-    ) {
-      void runBoardScan();
-    } else if (preparedCardsNeedingAutoPick().length > 0) {
-      scheduleAutoPickingPrepared();
-    }
-  }
-}
+// Otomatik TM kapalı — sadece sipariş detayındaki manuel TM butonu kullanılır.
 
 function clearBoardSearchIdleTimer() {
   clearTimeout(boardSearchIdleTimer);
@@ -6572,12 +6393,9 @@ function decorateBoardSearch() {
   if (
     boardSearchReadyForContentScan() &&
     !boardScanRunning &&
-    !autoPickingRunning &&
     boardCardsNeedingScan(boardSearchTokens()).length > 0
   ) {
     void runBoardScan();
-  } else if (featureOn("picking")) {
-    scheduleAutoPickingPrepared();
   }
 }
 
@@ -6596,8 +6414,6 @@ function decorateWarehouseFast() {
   decorateReturnsPage();
   decorateInventoryTaskTables();
   if (productFindPending && !productFindRunning) void runPendingProductFind();
-  // Hazırlandı sütununa düşen kart → otomatik TM (debounce içeride)
-  if (featureOn("picking")) scheduleAutoPickingPrepared();
 }
 
 function decorateWarehouseLayout() {
@@ -6621,8 +6437,6 @@ function decorateWarehouseLayout() {
     revertPageView("courier");
   }
 
-  // Stage attr'ları set edildikten sonra hazırlandı → otomatik TM
-  if (featureOn("picking")) scheduleAutoPickingPrepared();
 }
 
 /** Sipariş id / son 4 hane → ürün adedi (basketProductCount.unitProductCount) */

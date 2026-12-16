@@ -31,7 +31,7 @@ async function handle(req: NextRequest) {
           return `• <b>${w.warehouseName}</b>: Plan ${w.planned} / Sistem ${w.active}\n  ${types}\n  (Müsait ${w.breakdown.available}, Siparişte ${w.breakdown.onOrder}, Dönüşte ${w.breakdown.returning}, Meşgul ${w.breakdown.busy})`;
         })
         .join("\n");
-      const testMsg = `🧪 <b>Kurye İzleme Deneme Bildirimi</b>\n\n${summary}\n\nEksik depo/tip: ${result.shortages.length} | Dönüşte +15 dk: ${result.longStatusAlerts.length} | Yeni mola: ${result.molaEnterAlerts.length}`;
+      const testMsg = `🧪 <b>Kurye İzleme Deneme Bildirimi</b>\n\n${summary}\n\nEksik depo/tip: ${result.shortages.length} | Uzun süre (dönüş/mola/meşgul): ${result.longStatusAlerts.length}`;
       const sent = await sendCourierAlertTelegram(testMsg);
       return NextResponse.json({
         success: true,

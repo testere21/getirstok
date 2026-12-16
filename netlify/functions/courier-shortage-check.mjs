@@ -1,12 +1,27 @@
 /**
- * Netlify Scheduled Function: her dakika tetiklenir, ~10 sn aralıkla API'yi çağırır.
- * (Netlify cron en sık 1 dk; 10 sn için fonksiyon içinde döngü.)
+ * Netlify Scheduled Function: her dakika tetiklenir, ~20 sn aralıkla API'yi çağırır.
+ * Sessiz saat: İstanbul 01:00–07:30 arası çalışmaz (depo kapalı).
  */
-const INTERVAL_MS = 10_000;
-const RUNS_PER_MINUTE = 6;
+const INTERVAL_MS = 20_000;
+const RUNS_PER_MINUTE = 3;
+const QUIET_START_MIN = 1 * 60; // 01:00
+const QUIET_END_MIN = 7 * 60 + 30; // 07:30
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isQuietHoursIstanbul(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Istanbul",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const hour = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
+  const minute = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
+  const mins = hour * 60 + minute;
+  return mins >= QUIET_START_MIN && mins < QUIET_END_MIN;
 }
 
 async function oneTick(baseUrl, headers) {
@@ -20,6 +35,11 @@ async function oneTick(baseUrl, headers) {
 }
 
 export default async function handler() {
+  if (isQuietHoursIstanbul()) {
+    console.log("[courier-shortage-check] sessiz saat (01:00–07:30 İstanbul), atlandı.");
+    return new Response(JSON.stringify({ skipped: true, reason: "quiet_hours" }), { status: 200 });
+  }
+
   const baseUrl = (process.env.URL || process.env.DEPLOY_PRIME_URL || "").replace(/\/$/, "");
   if (!baseUrl) {
     console.error("[courier-shortage-check] URL env tanımlı değil.");

@@ -34,7 +34,7 @@ export const REMOTE_FEATURE_LABELS: Record<RemoteFeatureKey, string> = {
   showProductStock: "Stok butonu",
   findInProductList: "Bul (liste → raf → Barkodist)",
   findInShelfLabel: "Raf etiketinde bul",
-  picking: "Toplama (TM + hazırlandı otomatik)",
+  picking: "Toplama (TM butonu)",
   boardSearch: "Ana ekranda paket arama kutusu",
   bakery: "Pişirme önerileri (rozet ve ses)",
 };

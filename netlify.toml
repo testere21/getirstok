@@ -10,7 +10,7 @@
 [build.environment]
   NODE_VERSION = "20"
 
-# Kurye izleme: dakikada 6 × ~10 sn tick için süre gerekir
+# Kurye izleme: dakikada 3 × ~20 sn tick için süre gerekir
 [functions."courier-shortage-check"]
   timeout = 60
   schedule = "* * * * *"
