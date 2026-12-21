@@ -1,5 +1,5 @@
 /**
- * Kurye izleme kalıcı durumu (Firestore): mola/dönüş dedupe, eksik süre birikimi, saatlik/günlük rapor.
+ * Kurye izleme kalıcı durumu (Firestore): mola dedupe, eksik süre birikimi, gün ortası/gün sonu özet.
  */
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
@@ -23,6 +23,8 @@ export type CourierMonitorState = {
   lastHourlyKey: string | null;
   /** Son günlük özet gönderilen gün */
   lastDailyReportDay: string | null;
+  /** Son gün ortası özet gönderilen gün */
+  lastMiddayReportDay: string | null;
   /** kuryeId → son bilinen durum */
   couriers: Record<string, CourierPrevStatus>;
   /** mola/meşgul giriş uyarısı dedupe: `${courierId}|${statusLastChangedAt}` */
@@ -70,6 +72,7 @@ export function emptyCourierMonitorState(day = istanbulDayKey()): CourierMonitor
     lastTickAt: null,
     lastHourlyKey: null,
     lastDailyReportDay: null,
+    lastMiddayReportDay: null,
     lastMorningReportDay: null,
     couriers: {},
     molaAlerted: {},
@@ -140,6 +143,7 @@ function sanitizeState(raw: unknown, today: string): CourierMonitorState {
     lastTickAt: typeof o.lastTickAt === "string" ? o.lastTickAt : null,
     lastHourlyKey: typeof o.lastHourlyKey === "string" ? o.lastHourlyKey : null,
     lastDailyReportDay: typeof o.lastDailyReportDay === "string" ? o.lastDailyReportDay : null,
+    lastMiddayReportDay: typeof o.lastMiddayReportDay === "string" ? o.lastMiddayReportDay : null,
     lastMorningReportDay: typeof o.lastMorningReportDay === "string" ? o.lastMorningReportDay : null,
     couriers,
     molaAlerted: trimRecord(asFlagMap(o.molaAlerted), 400),

@@ -1,15 +1,9 @@
 /**
- * Netlify Scheduled Function: her dakika tetiklenir, ~20 sn aralıkla API'yi çağırır.
+ * Netlify Scheduled Function: her dakika bir kez kurye izleme API'sini çağırır.
  * Sessiz saat: İstanbul 01:00–07:30 arası çalışmaz (depo kapalı).
  */
-const INTERVAL_MS = 20_000;
-const RUNS_PER_MINUTE = 3;
 const QUIET_START_MIN = 1 * 60; // 01:00
 const QUIET_END_MIN = 7 * 60 + 30; // 07:30
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 function isQuietHoursIstanbul(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -51,19 +45,10 @@ export default async function handler() {
     headers["Authorization"] = `Bearer ${process.env.CRON_SECRET}`;
   }
 
-  const results = [];
   try {
-    for (let i = 0; i < RUNS_PER_MINUTE; i++) {
-      const started = Date.now();
-      results.push(await oneTick(baseUrl, headers));
-      if (i < RUNS_PER_MINUTE - 1) {
-        const wait = Math.max(0, INTERVAL_MS - (Date.now() - started));
-        await sleep(wait);
-      }
-    }
-    const last = results[results.length - 1];
+    const last = await oneTick(baseUrl, headers);
     return new Response(
-      JSON.stringify({ ticks: results.length, lastStatus: last?.status, lastBody: last?.text?.slice(0, 200) }),
+      JSON.stringify({ ticks: 1, lastStatus: last?.status, lastBody: last?.text?.slice(0, 200) }),
       { status: last?.status && last.status >= 400 ? last.status : 200 }
     );
   } catch (err) {

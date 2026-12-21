@@ -66,6 +66,8 @@ Tek eklenti üç depoda çalışır (Soğukkuyu, Bostanlı, Ulupark). Depo, sayf
 | `findInProductList` / `findInShelfLabel` / `showProductStock` | açık | açık | açık |
 | `bakeryStats` / `tokenSync` / `transferCapture` (kilitli) | açık | açık | açık |
 
+**BNK kart satırı:** uzun / birden fazla lokasyon `BNK.057` gibi ayrı etiketlere bölünür, satır kaydırılır (kesilmez).
+
 **Toplama (TM):** sipariş detayında sağ alttaki TM ile panele manuel gönderilir (otomatik TM yok). Paneleden (hebele) uzaktan: Barkod, Stok, Bul, Raf, Toplama, paket arama, fırın + bugünkü kullanım sayaçları.
 
 Eklenti popup **Depo ayarları** aynı etiketlerle yerel Açık/Kapalı sunar (parola korumalı). Uzaktan anahtar varsa yerel seçimi ezer.

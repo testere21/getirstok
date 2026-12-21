@@ -4405,7 +4405,10 @@ const LAYOUT_CSS = `
     }
     [class*="orderCard--"] [class*="locationContainer--"] {
       display: flex !important;
-      justify-content: flex-end !important;
+      justify-content: space-between !important;
+      align-items: flex-start !important;
+      flex-wrap: wrap !important;
+      gap: 6px 8px !important;
       margin: 4px 14px 0 !important;
       padding: 8px 0 11px !important;
       border: none !important;
@@ -4422,12 +4425,41 @@ const LAYOUT_CSS = `
       font-size: 11px !important;
       font-weight: 700 !important;
       line-height: 18px !important;
+      max-width: none !important;
+      white-space: normal !important;
+      overflow: visible !important;
+      text-overflow: unset !important;
+      height: auto !important;
     }
-    /* Ürün adedi: BNK satırıyla aynı dilde soft etiket (üstte mor şerit olmasın) */
-    [class*="orderCard--"] [class*="locationContainer--"] {
-      justify-content: space-between !important;
-      align-items: center !important;
-      gap: 8px !important;
+    /* Uzun BNK: native etiket gizlenir, kodlar alta sığacak şekilde sarılır */
+    [class*="orderCard--"] [class*="locationContainer--"][data-getirstok-bnk="1"] > .ant-tag {
+      display: none !important;
+    }
+    [class*="orderCard--"] .getirstok-card-locs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 120px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    [class*="orderCard--"] .getirstok-card-loc {
+      display: inline-flex;
+      align-items: center;
+      margin: 0;
+      padding: 1px 7px;
+      border: 1px solid #e4dcfb;
+      border-radius: 999px;
+      background: #f3f0ff;
+      color: #5d3ebc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 16px;
+      white-space: nowrap;
+      pointer-events: none;
     }
     [class*="orderCard--"] .getirstok-card-qty {
       display: inline-flex;
@@ -6425,6 +6457,7 @@ function decorateWarehouseLayout() {
       const value = normalizeText(row.textContent);
       setDataAttr(row, "data-getirstok-empty-row", value === "-" || value === "" ? "1" : null);
     }
+    decorateBoardLocations();
     decorateBoardOrderCounts();
   }
 
@@ -6472,6 +6505,48 @@ function mergeBoardOrderCounts(counts) {
     }
   }
   return changed;
+}
+
+/** Uzun BNK satırını tek tek koda bölüp karta sığdırır */
+function decorateBoardLocations() {
+  if (!featureOn("layout")) return;
+  for (const card of document.querySelectorAll('[class*="orderCard--"]')) {
+    if (card.parentElement?.closest('[class*="orderCard--"]')) continue;
+    const loc = card.querySelector('[class*="locationContainer--"]');
+    if (!loc) continue;
+
+    const bits = [loc.getAttribute("title"), loc.textContent];
+    for (const el of loc.querySelectorAll("[title], .ant-tag")) {
+      bits.push(el.getAttribute("title"), el.textContent);
+    }
+    const codes = extractShelfLocations(...bits);
+    let wrap = loc.querySelector(":scope > .getirstok-card-locs");
+    if (codes.length === 0) {
+      if (wrap) wrap.remove();
+      loc.removeAttribute("data-getirstok-bnk");
+      continue;
+    }
+
+    loc.setAttribute("data-getirstok-bnk", "1");
+    loc.title = codes.join(" · ");
+    if (!wrap) {
+      wrap = document.createElement("span");
+      wrap.className = "getirstok-card-locs";
+      loc.appendChild(wrap);
+    }
+    const key = codes.join("|");
+    if (wrap.dataset.codes === key) continue;
+    wrap.dataset.codes = key;
+    wrap.replaceChildren(
+      ...codes.map((code) => {
+        const chip = document.createElement("span");
+        chip.className = "getirstok-card-loc";
+        chip.textContent = code;
+        chip.title = code;
+        return chip;
+      })
+    );
+  }
 }
 
 /** Kontrol Paneli kartlarına ürün adedi (BNK satırında, soft etiket) */

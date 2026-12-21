@@ -8,9 +8,7 @@ import {
 import {
   buildCourierAlertMessage,
   buildDailySummaryMessage,
-  buildHourlyStatusMessage,
   buildMorningLoginMessage,
-  BUSY_LONG_THRESHOLD_MINUTES,
   classifyBusyReason,
   countActiveCouriersByWarehouse,
   countActiveCouriersDetailed,
@@ -24,7 +22,6 @@ import {
   MOLA_LONG_THRESHOLD_MINUTES,
   parseCourierPlanByType,
   parseCourierPlanByWarehouse,
-  RETURNING_THRESHOLD_MINUTES,
 } from "./courierShortageMonitor";
 
 describe("courierShortageMonitor", () => {
@@ -168,6 +165,8 @@ describe("courierShortageMonitor", () => {
     assert.equal(shortages[0].typeShortages[0].shortage, 1);
 
     const msg = buildCourierAlertMessage(shortages, [], "2026-12-12T11:00:00.000Z");
+    assert.match(msg, /@muhammedozmen35/);
+    assert.match(msg, /@muharrem_GBBOSTANLI/);
     assert.match(msg, /EKSİK KURYE UYARISI/);
     assert.match(msg, /Motor/);
     assert.match(msg, /eksik/);
@@ -201,6 +200,8 @@ describe("courierShortageMonitor", () => {
     assert.equal(shortages[0].shortage, 2);
 
     const msg = buildCourierAlertMessage(shortages, [], "2026-12-09T13:45:00.000Z");
+    assert.match(msg, /@muhammedozmen35/);
+    assert.match(msg, /@muharrem_GBBOSTANLI/);
     assert.match(msg, /EKSİK KURYE UYARISI/);
     assert.match(msg, /Soğukkuyu/);
     assert.match(msg, /-2/);
@@ -212,7 +213,7 @@ describe("courierShortageMonitor", () => {
     assert.equal(classifyBusyReason(null), "busy");
   });
 
-  it(`dönüş/mola/meşgul >${RETURNING_THRESHOLD_MINUTES} dk`, () => {
+  it(`yalnız mola >${MOLA_LONG_THRESHOLD_MINUTES} dk`, () => {
     const nowMs = Date.parse("2026-12-09T14:00:00.000Z");
     const alerts = findLongStatusCouriers(
       {
@@ -222,7 +223,7 @@ describe("courierShortageMonitor", () => {
             name: "Serdar Çetin",
             warehouse: SOGUKKUYU_WAREHOUSE_ID,
             status: 900,
-            statusLastChangedAt: "2026-12-09T13:35:00.000Z", // 25 dk dönüş
+            statusLastChangedAt: "2026-12-09T13:30:00.000Z", // 30 dk dönüş — yok
           },
           {
             _id: "c2",
@@ -230,7 +231,7 @@ describe("courierShortageMonitor", () => {
             warehouse: BOSTANLI_WAREHOUSE_ID,
             status: 200,
             lastBusyOption: { tr: "Yemek Molası" },
-            statusLastChangedAt: "2026-12-09T13:39:00.000Z", // 21 dk mola
+            statusLastChangedAt: "2026-12-09T13:34:00.000Z", // 26 dk mola
           },
           {
             _id: "c2b",
@@ -238,7 +239,7 @@ describe("courierShortageMonitor", () => {
             warehouse: BOSTANLI_WAREHOUSE_ID,
             status: 200,
             lastBusyOption: { tr: "Yemek Molası" },
-            statusLastChangedAt: "2026-12-09T13:40:00.000Z", // 20 dk — henüz yok
+            statusLastChangedAt: "2026-12-09T13:35:00.000Z", // 25 dk — henüz yok
           },
           {
             _id: "c6",
@@ -246,46 +247,26 @@ describe("courierShortageMonitor", () => {
             warehouse: ULUPARK_WAREHOUSE_ID,
             status: 200,
             lastBusyOption: { tr: "Araç Arızası" },
-            statusLastChangedAt: "2026-12-09T13:39:00.000Z", // 21 dk meşgul
-          },
-          {
-            _id: "c6b",
-            name: "Kısa Meşgul",
-            warehouse: ULUPARK_WAREHOUSE_ID,
-            status: 200,
-            lastBusyOption: { tr: "Araç Arızası" },
-            statusLastChangedAt: "2026-12-09T13:50:00.000Z", // 10 dk — yok
-          },
-          {
-            _id: "c3",
-            name: "Kısa Dönüş",
-            warehouse: SOGUKKUYU_WAREHOUSE_ID,
-            status: 900,
-            statusLastChangedAt: "2026-12-09T13:45:00.000Z", // 15 dk — yok
-          },
-          {
-            _id: "c4",
-            name: "Ulupark Kuryesi",
-            warehouse: ULUPARK_WAREHOUSE_ID,
-            status: 900,
-            statusLastChangedAt: "2026-12-09T13:00:00.000Z", // 60 dk
+            statusLastChangedAt: "2026-12-09T13:30:00.000Z", // 30 dk meşgul — yok
           },
         ],
       },
       nowMs
     );
 
-    assert.equal(alerts.length, 4);
-    assert.equal(alerts.find((a) => a.courierName === "Ali Yılmaz")?.kind, "mola");
-    assert.equal(alerts.find((a) => a.courierName === "Araç Bozuk")?.kind, "busy");
-    assert.ok(alerts.some((a) => a.kind === "returning" && a.courierName === "Ulupark Kuryesi"));
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0].courierName, "Ali Yılmaz");
+    assert.equal(alerts[0].kind, "mola");
 
     const msg = buildCourierAlertMessage([], alerts, "2026-12-09T14:00:00.000Z");
-    assert.match(msg, /DÖNÜŞTE UZUN SÜRE \(\+20 dk\)/);
-    assert.match(msg, /MOLADA UZUN SÜRE \(\+20 dk\)/);
-    assert.match(msg, /MEŞGULDE UZUN SÜRE \(\+20 dk\)/);
+    assert.match(msg, /MOLADA UZUN SÜRE \(\+25 dk\)/);
+    assert.doesNotMatch(msg, /@muhammedozmen35/);
+    assert.doesNotMatch(msg, /@muharrem_GBBOSTANLI/);
+    assert.doesNotMatch(msg, /DÖNÜŞTE UZUN SÜRE/);
+    assert.doesNotMatch(msg, /MEŞGULDE UZUN SÜRE/);
     assert.doesNotMatch(msg, /Kısa Mola/);
-    assert.doesNotMatch(msg, /Kısa Meşgul/);
+    assert.doesNotMatch(msg, /Serdar/);
+    assert.doesNotMatch(msg, /Araç Bozuk/);
   });
 
   it("sisteme yeni giriş ve çıkışı yakalar", () => {
@@ -407,48 +388,31 @@ describe("courierShortageMonitor", () => {
     assert.match(msg, /Mola/);
   });
 
-  it("saatlik ve günlük özet mesajlarını üretir", () => {
-    const planned = parseCourierPlanByType({
-      warehouse: [
-        { warehouseId: BOSTANLI_WAREHOUSE_ID, courierPlanByCourierType: { moto: 10 } },
-        { warehouseId: SOGUKKUYU_WAREHOUSE_ID, courierPlanByCourierType: { moto: 4 } },
-        { warehouseId: ULUPARK_WAREHOUSE_ID, courierPlanByCourierType: { moto: 5 } },
-      ],
-    });
-    const active = countActiveCouriersDetailed({
-      couriers: [
-        ...Array.from({ length: 10 }, (_, i) => ({
-          _id: `b${i}`,
-          warehouse: BOSTANLI_WAREHOUSE_ID,
-          status: 100,
-          fleetVehicleType: 200,
-        })),
-        ...Array.from({ length: 3 }, (_, i) => ({
-          _id: `s${i}`,
-          warehouse: SOGUKKUYU_WAREHOUSE_ID,
-          status: 100,
-          fleetVehicleType: 200,
-        })),
-        ...Array.from({ length: 5 }, (_, i) => ({
-          _id: `u${i}`,
-          warehouse: ULUPARK_WAREHOUSE_ID,
-          status: 100,
-          fleetVehicleType: 200,
-        })),
-      ],
-    });
-    const { warehouses } = evaluateCourierShortage(planned, active);
-    const hourly = buildHourlyStatusMessage(warehouses, "2026-12-09T14:00:00.000Z");
-    assert.match(hourly, /SAATLİK KURYE DURUMU/);
-    assert.match(hourly, /Bostanlı|Soğukkuyu|Ulupark/);
-
-    const daily = buildDailySummaryMessage("2026-12-09", {
+  it("gün ortası ve gün sonu özet mesajlarını üretir", () => {
+    const accum = {
       [BOSTANLI_WAREHOUSE_ID]: 0,
       [SOGUKKUYU_WAREHOUSE_ID]: 45 * 60_000,
       [ULUPARK_WAREHOUSE_ID]: 90 * 60_000,
-    });
-    assert.match(daily, /GÜNLÜK KURYE ÖZETİ/);
-    assert.match(daily, /eksiksiz kapandı/);
+    };
+    const midday = buildDailySummaryMessage(
+      "2026-12-09",
+      accum,
+      undefined,
+      "midday",
+      "2026-12-09T09:00:00.000Z"
+    );
+    assert.match(midday, /GÜNLÜK KURYE ÖZETİ — GÜN ORTASI/);
+    assert.match(midday, /Bu saate kadar/);
+    assert.match(midday, /eksik yok/);
+    assert.match(midday, /45 dk/);
+    assert.match(midday, /1 sa 30 dk/);
+    assert.doesNotMatch(midday, /SAATLİK KURYE DURUMU/);
+    assert.doesNotMatch(midday, /GÜN BAŞI GİRİŞ LİSTESİ/);
+
+    const daily = buildDailySummaryMessage("2026-12-09", accum);
+    assert.match(daily, /GÜNLÜK KURYE ÖZETİ — GÜN SONU/);
+    assert.match(daily, /Gün boyunca/);
+    assert.match(daily, /eksik yok/);
     assert.match(daily, /45 dk/);
     assert.match(daily, /1 sa 30 dk/);
   });

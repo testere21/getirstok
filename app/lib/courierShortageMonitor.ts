@@ -2,12 +2,11 @@
  * Bayi paneli Canlı Harita → Kuryeler izleme ve Telegram uyarıları:
  *
  * 1. Eksik kurye (toplam + araç tipi) — fingerprint değişince
- * 2. Uzun süre: dönüş / mola / meşgul >20 dk
- * 3. Saatlik depo durumu
- * 4. 08:00 giriş yapanlar listesi
- * 5. Gün sonu: depo başına eksik dakika / eksiksiz kapanış
+ * 2. Uzun süre: yalnız mola >25 dk (dönüş / meşgul uzun süre kapalı)
+ * 3. 12:00 gün ortası + gün sonu: depo başına o saate kadar eksik süre
  * Sessiz: İstanbul 01:00–07:30 (depo kapalı, cron/API atlanır)
- * (Sistem giriş/çıkış ve mola/meşgul geçiş anlık uyarıları kapalı — spam)
+ * (Sistem giriş/çıkış, mola/meşgul geçiş, saatlik durum ve gün başı listesi kapalı — spam)
+ * Kontrol: Netlify cron dakikada bir.
  *
  * fleetVehicleType: 200=moto, 400=car, 500=eBike
  * Chat: TELEGRAM_COURIER_ALERT_CHAT_ID
@@ -22,7 +21,6 @@ import { getGetirFranchiseToken } from "./getirTokenService";
 import {
   emptyCourierMonitorState,
   istanbulDayKey,
-  istanbulHourKey,
   readCourierMonitorState,
   shortageFingerprint,
   writeCourierMonitorState,
@@ -37,14 +35,27 @@ import {
   refreshCourierPlanWeekFromApi,
 } from "./courierPlanCache";
 
+/** Eksik kurye uyarısında etiketlenecek Telegram kullanıcıları */
+export const SHORTAGE_ALERT_MENTION_USERNAMES = [
+  "muhammedozmen35",
+  "muharrem_GBBOSTANLI",
+] as const;
+
+export function shortageAlertMentionLine(): string {
+  return SHORTAGE_ALERT_MENTION_USERNAMES.map((u) => `@${u}`).join(" ");
+}
+
 const GATEWAY = "https://franchise-api-gateway.getirapi.com";
 export const IZMIR_CITY_ID = "5dcf11d00000010002000000";
-/** Dönüşte / mola / meşgul uzun süre eşiği (dakika) — 20 dk'yı geçince */
-export const RETURNING_THRESHOLD_MINUTES = 20;
-export const MOLA_LONG_THRESHOLD_MINUTES = 20;
-export const BUSY_LONG_THRESHOLD_MINUTES = 20;
-/** Sabah giriş listesi saati (İstanbul) */
+/** Mola uzun süre eşiği (dakika) — 25 dk'yı geçince */
+export const MOLA_LONG_THRESHOLD_MINUTES = 25;
+/** @deprecated dönüş/meşgul uzun süre kapalı; eski importlar için */
+export const RETURNING_THRESHOLD_MINUTES = MOLA_LONG_THRESHOLD_MINUTES;
+export const BUSY_LONG_THRESHOLD_MINUTES = MOLA_LONG_THRESHOLD_MINUTES;
+/** @deprecated gün başı listesi kapalı; eski importlar için */
 export const MORNING_LOGIN_HOUR = 8;
+/** Gün ortası özet saati (İstanbul) — 12:00 ve sonrası, günde bir */
+export const MIDDAY_SUMMARY_HOUR = 12;
 /** Sessiz saatler: 01:00 ≤ t < 07:30 (İstanbul) — depo kapalı */
 export const QUIET_HOURS_START_MINUTES = 1 * 60; // 01:00
 export const QUIET_HOURS_END_MINUTES = 7 * 60 + 30; // 07:30
@@ -195,6 +206,7 @@ export interface CourierShortageCheckResult {
   morningLoginCouriers: LoggedInCourier[];
   hourlySent: boolean;
   dailySent: boolean;
+  middaySent: boolean;
   morningSent: boolean;
   alertSent: boolean;
   alertError?: string;
@@ -320,8 +332,8 @@ export function countActiveCouriersDetailed(
 }
 
 /**
- * Uzun süre: dönüş / mola / meşgul >20 dk.
- * thresholdMinutes verilirse geriye uyumluluk: yalnız dönüşte o eşik.
+ * Uzun süre: yalnız mola >25 dk. Dönüş / meşgul uzun süre Telegram'a gitmez.
+ * thresholdMinutes verilirse mola eşiği olarak kullanılır.
  */
 export function findLongStatusCouriers(
   json: unknown,
@@ -333,9 +345,9 @@ export function findLongStatusCouriers(
   if (!Array.isArray(list)) return [];
 
   const warehouseNames = new Map(warehouses.map((w) => [w.id, w.name]));
-  const returningOnly =
-    typeof thresholdMinutes === "number" ? thresholdMinutes * 60_000 : null;
-  const longThrMs = RETURNING_THRESHOLD_MINUTES * 60_000;
+  const thrMs =
+    (typeof thresholdMinutes === "number" ? thresholdMinutes : MOLA_LONG_THRESHOLD_MINUTES) *
+    60_000;
   const alerts: LongStatusCourierAlert[] = [];
 
   for (const item of list) {
@@ -354,8 +366,7 @@ export function findLongStatusCouriers(
     if (!wName) continue;
 
     const status = typeof rec.status === "number" ? rec.status : -1;
-    if (status !== 900 && status !== 200) continue;
-    if (returningOnly !== null && status !== 900) continue;
+    if (status !== 200) continue;
 
     if (typeof rec.statusLastChangedAt !== "string") continue;
     const changedMs = Date.parse(rec.statusLastChangedAt);
@@ -367,15 +378,9 @@ export function findLongStatusCouriers(
         ? rec.lastBusyOption.tr.trim()
         : undefined;
 
-    let kind: LongStatusKind;
-    if (status === 900) {
-      kind = "returning";
-    } else {
-      kind = classifyBusyReason(reason);
-    }
-    const thr = status === 900 && returningOnly !== null ? returningOnly : longThrMs;
-    // 20 dakikadan fazla
-    if (elapsedMs <= thr) continue;
+    const kind = classifyBusyReason(reason);
+    if (kind !== "mola") continue;
+    if (elapsedMs <= thrMs) continue;
 
     const courierName =
       typeof rec.name === "string" && rec.name.trim() ? rec.name.trim() : "Bilinmeyen kurye";
@@ -678,26 +683,12 @@ export function buildCourierAlertMessage(
   void sessionAlerts;
 
   if (shortages.length > 0) {
+    lines.push(shortageAlertMentionLine());
     lines.push(`🚨 <b>EKSİK KURYE UYARISI</b> (${timeStr})`, "");
     for (const s of shortages) appendWarehouseTypeBlock(lines, s);
   }
 
-  const returning = longStatusAlerts.filter((a) => a.kind === "returning");
   const molaLong = longStatusAlerts.filter((a) => a.kind === "mola");
-  const busyLong = longStatusAlerts.filter((a) => a.kind === "busy");
-
-  if (returning.length > 0) {
-    lines.push(
-      `⏱️ <b>DÖNÜŞTE UZUN SÜRE (+${RETURNING_THRESHOLD_MINUTES} dk)</b> (${timeStr})`,
-      ""
-    );
-    for (const a of returning) {
-      lines.push(
-        `• <b>${a.courierName}</b> (${a.warehouseName}) — Dönüşte: <b>${a.minutes} dk</b>`
-      );
-    }
-    lines.push("");
-  }
 
   if (molaLong.length > 0) {
     lines.push(
@@ -711,19 +702,6 @@ export function buildCourierAlertMessage(
       );
     }
     lines.push("");
-  }
-
-  if (busyLong.length > 0) {
-    lines.push(
-      `⚠️ <b>MEŞGULDE UZUN SÜRE (+${BUSY_LONG_THRESHOLD_MINUTES} dk)</b> (${timeStr})`,
-      ""
-    );
-    for (const a of busyLong) {
-      const reason = a.reason ? ` (${a.reason})` : "";
-      lines.push(
-        `• <b>${a.courierName}</b> (${a.warehouseName})${reason} — Meşgul: <b>${a.minutes} dk</b>`
-      );
-    }
   }
 
   return lines.join("\n").trim();
@@ -770,14 +748,23 @@ export function buildHourlyStatusMessage(
 export function buildDailySummaryMessage(
   day: string,
   shortageAccumMs: Record<string, number>,
-  warehouses: readonly FranchiseWarehouse[] = PICKER_STATS_WAREHOUSES
+  warehouses: readonly FranchiseWarehouse[] = PICKER_STATS_WAREHOUSES,
+  kind: "midday" | "eod" = "eod",
+  checkedAtIso?: string
 ): string {
-  const lines = [`🌙 <b>GÜNLÜK KURYE ÖZETİ</b> (${day})`, ""];
+  const timeStr = checkedAtIso ? formatIstanbulTime(checkedAtIso) : "";
+  const title =
+    kind === "midday"
+      ? `☀️ <b>GÜNLÜK KURYE ÖZETİ — GÜN ORTASI</b> (${day}${timeStr ? ` ${timeStr}` : ""})`
+      : `🌙 <b>GÜNLÜK KURYE ÖZETİ — GÜN SONU</b> (${day})`;
+  const until =
+    kind === "midday" ? "Bu saate kadar kurye eksik kaldığı süre" : "Gün boyunca kurye eksik kaldığı süre";
+  const lines = [title, until, ""];
   for (const w of warehouses) {
     const ms = shortageAccumMs[w.id] ?? 0;
     const minutes = Math.round(ms / 60_000);
     if (minutes <= 0) {
-      lines.push(`✅ <b>${w.name}</b> — eksiksiz kapandı`);
+      lines.push(`✅ <b>${w.name}</b> — eksik yok`);
     } else {
       const h = Math.floor(minutes / 60);
       const m = minutes % 60;
@@ -884,6 +871,7 @@ export async function checkAndAlertCourierShortage(options?: {
       morningLoginCouriers: [],
       hourlySent: false,
       dailySent: false,
+      middaySent: false,
       morningSent: false,
       alertSent: false,
       alertError: "quiet_hours",
@@ -897,8 +885,6 @@ export async function checkAndAlertCourierShortage(options?: {
 
   void options?.cityId; // geriye uyumluluk (eski cityId plan endpoint'i kalktı)
   const today = istanbulDayKey(new Date(now));
-  const hourKey = istanbulHourKey(new Date(now));
-
   const couriersJson = await gatewayJson(
     `${GATEWAY}/courier/filter`,
     {
@@ -918,12 +904,14 @@ export async function checkAndAlertCourierShortage(options?: {
   if (state.day && state.day !== today) {
     if (state.lastDailyReportDay !== state.day) {
       previousDayForReport = state.day;
-      dailyMessage = buildDailySummaryMessage(state.day, state.shortageAccumMs);
+      dailyMessage = buildDailySummaryMessage(state.day, state.shortageAccumMs, PICKER_STATS_WAREHOUSES, "eod");
     }
     const keepDaily = state.lastDailyReportDay;
+    const keepMidday = state.lastMiddayReportDay;
     const keepCouriers = state.couriers;
     state = emptyCourierMonitorState(today);
     state.lastDailyReportDay = keepDaily;
+    state.lastMiddayReportDay = keepMidday;
     // Giriş/çıkış spam olmasın: gün değişiminde login baseline korunur
     state.couriers = keepCouriers;
   }
@@ -952,7 +940,7 @@ export async function checkAndAlertCourierShortage(options?: {
   const deltaMs =
     Number.isFinite(lastTickMs) && now > lastTickMs
       ? Math.min(now - lastTickMs, 120_000)
-      : 20_000;
+      : 60_000;
   for (const id of PICKER_STATS_WAREHOUSE_IDS) {
     const snap = warehouses.find((w) => w.warehouseId === id);
     const isShort = !!(snap && (snap.shortage > 0 || snap.typeShortages.length > 0));
@@ -981,25 +969,25 @@ export async function checkAndAlertCourierShortage(options?: {
   if (shortages.length === 0) state.lastShortageFingerprint = null;
   else if (shortageChanged) state.lastShortageFingerprint = fp;
 
-  // Saatlik
-  let hourlyMessage: string | null = null;
-  if (state.lastHourlyKey !== hourKey) {
-    hourlyMessage = buildHourlyStatusMessage(warehouses, checkedAt);
-    state.lastHourlyKey = hourKey;
+  const hourNow = istanbulHourNumber(new Date(now));
+
+  // 12:00 gün ortası özet (günde bir) — bu tick'teki eksik süre eklendikten sonra
+  let middayMessage: string | null = null;
+  if (hourNow >= MIDDAY_SUMMARY_HOUR && state.lastMiddayReportDay !== today) {
+    middayMessage = buildDailySummaryMessage(
+      today,
+      state.shortageAccumMs,
+      PICKER_STATS_WAREHOUSES,
+      "midday",
+      checkedAt
+    );
   }
 
-  // 08:00 gün başı giriş listesi (günde bir)
   const morningLoginCouriers = listLoggedInCouriers(couriersJson);
-  let morningMessage: string | null = null;
-  const hourNow = istanbulHourNumber(new Date(now));
-  if (hourNow >= MORNING_LOGIN_HOUR && state.lastMorningReportDay !== today) {
-    morningMessage = buildMorningLoginMessage(morningLoginCouriers, checkedAt);
-  }
 
   const messages: string[] = [];
   if (dailyMessage) messages.push(dailyMessage);
-  if (morningMessage) messages.push(morningMessage);
-  if (hourlyMessage) messages.push(hourlyMessage);
+  if (middayMessage) messages.push(middayMessage);
 
   const eventMsg = buildCourierAlertMessage(
     shortageChanged ? shortages : [],
@@ -1012,9 +1000,10 @@ export async function checkAndAlertCourierShortage(options?: {
 
   let alertSent = false;
   let alertError: string | undefined;
-  let hourlySent = false;
+  const hourlySent = false;
   let dailySent = false;
-  let morningSent = false;
+  let middaySent = false;
+  const morningSent = false;
 
   const shouldPersist = !options?.skipState && !options?.dryRun;
 
@@ -1027,10 +1016,9 @@ export async function checkAndAlertCourierShortage(options?: {
         dailySent = true;
         state.lastDailyReportDay = previousDayForReport;
       }
-      if (hourlyMessage) hourlySent = true;
-      if (morningMessage) {
-        morningSent = true;
-        state.lastMorningReportDay = today;
+      if (middayMessage) {
+        middaySent = true;
+        state.lastMiddayReportDay = today;
       }
     }
   }
@@ -1053,6 +1041,7 @@ export async function checkAndAlertCourierShortage(options?: {
     morningLoginCouriers,
     hourlySent,
     dailySent,
+    middaySent,
     morningSent,
     alertSent,
     ...(alertError ? { alertError } : {}),
