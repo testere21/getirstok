@@ -42,7 +42,7 @@ import { ListSkeleton } from "./components/ListSkeleton";
 import { EmptyState } from "./components/EmptyState";
 import { ErrorMessage } from "./components/ErrorMessage";
 import { Toast, type ToastType } from "./components/Toast";
-import { deleteStockItem, subscribeStockItems } from "@/app/lib/stockService";
+import { deleteStockItem, subscribeStockItems, updateStockItem } from "@/app/lib/stockService";
 import { ExpiringProductNotification } from "./components/ExpiringProductNotification";
 import { ExpiringProductModal } from "./components/ExpiringProductModal";
 import { ConfirmModal } from "./components/ConfirmModal";
@@ -55,7 +55,7 @@ import { PickingOrdersModal } from "./components/PickingOrdersTabContent";
 import { subscribePickingOrders } from "@/app/lib/pickingOrderStore";
 import { isPickingOrderExpired, type PickingOrder } from "@/app/lib/pickingOrders";
 import { DpsHeaderSummary } from "./components/DpsHeaderSummary";
-import type { SayimPair } from "@/app/lib/sayimMatch";
+import type { SayimGroup } from "@/app/lib/sayimMatch";
 import type { StockItemWithId, ExpiringProductWithId } from "@/app/lib/types";
 import { formatDateTime, formatTryPriceTRY } from "@/app/lib/utils";
 import {
@@ -1102,23 +1102,35 @@ export default function Home() {
   }, [displayItems, selectedStockIds]);
 
   /**
-   * Sayım: onaylanan change. Tutar bazlı kapatmada iki kaydın da miktarı
-   * sıfırlandığı için ikisi de silinir; kısmi düşme diye bir durum yok.
+   * Sayım: eşleşen adetler kapanır. Kayıt tamamen eşleştiyse silinir;
+   * kısmi eşleşmede kalan adet listede durur.
    */
-  const handleSayimChange = useCallback(async (pair: SayimPair) => {
+  const handleSayimChange = useCallback(async (group: SayimGroup) => {
     const targets = [
-      { id: pair.extra.id, label: "fazla" },
-      { id: pair.missing.id, label: "eksik" },
+      ...group.extras.map((c) => ({
+        id: c.id,
+        label: "fazla" as const,
+        closeQty: c.quantity,
+        remain: Math.max(0, c.sourceQuantity - c.quantity),
+      })),
+      ...group.missings.map((c) => ({
+        id: c.id,
+        label: "eksik" as const,
+        closeQty: c.quantity,
+        remain: Math.max(0, c.sourceQuantity - c.quantity),
+      })),
     ];
     const results = await Promise.allSettled(
-      // Tek tek "ürün silindi" yerine aşağıda tek bir change bildirimi gidiyor
-      targets.map((t) => deleteStockItem(t.id, { skipTelegram: true }))
+      targets.map((t) =>
+        t.remain > 0
+          ? updateStockItem(t.id, { quantity: t.remain }, { skipTelegram: true })
+          : deleteStockItem(t.id, { skipTelegram: true })
+      )
     );
     const failed = targets.filter((_, i) => results[i].status === "rejected");
 
-    // Hiç silme olmadıysa panelde bir şey değişmedi, bildirim de gitmesin
     if (failed.length < targets.length) {
-      const side = (c: SayimPair["extra"]) => ({
+      const side = (c: (typeof group.extras)[number]) => ({
         name: c.name,
         barcode: c.barcode,
         quantity: c.quantity,
@@ -1129,26 +1141,30 @@ export default function Home() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          category: pair.category,
-          extra: side(pair.extra),
-          missing: side(pair.missing),
-          net: pair.net,
+          category: group.category,
+          extras: group.extras.map(side),
+          missings: group.missings.map(side),
+          net: group.net,
           warning: failed.length
-            ? `${failed[0].label} kaydı silinemedi, elle kontrol edin.`
+            ? `${failed[0].label} kaydı kapanamadı, elle kontrol edin.`
             : undefined,
         }),
       }).catch(() => null);
     }
 
     if (failed.length === 0) {
+      const deletedIds = targets.filter((t) => t.remain <= 0).map((t) => t.id);
       setSelectedStockIds((prev) => {
-        if (!targets.some((t) => prev.has(t.id))) return prev;
+        if (!deletedIds.some((id) => prev.has(id))) return prev;
         const next = new Set(prev);
-        for (const t of targets) next.delete(t.id);
+        for (const id of deletedIds) next.delete(id);
         return next;
       });
+      const partial = targets.filter((t) => t.remain > 0).length;
       setSuccessModalMessage(
-        `Change uygulandı, iki kayıt da silindi. Net etki: ${formatTryPriceTRY(pair.net)}`
+        partial > 0
+          ? `Change uygulandı. Net etki: ${formatTryPriceTRY(group.net)}. ${partial} kayıtta kalan adet listede duruyor.`
+          : `Change uygulandı, ${targets.length} kayıt silindi. Net etki: ${formatTryPriceTRY(group.net)}`
       );
       return;
     }
@@ -1156,8 +1172,8 @@ export default function Home() {
     setToast({
       message:
         failed.length === targets.length
-          ? "Change uygulanamadı, hiçbir kayıt silinemedi. Liste değişmedi."
-          : `${failed[0].label} kaydı silinemedi; diğer kayıt silindi. Kalan kaydı elle kontrol edin.`,
+          ? "Change uygulanamadı, hiçbir kayıt güncellenemedi. Liste değişmedi."
+          : `${failed[0].label} kaydı kapanamadı; diğerleri uygulandı. Kalan kaydı elle kontrol edin.`,
       type: "error",
     });
   }, []);
@@ -1970,11 +1986,15 @@ export default function Home() {
               <ListSkeleton />
             ) : activeTab === "sayim" ? (
               <SayimTabContent
+                key={warehouseId}
                 warehouseId={warehouseId}
                 missingItems={missingItems}
                 extraItems={extraItems}
                 catalogByBarcode={catalogByBarcode}
                 onApplyChange={handleSayimChange}
+                onCatalogReload={() => {
+                  void reloadCatalogProducts();
+                }}
               />
             ) : (
               <div className="flex min-h-[8rem] flex-col">

@@ -254,8 +254,8 @@ export interface SayimChangeTelegramSide {
 
 export interface SayimChangeTelegramPayload {
   category: string;
-  extra: SayimChangeTelegramSide;
-  missing: SayimChangeTelegramSide;
+  extras: SayimChangeTelegramSide[];
+  missings: SayimChangeTelegramSide[];
   /** fazla tutarı - eksik tutarı */
   net: number;
   /** Kısmi başarıda kullanıcıya düşen uyarı (bir kayıt silinemediyse) */
@@ -264,33 +264,42 @@ export interface SayimChangeTelegramPayload {
 
 /**
  * Sayım sekmesindeki change işlemi bildirimi.
- * Change'de iki kayıt birlikte kapandığı için tek tek "ürün silindi"
+ * Gruptaki kayıtlar birlikte kapandığı için tek tek "ürün silindi"
  * mesajları yerine bu toplu mesaj gönderilir.
  */
 export function buildSayimChangeMessage(
   payload: SayimChangeTelegramPayload
 ): string {
-  const side = (label: string, s: SayimChangeTelegramSide): string[] => [
-    `${label}: ${s.name.trim() || "-"}`,
-    `Barkod: ${s.barcode.trim() || "-"}`,
-    `Miktar: ${s.quantity} × ${formatTryPriceTRY(
-      s.unitPrice
-    )} = ${formatTryPriceTRY(s.total)}`,
-  ];
+  const sideLines = (label: string, items: SayimChangeTelegramSide[]): string[] => {
+    const lines: string[] = [];
+    items.forEach((s, i) => {
+      const prefix = items.length > 1 ? `${label} ${i + 1}` : label;
+      lines.push(
+        `${prefix}: ${s.name.trim() || "-"}`,
+        `Barkod: ${s.barcode.trim() || "-"}`,
+        `Miktar: ${s.quantity} × ${formatTryPriceTRY(
+          s.unitPrice
+        )} = ${formatTryPriceTRY(s.total)}`
+      );
+      if (i < items.length - 1) lines.push("");
+    });
+    return lines;
+  };
 
   const netLabel =
     payload.net > 0 ? "kâr" : payload.net < 0 ? "zarar" : "başabaş";
   const netAmount = `${payload.net > 0 ? "+" : ""}${formatTryPriceTRY(
     payload.net
   )}`;
+  const recordCount = payload.extras.length + payload.missings.length;
 
   const lines = ["🔁 SAYIM İLE ÜRÜN DÜZENLENDİ"];
   const category = payload.category.trim();
   if (category) lines.push(`Kategori: ${category}`);
   lines.push("");
-  lines.push(...side("Fazla", payload.extra));
+  lines.push(...sideLines("Fazla", payload.extras));
   lines.push("");
-  lines.push(...side("Eksik", payload.missing));
+  lines.push(...sideLines("Eksik", payload.missings));
   lines.push("");
   lines.push(`Toplam fark: ${netAmount} (${netLabel})`);
 
@@ -298,7 +307,11 @@ export function buildSayimChangeMessage(
   if (warning) {
     lines.push(`⚠️ ${warning}`);
   } else {
-    lines.push("İki kayıt da panelden silindi.");
+    lines.push(
+      recordCount === 2
+        ? "İki kayıt da panelden silindi."
+        : `${recordCount} kayıt panelden silindi.`
+    );
   }
 
   return lines.join("\n");

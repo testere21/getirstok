@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeftRight, Boxes, Package, X } from "lucide-react";
 import { BarcodeImage } from "./BarcodeImage";
 import { formatTryPriceTRY } from "@/app/lib/utils";
-import type { SayimCandidate, SayimPair } from "@/app/lib/sayimMatch";
+import type { SayimCandidate, SayimGroup } from "@/app/lib/sayimMatch";
 
 interface SayimChangeModalProps {
   /** Seçili depo: raf stoğu bu deponun stoğundan okunur */
   warehouseId: string;
   /** null ise pencere kapalı */
-  pair: SayimPair | null;
+  group: SayimGroup | null;
   applying: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -96,8 +96,10 @@ function SayimChangeSide({
             {candidate.name || "İsimsiz ürün"}
           </p>
           <p className="mt-0.5 text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
-            {candidate.quantity} adet ×{" "}
-            {formatTryPriceTRY(candidate.unitPrice)}
+            {candidate.sourceQuantity > candidate.quantity
+              ? `${candidate.quantity}/${candidate.sourceQuantity} adet`
+              : `${candidate.quantity} adet`}{" "}
+            × {formatTryPriceTRY(candidate.unitPrice)}
           </p>
           <GetirStockChip loading={stockLoading} stock={stock} />
         </div>
@@ -113,7 +115,7 @@ function SayimChangeSide({
 
 export function SayimChangeModal({
   warehouseId,
-  pair,
+  group,
   applying,
   onClose,
   onConfirm,
@@ -123,28 +125,40 @@ export function SayimChangeModal({
   const [stocks, setStocks] = useState<Record<string, number | null>>({});
   const [stockLoading, setStockLoading] = useState(false);
 
-  const open = pair !== null;
-  const extraBarcode = pair?.extra.barcode ?? "";
-  const missingBarcode = pair?.missing.barcode ?? "";
+  const open = group !== null;
+  const barcodesKey = useMemo(() => {
+    if (!group) return "";
+    return [...group.extras, ...group.missings]
+      .map((c) => c.barcode)
+      .filter(Boolean)
+      .sort()
+      .join("|");
+  }, [group]);
+  const recordCount = group
+    ? group.extras.length + group.missings.length
+    : 0;
+  const hasPartial = group
+    ? [...group.extras, ...group.missings].some((c) => c.sourceQuantity > c.quantity)
+    : false;
 
   useEffect(() => {
-    if (!pair) return;
+    if (!group) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !applying) onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pair, applying, onClose]);
+  }, [group, applying, onClose]);
 
   // Pencere her açılışta ilk adımdan başlar
   useEffect(() => {
     setConfirming(false);
-  }, [open, extraBarcode, missingBarcode]);
+  }, [open, barcodesKey]);
 
-  // Güncel raf stoğu: iki barkod için tek istek
   useEffect(() => {
-    if (!extraBarcode && !missingBarcode) return;
+    if (!barcodesKey) return;
 
+    const barcodes = [...new Set(barcodesKey.split("|").filter(Boolean))];
     const controller = new AbortController();
     setStocks({});
     setStockLoading(true);
@@ -153,7 +167,7 @@ export function SayimChangeModal({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        barcodes: [extraBarcode, missingBarcode].filter(Boolean),
+        barcodes,
         warehouseId,
       }),
       signal: controller.signal,
@@ -171,14 +185,14 @@ export function SayimChangeModal({
       });
 
     return () => controller.abort();
-  }, [extraBarcode, missingBarcode, warehouseId]);
+  }, [barcodesKey, warehouseId]);
 
-  if (!pair) return null;
+  if (!group) return null;
 
   const netTone =
-    pair.net > 0
+    group.net > 0
       ? "text-emerald-600 dark:text-emerald-400"
-      : pair.net < 0
+      : group.net < 0
         ? "text-red-600 dark:text-red-400"
         : "text-zinc-700 dark:text-zinc-200";
 
@@ -209,7 +223,7 @@ export function SayimChangeModal({
               Change&apos;i uygula
             </h2>
             <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-              {pair.category} · barkodları okutup panelde değişimi yapabilirsiniz
+              {group.category} · barkodları okutup panelde değişimi yapabilirsiniz
             </p>
           </div>
           <button
@@ -225,18 +239,24 @@ export function SayimChangeModal({
 
         <div className="min-h-0 flex-1 overflow-auto p-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <SayimChangeSide
-              side="extra"
-              candidate={pair.extra}
-              stockLoading={stockLoading}
-              stock={stocks[pair.extra.barcode]}
-            />
-            <SayimChangeSide
-              side="missing"
-              candidate={pair.missing}
-              stockLoading={stockLoading}
-              stock={stocks[pair.missing.barcode]}
-            />
+            {group.extras.map((c) => (
+              <SayimChangeSide
+                key={c.id}
+                side="extra"
+                candidate={c}
+                stockLoading={stockLoading}
+                stock={stocks[c.barcode]}
+              />
+            ))}
+            {group.missings.map((c) => (
+              <SayimChangeSide
+                key={c.id}
+                side="missing"
+                candidate={c}
+                stockLoading={stockLoading}
+                stock={stocks[c.barcode]}
+              />
+            ))}
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-zinc-100 px-3 py-2.5 dark:bg-zinc-800">
@@ -244,14 +264,15 @@ export function SayimChangeModal({
               Net etki
             </span>
             <span className={`text-lg font-bold tabular-nums ${netTone}`}>
-              {pair.net > 0 ? "+" : ""}
-              {formatTryPriceTRY(pair.net)}
+              {group.net > 0 ? "+" : ""}
+              {formatTryPriceTRY(group.net)}
             </span>
           </div>
 
           <p className="mt-2 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-            Onayladığınızda iki kaydın da miktarı tamamen kapandığı için her
-            ikisi de panelden silinecek.
+            {hasPartial
+              ? `Onayladığınızda eşleşen adetler kapanır. Kalan adet eksik/fazla listesinde durur (${recordCount} satır).`
+              : `Onayladığınızda gruptaki ${recordCount} kaydın da miktarı tamamen kapandığı için hepsi panelden silinecek.`}
           </p>
         </div>
 
@@ -260,8 +281,9 @@ export function SayimChangeModal({
             <div className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100">
               <AlertTriangle className="mt-px size-4 shrink-0" aria-hidden />
               <span>
-                Emin misiniz? İki kayıt da panelden silinecek ve bu işlem geri
-                alınamaz.
+                Emin misiniz? Eşleşen adetler kapanacak
+                {hasPartial ? ", kalan adet listede duracak" : ""} ve bu işlem
+                geri alınamaz.
               </span>
             </div>
           )}

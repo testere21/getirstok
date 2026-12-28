@@ -1,22 +1,27 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, ChevronDown, Package, Scale } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, Package, Scale, X } from "lucide-react";
 import { EmptyState } from "./EmptyState";
 import { SayimChangeModal } from "./SayimChangeModal";
 import { formatTryPriceTRY } from "@/app/lib/utils";
 import {
   SAYIM_DEFAULT_LOSS_LIMIT_TRY,
+  groupKey,
   matchSayimItems,
   summarizeSayimResult,
   type SayimCandidate,
-  type SayimPair,
+  type SayimGroup,
   type SayimSkipped,
 } from "@/app/lib/sayimMatch";
+import { upsertSupplementalCatalogProduct } from "@/app/lib/supplementalCatalogProductService";
 import type { CatalogProduct, StockItemWithId } from "@/app/lib/types";
 
 const LOSS_LIMIT_STORAGE_KEY = "getirstok.sayim.lossLimitTry";
 const DEPTH_STORAGE_KEY = "getirstok.sayim.depth";
+const CATEGORY_OVERRIDE_STORAGE_KEY = "getirstok.sayim.categoryByBarcode.v2";
+const CATEGORY_OVERRIDE_STORAGE_KEY_LEGACY =
+  "getirstok.sayim.categoryByBarcode";
 
 type SayimDepth = "main" | "sub";
 
@@ -27,13 +32,81 @@ interface SayimTabContentProps {
   extraItems: StockItemWithId[];
   /** Ana + alternatif barkodları içeren katalog haritası */
   catalogByBarcode: Map<string, CatalogProduct>;
-  /** Onaylanan change'i uygular: iki kaydı da siler. Hata durumunda kendisi bildirir. */
-  onApplyChange: (pair: SayimPair) => Promise<void>;
+  /** Onaylanan change'i uygular: gruptaki tüm kayıtları siler. Hata durumunda kendisi bildirir. */
+  onApplyChange: (group: SayimGroup) => Promise<void>;
+  /** Katalog kategorisi kaydedilince üst bileşen kataloğu yenilesin */
+  onCatalogReload?: () => void;
 }
 
-/** React key ve "uygulanıyor" takibi için çiftin kimliği */
-function pairKey(pair: SayimPair): string {
-  return `${pair.missing.id}-${pair.extra.id}`;
+type CategoryOverride = { category: string; subCategory?: string };
+
+function encodeCategoryValue(category: string, subCategory?: string): string {
+  return `${category}\t${subCategory ?? ""}`;
+}
+
+function parseCategoryValue(value: string): CategoryOverride | null {
+  const tab = value.indexOf("\t");
+  if (tab < 0) return null;
+  const category = value.slice(0, tab).trim();
+  const subCategory = value.slice(tab + 1).trim();
+  if (!category) return null;
+  return subCategory ? { category, subCategory } : { category };
+}
+
+function buildCategorySelectGroups(catalog: Map<string, CatalogProduct>): {
+  label: string;
+  options: { value: string; label: string }[];
+}[] {
+  const byMain = new Map<string, Set<string>>();
+  for (const p of catalog.values()) {
+    const category = p.category?.trim();
+    if (!category) continue;
+    let subs = byMain.get(category);
+    if (!subs) {
+      subs = new Set();
+      byMain.set(category, subs);
+    }
+    const sub = p.subCategory?.trim();
+    if (sub) subs.add(sub);
+  }
+  return [...byMain.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0], "tr"))
+    .map(([label, subs]) => ({
+      label,
+      options: [
+        { value: encodeCategoryValue(label), label: `${label} (ana)` },
+        ...[...subs]
+          .sort((a, b) => a.localeCompare(b, "tr"))
+          .map((sub) => ({
+            value: encodeCategoryValue(label, sub),
+            label: sub,
+          })),
+      ],
+    }));
+}
+
+function readCategoryOverrides(): Record<string, CategoryOverride> {
+  try {
+    const raw = window.localStorage.getItem(CATEGORY_OVERRIDE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return {};
+    const out: Record<string, CategoryOverride> = {};
+    for (const [key, val] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!val || typeof val !== "object") continue;
+      const rec = val as { category?: unknown; subCategory?: unknown };
+      if (typeof rec.category !== "string" || !rec.category.trim()) continue;
+      out[key] = {
+        category: rec.category.trim(),
+        ...(typeof rec.subCategory === "string" && rec.subCategory.trim()
+          ? { subCategory: rec.subCategory.trim() }
+          : {}),
+      };
+    }
+    return out;
+  } catch {
+    return {};
+  }
 }
 
 const SKIP_REASON_LABEL: Record<SayimSkipped["reason"], string> = {
@@ -96,7 +169,10 @@ function SayimSideRow({
         </span>
       </div>
       <span className="shrink-0 pl-1 text-xs tabular-nums text-zinc-600 sm:pl-0 sm:text-sm dark:text-zinc-300">
-        {candidate.quantity} ad × {formatTryPriceTRY(candidate.unitPrice)} ={" "}
+        {candidate.sourceQuantity > candidate.quantity
+          ? `${candidate.quantity}/${candidate.sourceQuantity} ad`
+          : `${candidate.quantity} ad`}{" "}
+        × {formatTryPriceTRY(candidate.unitPrice)} ={" "}
         <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
           {formatTryPriceTRY(candidate.total)}
         </strong>
@@ -105,40 +181,50 @@ function SayimSideRow({
   );
 }
 
-function SayimPairCard({
-  pair,
+function SayimGroupCard({
+  group,
   applying,
   onRequestChange,
 }: {
-  pair: SayimPair;
+  group: SayimGroup;
   applying: boolean;
-  onRequestChange: (pair: SayimPair) => void;
+  onRequestChange: (group: SayimGroup) => void;
 }) {
+  const recordCount = group.extras.length + group.missings.length;
+  const hasPartial = [...group.extras, ...group.missings].some(
+    (c) => c.sourceQuantity > c.quantity
+  );
   return (
     <li className="rounded-xl border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-700 dark:bg-zinc-800">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="truncate rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
-          {pair.category}
+          {group.category}
         </span>
         <span
-          className={`shrink-0 text-sm font-bold tabular-nums ${netToneClass(pair.net)}`}
+          className={`shrink-0 text-sm font-bold tabular-nums ${netToneClass(group.net)}`}
         >
-          {formatNet(pair.net)}
+          {formatNet(group.net)}
         </span>
       </div>
 
       <div className="space-y-1.5">
-        <SayimSideRow side="extra" candidate={pair.extra} />
-        <SayimSideRow side="missing" candidate={pair.missing} />
+        {group.extras.map((c) => (
+          <SayimSideRow key={c.id} side="extra" candidate={c} />
+        ))}
+        {group.missings.map((c) => (
+          <SayimSideRow key={c.id} side="missing" candidate={c} />
+        ))}
       </div>
 
       <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 dark:border-zinc-700/60">
         <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-          İki kayıt da tamamen kapanır
+          {hasPartial
+            ? `Eşleşen adetler kapanır, kalan listede durur (${recordCount})`
+            : `Gruptaki kayıtlar kapanır (${recordCount})`}
         </span>
         <button
           type="button"
-          onClick={() => onRequestChange(pair)}
+          onClick={() => onRequestChange(group)}
           disabled={applying}
           className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
         >
@@ -230,11 +316,20 @@ export function SayimTabContent({
   extraItems,
   catalogByBarcode,
   onApplyChange,
+  onCatalogReload,
 }: SayimTabContentProps) {
   const [lossLimit, setLossLimit] = useState(SAYIM_DEFAULT_LOSS_LIMIT_TRY);
   const [depth, setDepth] = useState<SayimDepth>("sub");
-  const [confirmPair, setConfirmPair] = useState<SayimPair | null>(null);
+  const [confirmGroup, setConfirmGroup] = useState<SayimGroup | null>(null);
   const [applyingKey, setApplyingKey] = useState<string | null>(null);
+  const [categoryOverrides, setCategoryOverrides] = useState<
+    Record<string, CategoryOverride>
+  >({});
+  const [savingBarcode, setSavingBarcode] = useState<string | null>(null);
+  const [pendingCategory, setPendingCategory] = useState<{
+    row: SayimSkipped;
+    value: string;
+  } | null>(null);
 
   // Ayarlar mount sonrası okunur; sunucu render'ı ile uyumsuzluk olmasın.
   useEffect(() => {
@@ -246,6 +341,12 @@ export function SayimTabContent({
       }
       const storedDepth = window.localStorage.getItem(DEPTH_STORAGE_KEY);
       if (storedDepth === "main" || storedDepth === "sub") setDepth(storedDepth);
+      try {
+        window.localStorage.removeItem(CATEGORY_OVERRIDE_STORAGE_KEY_LEGACY);
+      } catch {
+        /* yok sayılır */
+      }
+      setCategoryOverrides(readCategoryOverrides());
     } catch {
       /* localStorage kapalı olabilir */
     }
@@ -275,6 +376,14 @@ export function SayimTabContent({
 
     return matchSayimItems(withImage(missingItems), withImage(extraItems), {
       categoryOf: (barcode) => {
+        const key = normalizeBarcode(barcode);
+        const override = categoryOverrides[key] ?? categoryOverrides[barcode];
+        if (override) {
+          if (depth === "sub") {
+            return override.subCategory ?? override.category;
+          }
+          return override.category;
+        }
         const product = lookup(barcode);
         if (!product) return null;
         if (depth === "sub") {
@@ -285,23 +394,68 @@ export function SayimTabContent({
       priceOf: (barcode) => lookup(barcode)?.price ?? null,
       lossLimitTry: lossLimit,
     });
-  }, [missingItems, extraItems, catalogByBarcode, depth, lossLimit]);
+  }, [missingItems, extraItems, catalogByBarcode, depth, lossLimit, categoryOverrides]);
 
   const summary = useMemo(() => summarizeSayimResult(result), [result]);
 
-  const withinLimitPairs = useMemo(
-    () => result.pairs.filter((p) => !p.exceedsLimit),
-    [result.pairs]
+  const withinLimitGroups = useMemo(
+    () => result.groups.filter((g) => !g.exceedsLimit),
+    [result.groups]
   );
-  const exceedingPairs = useMemo(
-    () => result.pairs.filter((p) => p.exceedsLimit),
-    [result.pairs]
+  const exceedingGroups = useMemo(
+    () => result.groups.filter((g) => g.exceedsLimit),
+    [result.groups]
   );
 
-  const applyConfirmedPair = async (pair: SayimPair) => {
-    setApplyingKey(pairKey(pair));
+  const categorySelectGroups = useMemo(
+    () => buildCategorySelectGroups(catalogByBarcode),
+    [catalogByBarcode]
+  );
+
+  const assignCategory = async (row: SayimSkipped, value: string) => {
+    const parsed = parseCategoryValue(value);
+    const barcode = normalizeBarcode(row.barcode);
+    if (!parsed || !barcode) return;
+
+    setCategoryOverrides((prev) => {
+      const next = { ...prev, [barcode]: parsed };
+      try {
+        window.localStorage.setItem(CATEGORY_OVERRIDE_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* yok sayılır */
+      }
+      return next;
+    });
+
+    setSavingBarcode(barcode);
     try {
-      await onApplyChange(pair);
+      const existing =
+        catalogByBarcode.get(row.barcode) ?? catalogByBarcode.get(barcode);
+      await upsertSupplementalCatalogProduct(
+        {
+          name: existing?.name?.trim() || row.name || "İsimsiz ürün",
+          barcode,
+          imageUrl: existing?.imageUrl,
+          productId: existing?.productId,
+          price: existing?.price,
+          category: parsed.category,
+          subCategory: parsed.subCategory,
+          storageType: existing?.storageType,
+        },
+        "manual_add"
+      );
+      onCatalogReload?.();
+    } catch (err) {
+      console.error("[sayim] kategori kaydedilemedi:", err);
+    } finally {
+      setSavingBarcode(null);
+    }
+  };
+
+  const applyConfirmedGroup = async (group: SayimGroup) => {
+    setApplyingKey(groupKey(group));
+    try {
+      await onApplyChange(group);
     } finally {
       setApplyingKey(null);
     }
@@ -359,7 +513,7 @@ export function SayimTabContent({
 
         <span className="ml-auto text-xs text-zinc-600 dark:text-zinc-300">
           <strong className="tabular-nums">{summary.withinLimitCount}</strong>{" "}
-          çift · net{" "}
+          eşleşme · net{" "}
           <strong className={`tabular-nums ${netToneClass(summary.netTotal)}`}>
             {formatNet(summary.netTotal)}
           </strong>
@@ -368,44 +522,44 @@ export function SayimTabContent({
 
       {/* Eşleşmeler */}
       <div className="sm:min-h-0 sm:flex-1 sm:overflow-auto">
-        {withinLimitPairs.length === 0 ? (
+        {withinLimitGroups.length === 0 ? (
           <EmptyState
             title={
               hasAnyInput
-                ? "Eşleşen çift bulunamadı"
+                ? "Eşleşen grup bulunamadı"
                 : "Sayım için kayıt yok"
             }
             message={
               hasAnyInput
-                ? "Aynı kategoride, zarar sınırı içinde kalan bir eksik/fazla çifti çıkmadı. Zarar sınırını artırabilir veya aşağıdaki bölümlere bakabilirsiniz."
+                ? "Aynı kategoride, zarar sınırı içinde kalan bir eksik/fazla grubu çıkmadı. Zarar sınırını artırabilir veya aşağıdaki bölümlere bakabilirsiniz."
                 : "Eksik ve fazla ürün ekledikçe aynı kategorideki kayıtlar burada karşılaştırılır."
             }
             icon={Scale}
           />
         ) : (
           <ul className="space-y-2 p-3">
-            {withinLimitPairs.map((pair) => (
-              <SayimPairCard
-                key={pairKey(pair)}
-                pair={pair}
-                applying={applyingKey === pairKey(pair)}
-                onRequestChange={setConfirmPair}
+            {withinLimitGroups.map((group) => (
+              <SayimGroupCard
+                key={groupKey(group)}
+                group={group}
+                applying={applyingKey === groupKey(group)}
+                onRequestChange={setConfirmGroup}
               />
             ))}
           </ul>
         )}
 
         <CollapsibleSection
-          title="Zarar sınırını aşan çiftler"
-          count={exceedingPairs.length}
+          title="Zarar sınırını aşan eşleşmeler"
+          count={exceedingGroups.length}
         >
           <ul className="space-y-2">
-            {exceedingPairs.map((pair) => (
-              <SayimPairCard
-                key={pairKey(pair)}
-                pair={pair}
-                applying={applyingKey === pairKey(pair)}
-                onRequestChange={setConfirmPair}
+            {exceedingGroups.map((group) => (
+              <SayimGroupCard
+                key={groupKey(group)}
+                group={group}
+                applying={applyingKey === groupKey(group)}
+                onRequestChange={setConfirmGroup}
               />
             ))}
           </ul>
@@ -432,45 +586,192 @@ export function SayimTabContent({
           count={result.skipped.length}
         >
           <ul className="space-y-1">
-            {result.skipped.map((s) => (
-              <li
-                key={`${s.type}-${s.id}`}
-                className="flex items-center justify-between gap-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs dark:bg-amber-950/30"
-              >
-                <span className="min-w-0 truncate text-zinc-800 dark:text-zinc-200">
-                  <span
-                    className="mr-1.5 font-semibold"
-                    style={{
-                      color:
-                        s.type === "extra"
-                          ? "var(--color-extra)"
-                          : "var(--color-missing)",
-                    }}
-                  >
-                    {s.type === "extra" ? "Fazla" : "Eksik"}
+            {result.skipped.map((s) => {
+              const barcode = normalizeBarcode(s.barcode);
+              const canPickCategory =
+                s.reason === "no_category" && barcode.length >= 6;
+              return (
+                <li
+                  key={`${s.type}-${s.id}`}
+                  className="flex flex-col gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-2 dark:bg-amber-950/30"
+                >
+                  <span className="min-w-0 truncate text-zinc-800 dark:text-zinc-200">
+                    <span
+                      className="mr-1.5 font-semibold"
+                      style={{
+                        color:
+                          s.type === "extra"
+                            ? "var(--color-extra)"
+                            : "var(--color-missing)",
+                      }}
+                    >
+                      {s.type === "extra" ? "Fazla" : "Eksik"}
+                    </span>
+                    {s.name || "İsimsiz ürün"}
                   </span>
-                  {s.name || "İsimsiz ürün"}
-                </span>
-                <span className="shrink-0 font-medium text-amber-700 dark:text-amber-400">
-                  {SKIP_REASON_LABEL[s.reason]}
-                </span>
-              </li>
-            ))}
+                  {canPickCategory ? (
+                    <select
+                      aria-label={`${s.name || "Ürün"} için kategori seç`}
+                      disabled={savingBarcode === barcode}
+                      defaultValue=""
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        e.target.value = "";
+                        if (value) setPendingCategory({ row: s, value });
+                      }}
+                      className="max-w-full shrink-0 rounded-md border border-amber-300 bg-white px-2 py-1 text-[11px] text-zinc-800 dark:border-amber-800 dark:bg-zinc-900 dark:text-zinc-100"
+                    >
+                      <option value="" disabled>
+                        {savingBarcode === barcode
+                          ? "Kaydediliyor…"
+                          : "Kategori seç"}
+                      </option>
+                      {categorySelectGroups.map((group) => (
+                        <optgroup key={group.label} label={group.label}>
+                          {group.options.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="shrink-0 font-medium text-amber-700 dark:text-amber-400">
+                      {SKIP_REASON_LABEL[s.reason]}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </CollapsibleSection>
       </div>
 
       <SayimChangeModal
         warehouseId={warehouseId}
-        pair={confirmPair}
-        applying={confirmPair !== null && applyingKey === pairKey(confirmPair)}
-        onClose={() => setConfirmPair(null)}
+        group={confirmGroup}
+        applying={confirmGroup !== null && applyingKey === groupKey(confirmGroup)}
+        onClose={() => setConfirmGroup(null)}
         onConfirm={() => {
-          if (!confirmPair) return;
-          const pair = confirmPair;
-          void applyConfirmedPair(pair).then(() => setConfirmPair(null));
+          if (!confirmGroup) return;
+          const group = confirmGroup;
+          void applyConfirmedGroup(group).then(() => setConfirmGroup(null));
         }}
       />
+
+      {pendingCategory && (
+        <CategoryAssignConfirm
+          row={pendingCategory.row}
+          value={pendingCategory.value}
+          applying={
+            savingBarcode === normalizeBarcode(pendingCategory.row.barcode)
+          }
+          onClose={() => {
+            if (savingBarcode) return;
+            setPendingCategory(null);
+          }}
+          onConfirm={() => {
+            const pending = pendingCategory;
+            void assignCategory(pending.row, pending.value).then(() =>
+              setPendingCategory(null)
+            );
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function CategoryAssignConfirm({
+  row,
+  value,
+  applying,
+  onClose,
+  onConfirm,
+}: {
+  row: SayimSkipped;
+  value: string;
+  applying: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const parsed = parseCategoryValue(value);
+  const categoryLabel = parsed
+    ? parsed.subCategory
+      ? `${parsed.category} / ${parsed.subCategory}`
+      : parsed.category
+    : value;
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sayim-category-confirm-title"
+    >
+      <button
+        type="button"
+        onClick={() => {
+          if (!applying) onClose();
+        }}
+        className="absolute inset-0 bg-black/50"
+        aria-label="Kapat"
+      />
+      <div className="relative w-full max-w-md overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="flex items-start justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
+          <div>
+            <h2
+              id="sayim-category-confirm-title"
+              className="text-base font-semibold text-zinc-900 dark:text-zinc-50"
+            >
+              Kategoriyi onayla
+            </h2>
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+              Bu ürün sayıma seçilen kategoriyle girecek.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={applying}
+            className="rounded-lg p-1 text-zinc-500 transition hover:bg-zinc-200 hover:text-zinc-700 disabled:opacity-40 dark:hover:bg-zinc-700 dark:hover:text-zinc-300"
+            aria-label="Kapat"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+        <div className="space-y-2 px-4 py-3 text-sm">
+          <p className="font-medium text-zinc-900 dark:text-zinc-100">
+            {row.name || "İsimsiz ürün"}
+          </p>
+          <p className="text-zinc-600 dark:text-zinc-300">
+            Kategori:{" "}
+            <span className="font-semibold text-zinc-900 dark:text-zinc-50">
+              {categoryLabel}
+            </span>
+          </p>
+        </div>
+        <div className="flex gap-2 border-t border-zinc-200 px-4 py-3 dark:border-zinc-700">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={applying}
+            className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+          >
+            Vazgeç
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={applying}
+            className="flex-1 rounded-lg bg-zinc-900 px-3 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+          >
+            {applying ? "Kaydediliyor…" : "Onayla"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

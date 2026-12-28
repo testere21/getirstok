@@ -32,24 +32,34 @@ function parseSide(raw: unknown): SayimChangeTelegramSide | null {
   return { name, barcode, quantity, unitPrice, total };
 }
 
+function parseSides(raw: unknown, fallbackSingle: unknown): SayimChangeTelegramSide[] {
+  if (Array.isArray(raw)) {
+    return raw.map(parseSide).filter((s): s is SayimChangeTelegramSide => s !== null);
+  }
+  const one = parseSide(fallbackSingle);
+  return one ? [one] : [];
+}
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
       category?: unknown;
+      extras?: unknown;
+      missings?: unknown;
       extra?: unknown;
       missing?: unknown;
       net?: unknown;
       warning?: unknown;
     };
 
-    const extra = parseSide(body.extra);
-    const missing = parseSide(body.missing);
+    const extras = parseSides(body.extras, body.extra);
+    const missings = parseSides(body.missings, body.missing);
     const net =
       typeof body.net === "number" && Number.isFinite(body.net) ? body.net : null;
 
-    if (!extra || !missing || net === null) {
+    if (extras.length === 0 || missings.length === 0 || net === null) {
       return NextResponse.json(
-        { success: false, error: "extra, missing ve net alanları zorunludur." },
+        { success: false, error: "extras, missings ve net alanları zorunludur." },
         { status: 400, headers: CORS_HEADERS }
       );
     }
@@ -57,8 +67,8 @@ export async function POST(request: Request) {
     await sendTelegramMessage(
       buildSayimChangeMessage({
         category: typeof body.category === "string" ? body.category : "",
-        extra,
-        missing,
+        extras,
+        missings,
         net,
         warning: typeof body.warning === "string" ? body.warning : undefined,
       })

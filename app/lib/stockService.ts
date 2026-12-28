@@ -160,7 +160,8 @@ export async function deleteStockItem(
  */
 export async function updateStockItem(
   id: string,
-  fields: UpdateStockItemParams
+  fields: UpdateStockItemParams,
+  options?: { skipTelegram?: boolean }
 ): Promise<void> {
   const docRef = doc(db, STOCK_ITEMS_COLLECTION, id);
   // type alanını filtrele - güvenlik: eksik/fazla tipi değiştirilemez
@@ -196,7 +197,7 @@ export async function updateStockItem(
   } as Record<string, unknown>);
 
   // Telegram bildirimi için backend API'ine fire-and-forget istek at
-  if (beforeItem) {
+  if (beforeItem && options?.skipTelegram !== true) {
     try {
       const afterItem: StockItemWithId = {
         ...beforeItem,

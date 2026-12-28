@@ -41,19 +41,17 @@ test("tutar bazlı tam kapanma: 3×100 fazla vs 2×150 eksik → net 0", () => {
     optionsFrom(table)
   );
 
-  assert.equal(result.pairs.length, 1);
-  const pair = result.pairs[0];
-  assert.equal(pair.missing.total, 300);
-  assert.equal(pair.extra.total, 300);
-  assert.equal(pair.net, 0);
-  assert.equal(pair.exceedsLimit, false);
+  assert.equal(result.groups.length, 1);
+  const group = result.groups[0];
+  assert.equal(group.missingTotal, 300);
+  assert.equal(group.extraTotal, 300);
+  assert.equal(group.net, 0);
+  assert.equal(group.exceedsLimit, false);
   assert.equal(result.unmatchedMissing.length, 0);
   assert.equal(result.unmatchedExtra.length, 0);
 });
 
 test("en yakın toplam tutar kazanır, birim fiyat farkı değil", () => {
-  // Eksik A: 2×150 = 300. Adaylar: Z 3×100 = 300 (tutar farkı 0, birim farkı 50)
-  // ve Y 2×140 = 280 (tutar farkı 20, birim farkı 10). Tutar bazlı model Z der.
   const table = {
     a: { category: "Peynir", price: 150 },
     z: { category: "Peynir", price: 100 },
@@ -65,9 +63,9 @@ test("en yakın toplam tutar kazanır, birim fiyat farkı değil", () => {
     optionsFrom(table)
   );
 
-  assert.equal(result.pairs.length, 1);
-  assert.equal(result.pairs[0].extra.id, "e1");
-  assert.equal(result.pairs[0].net, 0);
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].extras[0].id, "e1");
+  assert.equal(result.groups[0].net, 0);
   assert.deepEqual(
     result.unmatchedExtra.map((e) => e.id),
     ["e2"]
@@ -85,13 +83,12 @@ test("tek aday varsa fark büyük olsa da eşleşir", () => {
     optionsFrom(table)
   );
 
-  assert.equal(result.pairs.length, 1);
-  assert.equal(result.pairs[0].extra.id, "e1");
-  assert.equal(result.pairs[0].net, 250);
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].extras[0].id, "e1");
+  assert.equal(result.groups[0].net, 250);
 });
 
-test("çakışma: aynı fazlayı iki eksik isterse zararı az olan alır", () => {
-  // Fazla Z = 100. Eksik A = 110 (fark 10), eksik B = 160 (fark 60).
+test("çakışma: aynı fazlayı iki eksik isterse zararı az olan alır; yutma |net| büyütmez", () => {
   const table = {
     a: { category: "Peynir", price: 110 },
     b: { category: "Peynir", price: 160 },
@@ -103,9 +100,9 @@ test("çakışma: aynı fazlayı iki eksik isterse zararı az olan alır", () =>
     optionsFrom(table, 1000)
   );
 
-  assert.equal(result.pairs.length, 1);
-  assert.equal(result.pairs[0].missing.id, "m1");
-  assert.equal(result.pairs[0].net, -10);
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].missings[0].id, "m1");
+  assert.equal(result.groups[0].net, -10);
   assert.deepEqual(
     result.unmatchedMissing.map((m) => m.id),
     ["m2"]
@@ -123,12 +120,12 @@ test("farklı kategoriler asla eşleşmez", () => {
     optionsFrom(table)
   );
 
-  assert.equal(result.pairs.length, 0);
+  assert.equal(result.groups.length, 0);
   assert.equal(result.unmatchedMissing.length, 1);
   assert.equal(result.unmatchedExtra.length, 1);
 });
 
-test("zarar sınırı: 1×200 fazla vs 5×209 eksik işaretlenir ama atılmaz", () => {
+test("zarar sınırı: fazla adet farkı büyütüyorsa grupta tutulmaz", () => {
   const table = {
     kucuk: { category: "Peynir", price: 200 },
     buyuk: { category: "Peynir", price: 209 },
@@ -139,15 +136,12 @@ test("zarar sınırı: 1×200 fazla vs 5×209 eksik işaretlenir ama atılmaz", 
     optionsFrom(table, 50)
   );
 
-  assert.equal(result.pairs.length, 1);
-  assert.equal(result.pairs[0].net, -845);
-  assert.equal(result.pairs[0].exceedsLimit, true);
-
-  const summary = summarizeSayimResult(result);
-  assert.equal(summary.exceedingCount, 1);
-  assert.equal(summary.withinLimitCount, 0);
-  // Sınırı aşan çift özet tutarına katılmaz
-  assert.equal(summary.netTotal, 0);
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].extras[0].quantity, 1);
+  assert.equal(result.groups[0].missings[0].quantity, 1);
+  assert.equal(result.groups[0].net, -9);
+  assert.equal(result.groups[0].exceedsLimit, false);
+  assert.equal(result.unmatchedMissing[0].quantity, 4);
 });
 
 test("kâr tarafında sınır yok", () => {
@@ -161,8 +155,8 @@ test("kâr tarafında sınır yok", () => {
     optionsFrom(table, 50)
   );
 
-  assert.equal(result.pairs[0].net, 800);
-  assert.equal(result.pairs[0].exceedsLimit, false);
+  assert.equal(result.groups[0].net, 800);
+  assert.equal(result.groups[0].exceedsLimit, false);
 });
 
 test("kategorisi veya fiyatı olmayan kayıt eşleşmeye girmez, sebebiyle raporlanır", () => {
@@ -180,7 +174,7 @@ test("kategorisi veya fiyatı olmayan kayıt eşleşmeye girmez, sebebiyle rapor
     optionsFrom(table)
   );
 
-  assert.equal(result.pairs.length, 0);
+  assert.equal(result.groups.length, 0);
   assert.deepEqual(
     result.skipped.map((s) => [s.id, s.reason]),
     [
@@ -202,7 +196,7 @@ test("fiyatı olmayan ürün no_price ile atlanır", () => {
     options
   );
 
-  assert.equal(result.pairs.length, 0);
+  assert.equal(result.groups.length, 0);
   assert.deepEqual(
     result.skipped.map((s) => s.reason),
     ["no_price"]
@@ -211,7 +205,7 @@ test("fiyatı olmayan ürün no_price ile atlanır", () => {
 
 test("boş girdi sorun çıkarmaz", () => {
   const result = matchSayimItems([], [], optionsFrom({}));
-  assert.deepEqual(result.pairs, []);
+  assert.deepEqual(result.groups, []);
   assert.deepEqual(result.skipped, []);
   assert.equal(summarizeSayimResult(result).netTotal, 0);
 });
@@ -229,14 +223,15 @@ test("aynı kategoride çok kayıt: en küçük farklardan başlayarak eşleşir
     optionsFrom(table)
   );
 
-  assert.equal(result.pairs.length, 2);
-  const byMissing = new Map(result.pairs.map((p) => [p.missing.id, p]));
-  assert.equal(byMissing.get("m1")?.extra.id, "e1");
-  assert.equal(byMissing.get("m2")?.extra.id, "e2");
+  // +5 ve -5 zıt işaretli → tek N-N grup, net 0
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].extras.length, 2);
+  assert.equal(result.groups[0].missings.length, 2);
+  assert.equal(result.groups[0].net, 0);
 
   const summary = summarizeSayimResult(result);
-  assert.equal(summary.pairCount, 2);
-  assert.equal(summary.netTotal, 0); // +5 ve -5
+  assert.equal(summary.pairCount, 1);
+  assert.equal(summary.netTotal, 0);
 });
 
 test("ondalıklı fiyatlarda kuruş kayması olmaz", () => {
@@ -250,7 +245,156 @@ test("ondalıklı fiyatlarda kuruş kayması olmaz", () => {
     optionsFrom(table, 1000)
   );
 
-  assert.equal(result.pairs[0].missing.total, 305.97);
-  assert.equal(result.pairs[0].extra.total, 334.5);
-  assert.equal(result.pairs[0].net, 28.53);
+  assert.equal(result.groups[0].missingTotal, 305.97);
+  assert.equal(result.groups[0].extraTotal, 334.5);
+  assert.equal(result.groups[0].net, 28.53);
+});
+
+test("1 fazla 300 + 2 eksik 200+100 → tek grup, net 0", () => {
+  const table = {
+    e: { category: "Peynir", price: 300 },
+    m200: { category: "Peynir", price: 200 },
+    m100: { category: "Peynir", price: 100 },
+  };
+  const result = matchSayimItems(
+    [item("m1", "Eksik 200", "m200", 1), item("m2", "Eksik 100", "m100", 1)],
+    [item("e1", "Fazla 300", "e", 1)],
+    optionsFrom(table)
+  );
+
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].extras.length, 1);
+  assert.equal(result.groups[0].missings.length, 2);
+  assert.equal(result.groups[0].net, 0);
+  assert.equal(result.unmatchedMissing.length, 0);
+  assert.equal(result.unmatchedExtra.length, 0);
+});
+
+test("2 fazla + 1 eksik (ters yön) → tek grup, net 0", () => {
+  const table = {
+    e200: { category: "Peynir", price: 200 },
+    e100: { category: "Peynir", price: 100 },
+    m: { category: "Peynir", price: 300 },
+  };
+  const result = matchSayimItems(
+    [item("m1", "Eksik 300", "m", 1)],
+    [item("e1", "Fazla 200", "e200", 1), item("e2", "Fazla 100", "e100", 1)],
+    optionsFrom(table)
+  );
+
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].extras.length, 2);
+  assert.equal(result.groups[0].missings.length, 1);
+  assert.equal(result.groups[0].net, 0);
+});
+
+test("zıt işaretli iki 1-1 → birleşik N-N", () => {
+  const table = {
+    m90: { category: "Peynir", price: 90 },
+    m50: { category: "Peynir", price: 50 },
+    e100: { category: "Peynir", price: 100 },
+    e40: { category: "Peynir", price: 40 },
+  };
+  const result = matchSayimItems(
+    [item("m1", "Eksik 90", "m90", 1), item("m2", "Eksik 50", "m50", 1)],
+    [item("e1", "Fazla 100", "e100", 1), item("e2", "Fazla 40", "e40", 1)],
+    optionsFrom(table)
+  );
+
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].extras.length, 2);
+  assert.equal(result.groups[0].missings.length, 2);
+  assert.equal(result.groups[0].net, 0);
+});
+
+test("zarar sınırı içindeki aynı kategori grupları tek N-N kartta toplanır", () => {
+  const table = {
+    m100: { category: "Peynir", price: 100 },
+    m200: { category: "Peynir", price: 200 },
+    e110: { category: "Peynir", price: 110 },
+    e220: { category: "Peynir", price: 220 },
+  };
+  const result = matchSayimItems(
+    [item("m1", "Eksik 100", "m100", 1), item("m2", "Eksik 200", "m200", 1)],
+    [item("e1", "Fazla 110", "e110", 1), item("e2", "Fazla 220", "e220", 1)],
+    optionsFrom(table)
+  );
+
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].extras.length, 2);
+  assert.equal(result.groups[0].missings.length, 2);
+  assert.equal(result.groups[0].net, 30);
+  assert.equal(result.groups[0].exceedsLimit, false);
+});
+
+test("net 0 olan iki deodorant çifti tek grup olur", () => {
+  const table = {
+    e1: { category: "Deodorant", price: 284.99 },
+    m1: { category: "Deodorant", price: 284.99 },
+    e2: { category: "Deodorant", price: 289.99 },
+    m2: { category: "Deodorant", price: 289.99 },
+  };
+  const result = matchSayimItems(
+    [item("m1", "Emotion Love", "m1", 2), item("m2", "Old Spice missing", "m2", 1)],
+    [item("e1", "Emotion Joy", "e1", 2), item("e2", "Old Spice extra", "e2", 1)],
+    optionsFrom(table)
+  );
+
+  assert.equal(result.groups.length, 1);
+  assert.equal(result.groups[0].extras.length, 2);
+  assert.equal(result.groups[0].missings.length, 2);
+  assert.equal(result.groups[0].net, 0);
+});
+
+test("zarar sınırını aşan grup, sınır içindeki çifte katılmaz", () => {
+  const table = {
+    a: { category: "Peynir", price: 100 },
+    b: { category: "Peynir", price: 105 },
+    c: { category: "Peynir", price: 200 },
+    d: { category: "Peynir", price: 900 },
+  };
+  const result = matchSayimItems(
+    [item("m1", "Küçük eksik", "a", 1), item("m2", "Büyük eksik", "d", 1)],
+    [item("e1", "Küçük fazla", "b", 1), item("e2", "Orta fazla", "c", 1)],
+    optionsFrom(table, 50)
+  );
+
+  const within = result.groups.filter((g) => !g.exceedsLimit);
+  const exceeding = result.groups.filter((g) => g.exceedsLimit);
+  assert.equal(within.length, 1);
+  assert.equal(within[0].net, 5);
+  assert.equal(exceeding.length, 1);
+  assert.ok(exceeding[0].net < -50);
+});
+
+test("Avşar örneği: farkı büyüten 1 fazla adet grupta kalmaz", () => {
+  const table = {
+    avsar: { category: "Maden Suyu", price: 103.5 },
+    beypazari: { category: "Maden Suyu", price: 79.99 },
+    avoya: { category: "Maden Suyu", price: 95.5 },
+    kizilay: { category: "Maden Suyu", price: 123.99 },
+  };
+  const result = matchSayimItems(
+    [
+      item("m1", "Avoya Sade Maden Suyu (6 x 200 ml)", "avoya", 3),
+      item("m2", "Kızılay +C", "kizilay", 2),
+    ],
+    [
+      item("e1", "Avşar Mango & Ananas (6 x 200 ml)", "avsar", 4),
+      item("e2", "Beypazarı Doğal Maden Suyu (6 x 200 ml)", "beypazari", 3),
+    ],
+    optionsFrom(table)
+  );
+
+  assert.equal(result.groups.length, 1);
+  const g = result.groups[0];
+  const avsar = g.extras.find((e) => e.id === "e1");
+  assert.equal(avsar?.quantity, 3);
+  assert.equal(avsar?.sourceQuantity, 4);
+  assert.equal(g.extras.find((e) => e.id === "e2")?.quantity, 3);
+  assert.equal(g.missings.length, 2);
+  assert.equal(g.net, 15.99);
+  assert.equal(result.unmatchedExtra.length, 1);
+  assert.equal(result.unmatchedExtra[0].id, "e1");
+  assert.equal(result.unmatchedExtra[0].quantity, 1);
 });
