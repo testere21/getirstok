@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, ChevronDown, Package, Scale, X } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, ChevronDown, Package, Scale, X } from "lucide-react";
 import { EmptyState } from "./EmptyState";
 import { SayimChangeModal } from "./SayimChangeModal";
+import { SayimInboundLookup } from "./SayimInboundLookup";
 import { formatTryPriceTRY } from "@/app/lib/utils";
 import {
   SAYIM_DEFAULT_LOSS_LIMIT_TRY,
@@ -15,6 +16,13 @@ import {
   type SayimSkipped,
 } from "@/app/lib/sayimMatch";
 import { upsertSupplementalCatalogProduct } from "@/app/lib/supplementalCatalogProductService";
+import { saveExtraInboundCheck } from "@/app/lib/stockService";
+import {
+  extraInboundCheckForMonth,
+  istanbulMonthCreatedAtRange,
+  type ExtraInboundCheckKind,
+} from "@/app/lib/inboundShortReceived";
+import { shouldRefreshCatalogPrice } from "@/app/lib/catalogPrice";
 import type { CatalogProduct, StockItemWithId } from "@/app/lib/types";
 
 const LOSS_LIMIT_STORAGE_KEY = "getirstok.sayim.lossLimitTry";
@@ -22,6 +30,7 @@ const DEPTH_STORAGE_KEY = "getirstok.sayim.depth";
 const CATEGORY_OVERRIDE_STORAGE_KEY = "getirstok.sayim.categoryByBarcode.v2";
 const CATEGORY_OVERRIDE_STORAGE_KEY_LEGACY =
   "getirstok.sayim.categoryByBarcode";
+const HIDE_SHORT_RECEIVED_STORAGE_KEY = "getirstok.sayim.hideShortReceived";
 
 type SayimDepth = "main" | "sub";
 
@@ -119,6 +128,63 @@ function normalizeBarcode(barcode: string): string {
   return barcode.trim().replace(/\s+/g, "");
 }
 
+type ExtraInboundStatus =
+  | { kind: "short" }
+  | { kind: "over" }
+  | { kind: "error"; message: string };
+
+function ExtraInboundHint({
+  status,
+}: {
+  status: ExtraInboundStatus | null;
+}) {
+  if (!status) return null;
+  if (status.kind === "short") {
+    return (
+      <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+        <AlertTriangle className="size-3 shrink-0" aria-hidden />
+        Bu ürün bu ay sevkiyatta eksik alındı
+      </span>
+    );
+  }
+  if (status.kind === "over") {
+    return (
+      <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+        <AlertTriangle className="size-3 shrink-0" aria-hidden />
+        Sevkiyatta fazla alınmış
+      </span>
+    );
+  }
+  return (
+    <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+      <AlertTriangle className="size-3 shrink-0" aria-hidden />
+      {status.message}
+    </span>
+  );
+}
+
+function setFromStringArray(value: unknown): Set<string> {
+  const next = new Set<string>();
+  if (!Array.isArray(value)) return next;
+  for (const item of value) {
+    if (typeof item === "string" && item.trim()) {
+      next.add(normalizeBarcode(item));
+    }
+  }
+  return next;
+}
+
+function setFromIdArray(value: unknown): Set<string> {
+  const next = new Set<string>();
+  if (!Array.isArray(value)) return next;
+  for (const item of value) {
+    if (typeof item === "string" && item.trim()) {
+      next.add(item.trim().toLowerCase());
+    }
+  }
+  return next;
+}
+
 /** Net tutar rengi: kâr yeşil, zarar kırmızı, başabaş nötr. */
 function netToneClass(net: number): string {
   if (net > 0) return "text-emerald-600 dark:text-emerald-400";
@@ -134,9 +200,11 @@ function formatNet(net: number): string {
 function SayimSideRow({
   side,
   candidate,
+  inboundStatus,
 }: {
   side: "extra" | "missing";
   candidate: SayimCandidate;
+  inboundStatus?: ExtraInboundStatus | null;
 }) {
   const isExtra = side === "extra";
   return (
@@ -164,8 +232,11 @@ function SayimSideRow({
         >
           {isExtra ? "Fazla" : "Eksik"}
         </span>
-        <span className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-          {candidate.name || "İsimsiz ürün"}
+        <span className="min-w-0">
+          <span className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+            {candidate.name || "İsimsiz ürün"}
+          </span>
+          {isExtra ? <ExtraInboundHint status={inboundStatus ?? null} /> : null}
         </span>
       </div>
       <span className="shrink-0 pl-1 text-xs tabular-nums text-zinc-600 sm:pl-0 sm:text-sm dark:text-zinc-300">
@@ -185,10 +256,12 @@ function SayimGroupCard({
   group,
   applying,
   onRequestChange,
+  extraInboundStatus,
 }: {
   group: SayimGroup;
   applying: boolean;
   onRequestChange: (group: SayimGroup) => void;
+  extraInboundStatus: (barcode: string) => ExtraInboundStatus | null;
 }) {
   const recordCount = group.extras.length + group.missings.length;
   const hasPartial = [...group.extras, ...group.missings].some(
@@ -209,7 +282,12 @@ function SayimGroupCard({
 
       <div className="space-y-1.5">
         {group.extras.map((c) => (
-          <SayimSideRow key={c.id} side="extra" candidate={c} />
+          <SayimSideRow
+            key={c.id}
+            side="extra"
+            candidate={c}
+            inboundStatus={extraInboundStatus(c.barcode)}
+          />
         ))}
         {group.missings.map((c) => (
           <SayimSideRow key={c.id} side="missing" candidate={c} />
@@ -276,9 +354,11 @@ function CollapsibleSection({
 function PlainCandidateList({
   candidates,
   side,
+  extraInboundStatus,
 }: {
   candidates: SayimCandidate[];
   side: "missing" | "extra";
+  extraInboundStatus?: (barcode: string) => ExtraInboundStatus | null;
 }) {
   return (
     <ul className="space-y-1">
@@ -300,6 +380,11 @@ function PlainCandidateList({
               {side === "extra" ? "Fazla" : "Eksik"}
             </span>
             {c.name || "İsimsiz ürün"}
+            {side === "extra" ? (
+              <ExtraInboundHint
+                status={extraInboundStatus?.(c.barcode) ?? null}
+              />
+            ) : null}
           </span>
           <span className="shrink-0 tabular-nums text-zinc-500 dark:text-zinc-400">
             {c.quantity} ad · {formatTryPriceTRY(c.total)} · {c.category}
@@ -330,6 +415,30 @@ export function SayimTabContent({
     row: SayimSkipped;
     value: string;
   } | null>(null);
+  const [hideShortReceived, setHideShortReceived] = useState(false);
+  const [shortBarcodes, setShortBarcodes] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [shortProductIds, setShortProductIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [overBarcodes, setOverBarcodes] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [overProductIds, setOverProductIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [uncheckedBarcodes, setUncheckedBarcodes] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [unresolvedBarcodes, setUnresolvedBarcodes] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [shortageError, setShortageError] = useState<string | null>(null);
+  const [shortageErrorCode, setShortageErrorCode] = useState<string | null>(
+    null
+  );
+  const [shortageLoading, setShortageLoading] = useState(false);
 
   // Ayarlar mount sonrası okunur; sunucu render'ı ile uyumsuzluk olmasın.
   useEffect(() => {
@@ -347,6 +456,10 @@ export function SayimTabContent({
         /* yok sayılır */
       }
       setCategoryOverrides(readCategoryOverrides());
+      const storedHide = window.localStorage.getItem(
+        HIDE_SHORT_RECEIVED_STORAGE_KEY
+      );
+      if (storedHide === "1" || storedHide === "true") setHideShortReceived(true);
     } catch {
       /* localStorage kapalı olabilir */
     }
@@ -356,10 +469,254 @@ export function SayimTabContent({
     try {
       window.localStorage.setItem(LOSS_LIMIT_STORAGE_KEY, String(lossLimit));
       window.localStorage.setItem(DEPTH_STORAGE_KEY, depth);
+      window.localStorage.setItem(
+        HIDE_SHORT_RECEIVED_STORAGE_KEY,
+        hideShortReceived ? "1" : "0"
+      );
     } catch {
       /* yok sayılır */
     }
-  }, [lossLimit, depth]);
+  }, [lossLimit, depth, hideShortReceived]);
+
+  const inboundMonth = istanbulMonthCreatedAtRange().month;
+
+  useEffect(() => {
+    const items = [...missingItems, ...extraItems];
+    const newestByBarcode = new Map<string, string>();
+    for (const item of items) {
+      const key = normalizeBarcode(item.barcode);
+      if (!key) continue;
+      const created = item.createdAt || item.updatedAt || "";
+      const prev = newestByBarcode.get(key);
+      if (!prev || created > prev) newestByBarcode.set(key, created);
+    }
+    const barcodes = [...newestByBarcode.keys()].filter((barcode) => {
+      const product =
+        catalogByBarcode.get(barcode) ??
+        catalogByBarcode.get(barcode.trim());
+      return shouldRefreshCatalogPrice({
+        price: product?.price,
+        priceUpdatedAt: product?.priceUpdatedAt,
+        newestStockCreatedAt: newestByBarcode.get(barcode),
+      });
+    });
+    if (barcodes.length === 0) return;
+
+    const names: Record<string, string> = {};
+    for (const item of items) {
+      const key = normalizeBarcode(item.barcode);
+      if (key && item.name?.trim() && !names[key]) names[key] = item.name.trim();
+    }
+
+    const controller = new AbortController();
+    void fetch("/api/catalog/refresh-prices", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ warehouseId, barcodes, names }),
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const data = (await res.json()) as { success?: unknown; updated?: unknown };
+        if (controller.signal.aborted) return;
+        if (res.ok && data.success !== false && Number(data.updated) > 0) {
+          onCatalogReload?.();
+        }
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        console.error("[sayim] fiyat güncellemesi alınamadı:", err);
+      });
+
+    return () => controller.abort();
+    // Sayım sekmesi her açılışında bir kez: taze fiyatlar tekrar çekilmez.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [warehouseId]);
+
+  const cachedKindByBarcode = useMemo(() => {
+    const map = new Map<string, ExtraInboundCheckKind>();
+    for (const item of extraItems) {
+      const key = normalizeBarcode(item.barcode);
+      if (!key) continue;
+      const check = extraInboundCheckForMonth(item.inboundCheck, inboundMonth);
+      if (check) map.set(key, check.kind);
+    }
+    return map;
+  }, [extraItems, inboundMonth]);
+
+  const productIdForBarcode = (barcode: string) => {
+    const key = normalizeBarcode(barcode);
+    const product =
+      catalogByBarcode.get(key) ?? catalogByBarcode.get(barcode);
+    return product?.productId?.trim().toLowerCase() || null;
+  };
+
+  const extraIsShortReceived = (barcode: string) => {
+    const key = normalizeBarcode(barcode);
+    if (cachedKindByBarcode.get(key) === "short") return true;
+    if (shortBarcodes.has(key) || shortBarcodes.has(barcode)) return true;
+    const productId = productIdForBarcode(barcode);
+    return Boolean(productId && shortProductIds.has(productId));
+  };
+
+  const extraInboundStatus = (barcode: string): ExtraInboundStatus | null => {
+    const key = normalizeBarcode(barcode);
+    const cached = cachedKindByBarcode.get(key);
+    if (cached === "short") return { kind: "short" };
+    if (cached === "over") return { kind: "over" };
+    if (cached === "ok") return null;
+    const productId = productIdForBarcode(barcode);
+    if (extraIsShortReceived(barcode)) return { kind: "short" };
+    if (
+      overBarcodes.has(key) ||
+      overBarcodes.has(barcode) ||
+      (productId && overProductIds.has(productId))
+    ) {
+      return { kind: "over" };
+    }
+    if (unresolvedBarcodes.has(key) || unresolvedBarcodes.has(barcode)) {
+      return {
+        kind: "error",
+        message: "Sevkiyat kontrol edilemedi: ürün kimliği bulunamadı",
+      };
+    }
+    if (uncheckedBarcodes.has(key) || uncheckedBarcodes.has(barcode)) {
+      return {
+        kind: "error",
+        message: "Sevkiyat kontrol edilemedi: teslimat detayı alınamadı",
+      };
+    }
+    if (shortageError) {
+      return { kind: "error", message: shortageError };
+    }
+    return null;
+  };
+
+  const extraBarcodesKey = useMemo(
+    () =>
+      [
+        ...new Set(
+          extraItems
+            .map((item) => normalizeBarcode(item.barcode))
+            .filter((barcode) => barcode && !cachedKindByBarcode.has(barcode))
+        ),
+      ]
+        .sort()
+        .join("|"),
+    [extraItems, cachedKindByBarcode]
+  );
+
+  useEffect(() => {
+    if (!warehouseId || !extraBarcodesKey) {
+      setShortageLoading(false);
+      setShortageError(null);
+      setShortageErrorCode(null);
+      setUncheckedBarcodes(new Set());
+      setUnresolvedBarcodes(new Set());
+      return;
+    }
+    const barcodes = extraBarcodesKey.split("|");
+    const extrasSnapshot = extraItems;
+    const month = inboundMonth;
+    const controller = new AbortController();
+    setShortageLoading(true);
+    setShortageError(null);
+    setShortageErrorCode(null);
+    fetch("/api/warehouse-transfer/short-received", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ warehouseId, barcodes }),
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const data = (await res.json()) as {
+          success?: unknown;
+          error?: unknown;
+          code?: unknown;
+          shortBarcodes?: unknown;
+          shortProductIds?: unknown;
+          overBarcodes?: unknown;
+          overProductIds?: unknown;
+          uncheckedBarcodes?: unknown;
+          unresolvedBarcodes?: unknown;
+        };
+        if (controller.signal.aborted) return;
+        const errorText =
+          typeof data.error === "string" && data.error.trim()
+            ? data.error.trim()
+            : null;
+        const code =
+          typeof data.code === "string" && data.code.trim()
+            ? data.code.trim()
+            : null;
+        if (!res.ok || data.success === false) {
+          setUncheckedBarcodes(new Set());
+          setUnresolvedBarcodes(new Set());
+          setShortageError(errorText || "Sevkiyat kontrol edilemedi");
+          setShortageErrorCode(code);
+          return;
+        }
+        const nextShort = setFromStringArray(data.shortBarcodes);
+        const nextOver = setFromStringArray(data.overBarcodes);
+        const nextUnchecked = setFromStringArray(data.uncheckedBarcodes);
+        const nextUnresolved = setFromStringArray(data.unresolvedBarcodes);
+        setShortBarcodes((prev) => new Set([...prev, ...nextShort]));
+        setShortProductIds((prev) => {
+          const next = new Set(prev);
+          for (const id of setFromIdArray(data.shortProductIds)) next.add(id);
+          return next;
+        });
+        setOverBarcodes((prev) => new Set([...prev, ...nextOver]));
+        setOverProductIds((prev) => {
+          const next = new Set(prev);
+          for (const id of setFromIdArray(data.overProductIds)) next.add(id);
+          return next;
+        });
+        setUncheckedBarcodes(nextUnchecked);
+        setUnresolvedBarcodes(nextUnresolved);
+        setShortageError(null);
+        setShortageErrorCode(code);
+
+        const checkedAt = new Date().toISOString();
+        const writes: Promise<void>[] = [];
+        const seenIds = new Set<string>();
+        for (const item of extrasSnapshot) {
+          if (item.type !== "extra" || seenIds.has(item.id)) continue;
+          const key = normalizeBarcode(item.barcode);
+          if (!barcodes.includes(key)) continue;
+          let kind: ExtraInboundCheckKind | null = null;
+          if (nextShort.has(key)) kind = "short";
+          else if (nextOver.has(key)) kind = "over";
+          else if (nextUnchecked.has(key) || nextUnresolved.has(key)) {
+            kind = null;
+          } else {
+            kind = "ok";
+          }
+          if (!kind) continue;
+          seenIds.add(item.id);
+          writes.push(
+            saveExtraInboundCheck(item.id, {
+              month,
+              kind,
+              checkedAt,
+            }).catch((err: unknown) => {
+              console.error("[sayim] sevkiyat kontrolü kaydedilemedi:", err);
+            })
+          );
+        }
+        if (writes.length > 0) await Promise.all(writes);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setShortageError("Sevkiyat kontrol edilemedi");
+        setShortageErrorCode("FETCH_ERROR");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setShortageLoading(false);
+      });
+    return () => controller.abort();
+    // extraItems: extraBarcodesKey aynı render'daki fazla listesini kilitler; her snapshot'ta yeniden çekilmesin.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- extraBarcodesKey pending barkodları temsil eder
+  }, [warehouseId, extraBarcodesKey, inboundMonth]);
 
   const result = useMemo(() => {
     const lookup = (barcode: string) =>
@@ -374,7 +731,12 @@ export function SayimTabContent({
           : { ...item, imageUrl: lookup(item.barcode)?.imageUrl ?? null }
       );
 
-    return matchSayimItems(withImage(missingItems), withImage(extraItems), {
+    const extrasForMatch =
+      hideShortReceived
+        ? extraItems.filter((item) => !extraIsShortReceived(item.barcode))
+        : extraItems;
+
+    return matchSayimItems(withImage(missingItems), withImage(extrasForMatch), {
       categoryOf: (barcode) => {
         const key = normalizeBarcode(barcode);
         const override = categoryOverrides[key] ?? categoryOverrides[barcode];
@@ -394,7 +756,20 @@ export function SayimTabContent({
       priceOf: (barcode) => lookup(barcode)?.price ?? null,
       lossLimitTry: lossLimit,
     });
-  }, [missingItems, extraItems, catalogByBarcode, depth, lossLimit, categoryOverrides]);
+  }, [
+    missingItems,
+    extraItems,
+    catalogByBarcode,
+    depth,
+    lossLimit,
+    categoryOverrides,
+    hideShortReceived,
+    shortBarcodes,
+    shortProductIds,
+    overBarcodes,
+    overProductIds,
+    cachedKindByBarcode,
+  ]);
 
   const summary = useMemo(() => summarizeSayimResult(result), [result]);
 
@@ -511,6 +886,31 @@ export function SayimTabContent({
           ))}
         </div>
 
+        <button
+          type="button"
+          onClick={() => setHideShortReceived((v) => !v)}
+          aria-pressed={hideShortReceived}
+          disabled={shortageLoading && shortBarcodes.size === 0 && shortProductIds.size === 0}
+          title={
+            shortageLoading
+              ? "Bu ayın transfer teslimatları kontrol ediliyor"
+              : hideShortReceived
+                ? "Eksik alınan fazlaları tekrar önerilere dahil et"
+                : "Bu ay sevkiyatta eksik alınan fazlaları önerilerden çıkar"
+          }
+          className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+            hideShortReceived
+              ? "bg-red-600 text-white dark:bg-red-500"
+              : "text-zinc-600 hover:bg-zinc-200 dark:text-zinc-300 dark:hover:bg-zinc-700"
+          }`}
+        >
+          {shortageLoading
+            ? "Sevkiyat kontrol…"
+            : hideShortReceived
+              ? "Eksik alınanları göster"
+              : "Eksik alınanları gizle"}
+        </button>
+
         <span className="ml-auto text-xs text-zinc-600 dark:text-zinc-300">
           <strong className="tabular-nums">{summary.withinLimitCount}</strong>{" "}
           eşleşme · net{" "}
@@ -519,6 +919,26 @@ export function SayimTabContent({
           </strong>
         </span>
       </div>
+
+      <SayimInboundLookup
+        warehouseId={warehouseId}
+        catalogByBarcode={catalogByBarcode}
+      />
+
+      {shortageError ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2 border-b border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+        >
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          <span>
+            {shortageErrorCode === "NO_TOKEN" ||
+            shortageErrorCode === "UNAUTHORIZED"
+              ? `Token hatası: ${shortageError}`
+              : shortageError}
+          </span>
+        </div>
+      ) : null}
 
       {/* Eşleşmeler */}
       <div className="sm:min-h-0 sm:flex-1 sm:overflow-auto">
@@ -544,6 +964,7 @@ export function SayimTabContent({
                 group={group}
                 applying={applyingKey === groupKey(group)}
                 onRequestChange={setConfirmGroup}
+                extraInboundStatus={extraInboundStatus}
               />
             ))}
           </ul>
@@ -560,6 +981,7 @@ export function SayimTabContent({
                 group={group}
                 applying={applyingKey === groupKey(group)}
                 onRequestChange={setConfirmGroup}
+                extraInboundStatus={extraInboundStatus}
               />
             ))}
           </ul>
@@ -577,6 +999,7 @@ export function SayimTabContent({
             <PlainCandidateList
               candidates={result.unmatchedExtra}
               side="extra"
+              extraInboundStatus={extraInboundStatus}
             />
           </div>
         </CollapsibleSection>
@@ -595,7 +1018,7 @@ export function SayimTabContent({
                   key={`${s.type}-${s.id}`}
                   className="flex flex-col gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-2 dark:bg-amber-950/30"
                 >
-                  <span className="min-w-0 truncate text-zinc-800 dark:text-zinc-200">
+                  <span className="min-w-0 text-zinc-800 dark:text-zinc-200">
                     <span
                       className="mr-1.5 font-semibold"
                       style={{
@@ -607,7 +1030,12 @@ export function SayimTabContent({
                     >
                       {s.type === "extra" ? "Fazla" : "Eksik"}
                     </span>
-                    {s.name || "İsimsiz ürün"}
+                    <span className="truncate">{s.name || "İsimsiz ürün"}</span>
+                    {s.type === "extra" ? (
+                      <ExtraInboundHint
+                        status={extraInboundStatus(s.barcode)}
+                      />
+                    ) : null}
                   </span>
                   {canPickCategory ? (
                     <select

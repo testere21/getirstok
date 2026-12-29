@@ -8,6 +8,10 @@ import {
 import { readFile } from "fs/promises";
 import { join } from "path";
 import type { CatalogProduct } from "@/app/lib/types";
+import { resolvePanelWarehouseId } from "@/app/lib/franchiseWarehouses";
+import { GetirApiError, getGetirPricesByProductIds, resolveProductIdsForBarcodes } from "@/app/lib/getirApiService";
+import { searchProductByBarcode } from "@/app/lib/getirWarehouseApiService";
+import { saveBarcodeMapping } from "@/app/lib/barcodeProductMappingService";
 
 const MAX_IMAGE_CHARS = 700_000;
 
@@ -32,7 +36,9 @@ export async function POST(request: Request) {
       name?: unknown;
       barcode?: unknown;
       imageDataUrl?: unknown;
+      warehouseId?: unknown;
     };
+    const warehouseId = resolvePanelWarehouseId(body.warehouseId);
 
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const barcode = normalizeCatalogBarcodeKey(
@@ -87,6 +93,41 @@ export async function POST(request: Request) {
       barcode,
       imageUrl: imageDataUrl,
     };
+
+    if (warehouseId) {
+      try {
+        const idByBarcode = await resolveProductIdsForBarcodes(
+          [barcode],
+          warehouseId
+        );
+        let productId = idByBarcode.get(barcode) ?? null;
+        if (!productId) {
+          productId = await searchProductByBarcode(barcode);
+          if (productId) {
+            await saveBarcodeMapping(barcode, productId, name).catch(
+              () => undefined
+            );
+          }
+        }
+        if (productId) {
+          product.productId = productId;
+          const prices = await getGetirPricesByProductIds(
+            [productId],
+            warehouseId
+          );
+          const price = prices.get(productId);
+          if (price != null) {
+            product.price = price;
+            product.priceUpdatedAt = new Date().toISOString();
+          }
+        }
+      } catch (error) {
+        if (!(error instanceof GetirApiError)) {
+          console.warn("[catalog/manual-add] fiyat alınamadı:", error);
+        }
+      }
+    }
+
     await upsertSupplementalCatalogProduct(product, "manual_add");
 
     return NextResponse.json({ success: true, product });

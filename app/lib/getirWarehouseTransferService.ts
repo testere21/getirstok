@@ -9,6 +9,17 @@ import {
   isInboundTransferListUrl,
   type WarehouseTransferCapture,
 } from "./warehouseTransferCaptureService";
+import { resolveProductIdsForBarcodes } from "./getirApiService";
+import {
+  barcodesForProductIds,
+  classifyInboundCounts,
+  inboundLookupStatusFromHits,
+  istanbulMonthCreatedAtRange,
+  parseInboundLookupBarcodes,
+  INBOUND_LOOKUP_MAX_BARCODES,
+  type InboundGoodCounts,
+  type InboundLookupStatus,
+} from "./inboundShortReceived";
 
 export type TransferListRow = {
   id: string | null;
@@ -959,5 +970,488 @@ export async function getTransferProductsForDate(
     skippedWithoutId,
     warning: warnings.length > 0 ? warnings.join(" ") : null,
     error,
+  };
+}
+
+const LIST_PAGE_LIMIT = 100;
+const DETAIL_CONCURRENCY = 6;
+const GOOD_IDS_CHUNK = 40;
+
+function withListPaging(url: string, offset: number, limit: number): string {
+  const parsed = new URL(url);
+  parsed.searchParams.set("offset", String(offset));
+  parsed.searchParams.set("limit", String(limit));
+  return parsed.toString();
+}
+
+function parseInboundGoodCounts(payload: unknown): InboundGoodCounts[] {
+  const out: InboundGoodCounts[] = [];
+  const seen = new Set<string>();
+  for (const root of peelPayloadRoots(payload).map(unwrapData)) {
+    if (!root || typeof root !== "object") continue;
+    const goods = (root as Record<string, unknown>).goods;
+    if (!Array.isArray(goods)) continue;
+    for (const item of goods) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const rec = item as Record<string, unknown>;
+      const productId = pickString(rec, ["id", "_id", "productId"]);
+      if (!productId || !OBJECT_ID_RE.test(productId)) continue;
+      const id = productId.toLowerCase();
+      const key = `${id}|${pickNumber(rec, ["orderedCount"])}|${pickNumber(rec, ["receivedCount"])}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        productId: id,
+        orderedCount: pickNumber(rec, ["orderedCount", "orderedQuantity"]),
+        receivedCount: pickNumber(rec, ["receivedCount", "receivedQuantity"]),
+      });
+    }
+  }
+  return out;
+}
+
+async function postInboundTransferListPage(options: {
+  listUrl: string;
+  token: string;
+  startDate: string;
+  endDate: string;
+  goodIds: string[];
+  offset: number;
+  limit: number;
+}): Promise<{ deliveries: TransferListRow[]; total: number }> {
+  const url = withListPaging(options.listUrl, options.offset, options.limit);
+  const body: Record<string, unknown> = {
+    createdAt: { startDate: options.startDate, endDate: options.endDate },
+  };
+  if (options.goodIds.length > 0) body.goodIds = options.goodIds;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      ...WAREHOUSE_HEADERS,
+      Authorization: `Bearer ${options.token}`,
+    },
+    body: JSON.stringify(body),
+  });
+  if (response.status === 401) {
+    throw new GetirWarehouseApiError(
+      "Depo paneli token'ı geçersiz. Depo panelinde Transfer Teslimat Listesi'ni yenileyin.",
+      401,
+      "UNAUTHORIZED"
+    );
+  }
+  if (!response.ok) {
+    const text = await response.text().catch(() => "");
+    throw new GetirWarehouseApiError(
+      `API hatası: ${response.status}${text ? ` - ${text.slice(0, 220)}` : ""}`,
+      response.status,
+      "API_ERROR"
+    );
+  }
+  const json: unknown = await response.json();
+  const deliveries = parseTransferListRows(json);
+  let total = deliveries.length;
+  const unwrapped = unwrapData(json) as Record<string, unknown> | unknown;
+  if (unwrapped && typeof unwrapped === "object" && !Array.isArray(unwrapped)) {
+    const n = pickNumber(unwrapped as Record<string, unknown>, ["total", "count"]);
+    if (n != null) total = n;
+  }
+  return { deliveries, total };
+}
+
+async function listInboundDeliveriesForGoods(options: {
+  listUrl: string;
+  token: string;
+  startDate: string;
+  endDate: string;
+  goodIds: string[];
+}): Promise<{
+  deliveries: TransferListRow[];
+  queriedGoodIdsByDeliveryId: Map<string, Set<string>>;
+}> {
+  const byId = new Map<string, TransferListRow>();
+  const queriedGoodIdsByDeliveryId = new Map<string, Set<string>>();
+  const chunks: string[][] = [];
+  if (options.goodIds.length === 0) {
+    return { deliveries: [], queriedGoodIdsByDeliveryId };
+  }
+  for (let i = 0; i < options.goodIds.length; i += GOOD_IDS_CHUNK) {
+    chunks.push(options.goodIds.slice(i, i + GOOD_IDS_CHUNK));
+  }
+
+  for (const chunk of chunks) {
+    let offset = 0;
+    for (;;) {
+      const page = await postInboundTransferListPage({
+        ...options,
+        goodIds: chunk,
+        offset,
+        limit: LIST_PAGE_LIMIT,
+      });
+      for (const row of page.deliveries) {
+        const id = deliveryObjectId(row);
+        if (!id) continue;
+        if (!byId.has(id)) byId.set(id, row);
+        let queried = queriedGoodIdsByDeliveryId.get(id);
+        if (!queried) {
+          queried = new Set();
+          queriedGoodIdsByDeliveryId.set(id, queried);
+        }
+        for (const gid of chunk) queried.add(gid);
+      }
+      offset += LIST_PAGE_LIMIT;
+      if (page.deliveries.length < LIST_PAGE_LIMIT || offset >= page.total) {
+        break;
+      }
+    }
+  }
+  return { deliveries: [...byId.values()], queriedGoodIdsByDeliveryId };
+}
+
+export type ShortReceivedThisMonthResult = {
+  month: string;
+  shortBarcodes: string[];
+  shortProductIds: string[];
+  overBarcodes: string[];
+  overProductIds: string[];
+  uncheckedBarcodes: string[];
+  unresolvedBarcodes: string[];
+  deliveryCount: number;
+  warning: string | null;
+  error: string | null;
+  code: string | null;
+};
+
+function emptyShortReceivedResult(
+  month: string,
+  extras?: Partial<ShortReceivedThisMonthResult>
+): ShortReceivedThisMonthResult {
+  return {
+    month,
+    shortBarcodes: [],
+    shortProductIds: [],
+    overBarcodes: [],
+    overProductIds: [],
+    uncheckedBarcodes: [],
+    unresolvedBarcodes: [],
+    deliveryCount: 0,
+    warning: null,
+    error: null,
+    code: null,
+    ...extras,
+  };
+}
+
+export type InboundBarcodeLookupHit = {
+  deliveryId: string;
+  transferOrderNumber: string | null;
+  orderedCount: number | null;
+  receivedCount: number | null;
+  kind: "short" | "over" | "ok" | "unknown";
+};
+
+export type InboundBarcodeLookupRow = {
+  barcode: string;
+  productId: string | null;
+  status: InboundLookupStatus;
+  hits: InboundBarcodeLookupHit[];
+};
+
+export type InboundBarcodeLookupResult = {
+  month: string;
+  lookups: InboundBarcodeLookupRow[];
+  deliveryCount: number;
+  warning: string | null;
+  error: string | null;
+  code: string | null;
+};
+
+type InboundInspectHit = InboundBarcodeLookupHit & { productId: string };
+
+type InboundInspectResult = {
+  month: string;
+  uniqueBarcodes: string[];
+  normalizedIdByBarcode: Map<string, string>;
+  unresolvedBarcodes: string[];
+  hits: InboundInspectHit[];
+  shortIds: Set<string>;
+  overIds: Set<string>;
+  seenIds: Set<string>;
+  failedGoodIds: Set<string>;
+  detailFailures: string[];
+  deliveryCount: number;
+};
+
+function inboundInspectWarning(inspected: InboundInspectResult): string | null {
+  if (inspected.detailFailures.length > 0) {
+    return `Bazı teslimat detayları alınamadı (${inspected.detailFailures
+      .slice(0, 6)
+      .join(", ")}${inspected.detailFailures.length > 6 ? "…" : ""}).`;
+  }
+  if (inspected.unresolvedBarcodes.length > 0) {
+    return "Bazı fazla ürünlerin Getir ürün kimliği bulunamadı.";
+  }
+  return null;
+}
+
+async function replayInboundDetailWithRetry(
+  listCapture: WarehouseTransferCapture,
+  deliveryId: string,
+  warehouseId: string
+): Promise<unknown> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await replayWarehouseTransferCapture(
+        {
+          ...listCapture,
+          kind: "detail",
+          url: inboundTransferDetailUrl(listCapture.url, deliveryId),
+          method: "GET",
+          requestBody: null,
+        },
+        { warehouseId }
+      );
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+async function inspectInboundThisMonth(
+  warehouseId: string,
+  barcodes: readonly string[]
+): Promise<InboundInspectResult> {
+  const { month, startDate, endDate } = istanbulMonthCreatedAtRange();
+  const uniqueBarcodes = parseInboundLookupBarcodes(barcodes.join("\n"));
+  const empty: InboundInspectResult = {
+    month,
+    uniqueBarcodes,
+    normalizedIdByBarcode: new Map(),
+    unresolvedBarcodes: uniqueBarcodes,
+    hits: [],
+    shortIds: new Set(),
+    overIds: new Set(),
+    seenIds: new Set(),
+    failedGoodIds: new Set(),
+    detailFailures: [],
+    deliveryCount: 0,
+  };
+  if (uniqueBarcodes.length === 0) {
+    return { ...empty, unresolvedBarcodes: [] };
+  }
+
+  const listCapture = await getWarehouseTransferCapture("list", warehouseId);
+  if (!listCapture || !isInboundTransferListUrl(listCapture.url)) {
+    throw new GetirWarehouseApiError(
+      `${warehouseName(warehouseId)} için transfer listesi henüz yakalanmadı. Depo panelinde Transfer Teslimat Listesi’ni açıp tarihi uygulayın, eklentiyi yenileyin.`,
+      400,
+      "NEED_LIST_CAPTURE"
+    );
+  }
+
+  const token = await getGetirWarehouseToken(warehouseId);
+  if (!token) {
+    throw new GetirWarehouseApiError(
+      `${warehouseName(warehouseId)} depo paneli token'ı bulunamadı. Transfer listesini açık tutup eklentiyi yenileyin.`,
+      undefined,
+      "NO_TOKEN"
+    );
+  }
+
+  const barcodeToProductId = await resolveProductIdsForBarcodes(
+    uniqueBarcodes,
+    warehouseId
+  );
+  const normalizedIdByBarcode = new Map<string, string>();
+  for (const [barcode, id] of barcodeToProductId) {
+    normalizedIdByBarcode.set(barcode, id.toLowerCase());
+  }
+  const unresolvedBarcodes = uniqueBarcodes.filter(
+    (b) => !normalizedIdByBarcode.has(b)
+  );
+  const goodIds = [...new Set([...normalizedIdByBarcode.values()])];
+  if (goodIds.length === 0) {
+    return { ...empty, normalizedIdByBarcode, unresolvedBarcodes };
+  }
+
+  const wanted = new Set(goodIds);
+  const { deliveries, queriedGoodIdsByDeliveryId } =
+    await listInboundDeliveriesForGoods({
+      listUrl: listCapture.url,
+      token,
+      startDate,
+      endDate,
+      goodIds,
+    });
+  const withIds = deliveries.filter((row) => deliveryObjectId(row));
+  const shortIds = new Set<string>();
+  const overIds = new Set<string>();
+  const seenIds = new Set<string>();
+  const failedGoodIds = new Set<string>();
+  const detailFailures: string[] = [];
+  const hits: InboundInspectHit[] = [];
+
+  for (let i = 0; i < withIds.length; i += DETAIL_CONCURRENCY) {
+    const chunk = withIds.slice(i, i + DETAIL_CONCURRENCY);
+    await Promise.all(
+      chunk.map(async (row) => {
+        const id = deliveryObjectId(row);
+        if (!id) return;
+        try {
+          const detailPayload = await replayInboundDetailWithRetry(
+            listCapture,
+            id,
+            warehouseId
+          );
+          const goods = parseInboundGoodCounts(detailPayload);
+          for (const g of goods) {
+            if (!wanted.has(g.productId)) continue;
+            seenIds.add(g.productId);
+            const kind = classifyInboundCounts(
+              g.orderedCount,
+              g.receivedCount
+            );
+            if (kind === "short") shortIds.add(g.productId);
+            else if (kind === "over") overIds.add(g.productId);
+            hits.push({
+              productId: g.productId,
+              deliveryId: id,
+              transferOrderNumber: row.transferOrderNumber,
+              orderedCount: g.orderedCount,
+              receivedCount: g.receivedCount,
+              kind,
+            });
+          }
+        } catch {
+          detailFailures.push(row.transferOrderNumber || id.slice(-6));
+          for (const gid of queriedGoodIdsByDeliveryId.get(id) ?? []) {
+            failedGoodIds.add(gid);
+          }
+        }
+      })
+    );
+  }
+
+  return {
+    month,
+    uniqueBarcodes,
+    normalizedIdByBarcode,
+    unresolvedBarcodes,
+    hits,
+    shortIds,
+    overIds,
+    seenIds,
+    failedGoodIds,
+    detailFailures,
+    deliveryCount: withIds.length,
+  };
+}
+
+/**
+ * Bu ay transfer teslimatlarında sipariş / alınan karşılaştırması.
+ * Liste `goodIds` ile süzülür; detayda orderedCount / receivedCount bakılır.
+ */
+export async function findShortReceivedBarcodesThisMonth(
+  warehouseId: string,
+  barcodes: readonly string[]
+): Promise<ShortReceivedThisMonthResult> {
+  const inspected = await inspectInboundThisMonth(warehouseId, barcodes);
+  if (inspected.uniqueBarcodes.length === 0) {
+    return emptyShortReceivedResult(inspected.month);
+  }
+  if (inspected.normalizedIdByBarcode.size === 0) {
+    return emptyShortReceivedResult(inspected.month, {
+      unresolvedBarcodes: inspected.unresolvedBarcodes,
+      error: "Fazla ürünlerin Getir ürün kimliği bulunamadı.",
+      code: "UNRESOLVED",
+    });
+  }
+
+  const uncheckedIds = new Set<string>();
+  for (const gid of inspected.normalizedIdByBarcode.values()) {
+    if (
+      inspected.shortIds.has(gid) ||
+      inspected.overIds.has(gid) ||
+      inspected.seenIds.has(gid)
+    ) {
+      continue;
+    }
+    if (inspected.failedGoodIds.has(gid)) uncheckedIds.add(gid);
+  }
+
+  return {
+    month: inspected.month,
+    shortBarcodes: barcodesForProductIds(
+      inspected.normalizedIdByBarcode,
+      inspected.shortIds
+    ),
+    shortProductIds: [...inspected.shortIds],
+    overBarcodes: barcodesForProductIds(
+      inspected.normalizedIdByBarcode,
+      inspected.overIds
+    ),
+    overProductIds: [...inspected.overIds],
+    uncheckedBarcodes: barcodesForProductIds(
+      inspected.normalizedIdByBarcode,
+      uncheckedIds
+    ),
+    unresolvedBarcodes: inspected.unresolvedBarcodes,
+    deliveryCount: inspected.deliveryCount,
+    warning: inboundInspectWarning(inspected),
+    error: null,
+    code: null,
+  };
+}
+
+export async function lookupInboundBarcodesThisMonth(
+  warehouseId: string,
+  barcodes: readonly string[]
+): Promise<InboundBarcodeLookupResult> {
+  const limited = parseInboundLookupBarcodes(barcodes.join("\n")).slice(
+    0,
+    INBOUND_LOOKUP_MAX_BARCODES
+  );
+  const inspected = await inspectInboundThisMonth(warehouseId, limited);
+  const hitsByProduct = new Map<string, InboundBarcodeLookupHit[]>();
+  for (const hit of inspected.hits) {
+    const list = hitsByProduct.get(hit.productId) ?? [];
+    list.push({
+      deliveryId: hit.deliveryId,
+      transferOrderNumber: hit.transferOrderNumber,
+      orderedCount: hit.orderedCount,
+      receivedCount: hit.receivedCount,
+      kind: hit.kind,
+    });
+    hitsByProduct.set(hit.productId, list);
+  }
+
+  const lookups: InboundBarcodeLookupRow[] = inspected.uniqueBarcodes.map(
+    (barcode) => {
+      const productId = inspected.normalizedIdByBarcode.get(barcode) ?? null;
+      const hits = productId ? hitsByProduct.get(productId) ?? [] : [];
+      const status = inboundLookupStatusFromHits(hits, {
+        unresolved: !productId,
+        unchecked: Boolean(
+          productId &&
+            hits.length === 0 &&
+            inspected.failedGoodIds.has(productId)
+        ),
+      });
+      return { barcode, productId, status, hits };
+    }
+  );
+
+  return {
+    month: inspected.month,
+    lookups,
+    deliveryCount: inspected.deliveryCount,
+    warning:
+      inspected.detailFailures.length > 0
+        ? inboundInspectWarning(inspected)
+        : null,
+    error: null,
+    code: null,
   };
 }

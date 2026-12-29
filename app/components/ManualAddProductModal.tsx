@@ -11,8 +11,16 @@ export interface ManualAddProductInitial {
 interface ManualAddProductModalProps {
   isOpen: boolean;
   onClose: () => void;
+  warehouseId: string;
   initial?: ManualAddProductInitial;
-  onSaved: (product: { name: string; barcode: string; imageUrl?: string }) => void;
+  onSaved: (product: {
+    name: string;
+    barcode: string;
+    imageUrl?: string;
+    price?: number;
+    priceUpdatedAt?: string;
+    productId?: string;
+  }) => void;
 }
 
 function compressImageFile(file: File): Promise<string> {
@@ -52,6 +60,7 @@ function compressImageFile(file: File): Promise<string> {
 export function ManualAddProductModal({
   isOpen,
   onClose,
+  warehouseId,
   initial,
   onSaved,
 }: ManualAddProductModalProps) {
@@ -115,12 +124,20 @@ export function ManualAddProductModal({
           name: trimmedName,
           barcode: trimmedBarcode,
           imageDataUrl,
+          warehouseId,
         }),
       });
       const data = (await res.json()) as {
         success?: boolean;
         error?: string;
-        product?: { name: string; barcode: string; imageUrl?: string };
+        product?: {
+          name: string;
+          barcode: string;
+          imageUrl?: string;
+          price?: number;
+          priceUpdatedAt?: string;
+          productId?: string;
+        };
       };
       if (!res.ok || !data.success || !data.product) {
         throw new Error(data.error || "Ürün kaydedilemedi.");

@@ -13,6 +13,10 @@ import type { Timestamp } from "firebase/firestore";
 import { db, stockItemsCollectionRef } from "./firebase";
 import { isFranchiseWarehouseId } from "./franchiseWarehouses";
 import { STOCK_ITEMS_COLLECTION } from "./types";
+import {
+  parseExtraInboundCheck,
+  type ExtraInboundCheck,
+} from "./inboundShortReceived";
 import type { StockItemType, StockItemWithId } from "./types";
 
 /** Ekleme için parametreler (notes ve imageUrl opsiyonel) */
@@ -270,6 +274,7 @@ export function subscribeStockItems(
         updatedAt: data.updatedAt ? timestampToString(data.updatedAt) : undefined,
         imageUrl: data.imageUrl ?? undefined,
         warehouseId: typeof data.warehouseId === "string" ? data.warehouseId : undefined,
+        inboundCheck: parseExtraInboundCheck(data.inboundCheck) ?? undefined,
       };
       });
       // Metadata'dan cache durumunu kontrol et
@@ -287,4 +292,14 @@ export function subscribeStockItems(
       }
     }
   );
+}
+
+/** Fazla kayda bu ayın sevkiyat kontrolünü yazar. Kayıt silinince gider. Telegram yok. */
+export async function saveExtraInboundCheck(
+  id: string,
+  check: ExtraInboundCheck
+): Promise<void> {
+  if (!parseExtraInboundCheck(check)) return;
+  const docRef = doc(db, STOCK_ITEMS_COLLECTION, id);
+  await updateDoc(docRef, { inboundCheck: check });
 }

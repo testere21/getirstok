@@ -82,6 +82,14 @@ import { SOGUKKUYU_WAREHOUSE_ID } from "@/app/lib/franchiseWarehouses";
 import { WarehouseSelector } from "@/app/components/WarehouseSelector";
 import { ExpiringAlertBanner } from "@/app/components/ExpiringAlertBanner";
 import { ScrollToTopButton } from "@/app/components/ScrollToTopButton";
+import { ShelfStockFilterBar } from "@/app/components/ShelfStockFilterBar";
+import {
+  chunkBarcodes,
+  isShelfStockFilterActive,
+  matchesShelfStockFilter,
+  uniqueBarcodes,
+  type ShelfStockFilter,
+} from "@/app/lib/shelfStockFilter";
 
 /** Katalog ürünü (api/products) */
 interface CatalogProduct {
@@ -91,6 +99,7 @@ interface CatalogProduct {
   imageUrl?: string;
   productId?: string;
   price?: number;
+  priceUpdatedAt?: string;
   supplierReturnDays?: number;
 }
 
@@ -321,6 +330,14 @@ export default function Home() {
   // Sıralama state'leri
   const [sortField, setSortField] = useState<StockListSortKey | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  const [shelfFilter, setShelfFilter] = useState<ShelfStockFilter>({ kind: "all" });
+  const [shelfStocks, setShelfStocks] = useState<Record<string, number | null>>(
+    {}
+  );
+  const [shelfStockLoading, setShelfStockLoading] = useState(false);
+  const [shelfStockError, setShelfStockError] = useState<string | null>(null);
+  const shelfStocksRef = useRef(shelfStocks);
+  shelfStocksRef.current = shelfStocks;
   // Yaklaşan SKT bildirimi
   const [expiringProductsToday, setExpiringProductsToday] = useState<ExpiringProductWithId[]>([]);
   const [showExpiringNotification, setShowExpiringNotification] = useState(false);
@@ -904,6 +921,76 @@ export default function Home() {
     () => filteredItems.filter((i) => i.type === "extra"),
     [filteredItems]
   );
+
+  const tabStockBarcodesKey = useMemo(
+    () =>
+      uniqueBarcodes(
+        (activeTab === "missing" ? missingItems : extraItems).map(
+          (item) => item.barcode
+        )
+      ).join("|"),
+    [activeTab, missingItems, extraItems]
+  );
+
+  useEffect(() => {
+    setShelfFilter({ kind: "all" });
+    setShelfStocks({});
+    setShelfStockError(null);
+    setShelfStockLoading(false);
+  }, [warehouseId]);
+
+  useEffect(() => {
+    if (activeTab !== "missing" && activeTab !== "extra") return;
+    if (!isShelfStockFilterActive(shelfFilter)) return;
+    const barcodes = tabStockBarcodesKey
+      ? tabStockBarcodesKey.split("|")
+      : [];
+    const pending = barcodes.filter((b) => !(b in shelfStocksRef.current));
+    if (pending.length === 0) return;
+
+    const controller = new AbortController();
+    setShelfStockLoading(true);
+    setShelfStockError(null);
+    void (async () => {
+      const next: Record<string, number | null> = {};
+      for (const chunk of chunkBarcodes(pending)) {
+        const res = await fetch("/api/getir-stock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ barcodes: chunk, warehouseId }),
+          signal: controller.signal,
+        });
+        const data = (await res.json()) as {
+          success?: unknown;
+          error?: unknown;
+          stocks?: unknown;
+        };
+        if (!res.ok || data.success === false) {
+          throw new Error(
+            typeof data.error === "string" && data.error.trim()
+              ? data.error.trim()
+              : "Raf stoğu okunamadı"
+          );
+        }
+        if (data.stocks && typeof data.stocks === "object") {
+          Object.assign(next, data.stocks as Record<string, number | null>);
+        }
+      }
+      if (controller.signal.aborted) return;
+      setShelfStocks((prev) => ({ ...prev, ...next }));
+    })()
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setShelfStockError(
+          err instanceof Error ? err.message : "Raf stoğu okunamadı"
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setShelfStockLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [activeTab, warehouseId, shelfFilter, tabStockBarcodesKey]);
   
   /**
    * Aktif sekmede gösterilecek liste — missingItems veya extraItems.
@@ -916,7 +1003,20 @@ export default function Home() {
     }
     const items = activeTab === "missing" ? missingItems : extraItems;
 
-    if (!sortField) return items;
+    const applyShelf = (list: StockItemWithId[]) => {
+      if (
+        !isShelfStockFilterActive(shelfFilter) ||
+        shelfStockLoading ||
+        shelfStockError
+      ) {
+        return list;
+      }
+      return list.filter((item) =>
+        matchesShelfStockFilter(shelfStocks[item.barcode], shelfFilter)
+      );
+    };
+
+    if (!sortField) return applyShelf(items);
 
     const sorted = [...items].sort((a, b) => {
       if (sortField === "totalAmount") {
@@ -957,7 +1057,7 @@ export default function Home() {
       return 0;
     });
 
-    return sorted;
+    return applyShelf(sorted);
   }, [
     activeTab,
     missingItems,
@@ -965,6 +1065,10 @@ export default function Home() {
     sortField,
     sortDirection,
     catalogPriceByBarcode,
+    shelfFilter,
+    shelfStocks,
+    shelfStockLoading,
+    shelfStockError,
   ]);
 
   useEffect(() => {
@@ -1193,6 +1297,7 @@ export default function Home() {
         imageUrl: item.imageUrl ?? fromCatalog?.imageUrl,
         productId: fromCatalog?.productId,
         price: fromCatalog?.price,
+        priceUpdatedAt: fromCatalog?.priceUpdatedAt,
         supplierReturnDays: fromCatalog?.supplierReturnDays,
       };
       setSelectedCatalogProduct(catalogProduct);
@@ -1600,6 +1705,12 @@ export default function Home() {
                               <div className="font-medium text-zinc-900 dark:text-zinc-100 text-sm leading-snug line-clamp-2">
                                 {product.name}
                               </div>
+                              {typeof product.price === "number" &&
+                              !Number.isNaN(product.price) ? (
+                                <div className="text-xs font-semibold tabular-nums text-zinc-800 dark:text-zinc-100">
+                                  {formatTryPriceTRY(product.price)}
+                                </div>
+                              ) : null}
                               <div className="text-xs text-zinc-500 dark:text-zinc-400 break-all">
                                 <span className="font-medium">Barkod:</span>{" "}
                                 {product.barcode}
@@ -1646,6 +1757,12 @@ export default function Home() {
                             </span>
                             <span className="min-w-0 font-medium text-zinc-900 dark:text-zinc-100 text-left">
                               {product.name}
+                              {typeof product.price === "number" &&
+                              !Number.isNaN(product.price) ? (
+                                <span className="mt-0.5 block text-xs font-semibold tabular-nums text-zinc-700 dark:text-zinc-200">
+                                  {formatTryPriceTRY(product.price)}
+                                </span>
+                              ) : null}
                             </span>
                             <span className="tabular-nums text-zinc-600 dark:text-zinc-300 break-all text-left">
                               {product.barcode}
@@ -1998,7 +2115,8 @@ export default function Home() {
               />
             ) : (
               <div className="flex min-h-[8rem] flex-col">
-                {displayItems.length > 0 && (
+                {(activeTab === "missing" ? missingItems.length : extraItems.length) >
+                  0 && (
                   <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 bg-zinc-50 px-4 py-2 dark:border-zinc-700 dark:bg-zinc-800/50">
                     <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-300 sm:hidden">
                       <StockSelectCheckbox
@@ -2009,6 +2127,18 @@ export default function Home() {
                       />
                       Tümünü seç
                     </label>
+                    <ShelfStockFilterBar
+                      value={shelfFilter}
+                      onChange={setShelfFilter}
+                      loading={shelfStockLoading}
+                      matchedCount={displayItems.length}
+                      totalCount={
+                        activeTab === "missing"
+                          ? missingItems.length
+                          : extraItems.length
+                      }
+                      error={shelfStockError}
+                    />
                     {selectedVisibleCount > 0 ? (
                       <>
                         <span className="text-xs font-medium tabular-nums text-zinc-700 dark:text-zinc-200">
@@ -2032,11 +2162,7 @@ export default function Home() {
                           Seçimi kaldır
                         </button>
                       </>
-                    ) : (
-                      <span className="hidden text-xs text-zinc-500 sm:inline dark:text-zinc-400">
-                        Toplu silmek için ürün seçin
-                      </span>
-                    )}
+                    ) : null}
                   </div>
                 )}
               <div
@@ -2109,14 +2235,24 @@ export default function Home() {
                 {displayItems.length === 0 ? (
                   <EmptyState
                     title={
-                      activeTab === "missing"
-                        ? "Eksik ürün bulunmuyor"
-                        : "Fazla ürün bulunmuyor"
+                      isShelfStockFilterActive(shelfFilter) &&
+                      (activeTab === "missing"
+                        ? missingItems.length
+                        : extraItems.length) > 0
+                        ? "Bu raf stoğuna uyan ürün yok"
+                        : activeTab === "missing"
+                          ? "Eksik ürün bulunmuyor"
+                          : "Fazla ürün bulunmuyor"
                     }
                     message={
-                      activeTab === "missing"
-                        ? "Henüz eksik ürün kaydı eklenmemiş. Eksik ürün eklemek için yukarıdaki butonu kullanabilirsiniz."
-                        : "Henüz fazla ürün kaydı eklenmemiş. Fazla ürün eklemek için yukarıdaki butonu kullanabilirsiniz."
+                      isShelfStockFilterActive(shelfFilter) &&
+                      (activeTab === "missing"
+                        ? missingItems.length
+                        : extraItems.length) > 0
+                        ? "Filtreyi Tümü yaparak listeyi tekrar görebilirsin."
+                        : activeTab === "missing"
+                          ? "Henüz eksik ürün kaydı eklenmemiş. Eksik ürün eklemek için yukarıdaki butonu kullanabilirsiniz."
+                          : "Henüz fazla ürün kaydı eklenmemiş. Fazla ürün eklemek için yukarıdaki butonu kullanabilirsiniz."
                     }
                     icon={PackageX}
                   />
@@ -2173,6 +2309,12 @@ export default function Home() {
                               <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold tabular-nums text-zinc-800 dark:bg-zinc-700/60 dark:text-zinc-100">
                                 {item.quantity} adet
                               </span>
+                              {isShelfStockFilterActive(shelfFilter) &&
+                              typeof shelfStocks[item.barcode] === "number" ? (
+                                <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-medium tabular-nums text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-200">
+                                  raf {shelfStocks[item.barcode]}
+                                </span>
+                              ) : null}
                               <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-medium tabular-nums text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-200">
                                 {getItemLineTotalTry(item, catalogPriceByBarcode).text}
                               </span>
@@ -2267,6 +2409,23 @@ export default function Home() {
                               >
                                 {text}
                         </span>
+                            );
+                          }
+                          if (col.key === "quantity") {
+                            const shelf = shelfStocks[item.barcode];
+                            return (
+                              <span
+                                key={col.key}
+                                className="tabular-nums text-zinc-600 dark:text-zinc-300"
+                              >
+                                {item.quantity}
+                                {isShelfStockFilterActive(shelfFilter) &&
+                                typeof shelf === "number" ? (
+                                  <span className="mt-0.5 block text-[11px] text-zinc-500 dark:text-zinc-400">
+                                    raf {shelf}
+                                  </span>
+                                ) : null}
+                              </span>
                             );
                           }
                           const value =
@@ -2402,25 +2561,25 @@ export default function Home() {
       <ManualAddProductModal
         isOpen={manualAddProductOpen}
         onClose={() => setManualAddProductOpen(false)}
+        warehouseId={warehouseId}
         initial={manualAddInitial}
         onSaved={(product) => {
           setCatalogProducts((prev) => {
             const exists = prev.some((p) => p.barcode === product.barcode);
+            const nextProduct = {
+              name: product.name,
+              barcode: product.barcode,
+              imageUrl: product.imageUrl,
+              productId: product.productId,
+              price: product.price,
+              priceUpdatedAt: product.priceUpdatedAt,
+            };
             if (exists) {
               return prev.map((p) =>
-                p.barcode === product.barcode
-                  ? { ...p, name: product.name, imageUrl: product.imageUrl }
-                  : p
+                p.barcode === product.barcode ? { ...p, ...nextProduct } : p
               );
             }
-            return [
-              {
-                name: product.name,
-                barcode: product.barcode,
-                imageUrl: product.imageUrl,
-              },
-              ...prev,
-            ];
+            return [nextProduct, ...prev];
           });
           setSearchQuery(product.barcode);
           setSuccessModalMessage("Ürün kataloğa kaydedildi.");
@@ -2472,6 +2631,7 @@ export default function Home() {
       <BakeryProductsEditor
         isOpen={bakeryEditorOpen && isSogukkuyu}
         onClose={() => setBakeryEditorOpen(false)}
+        warehouseId={warehouseId}
         catalogProducts={catalogProducts}
         getProductImage={getCatalogProductImage}
         onCatalogProductSaved={(product) => {

@@ -35,6 +35,9 @@ function supplementalDocToCatalogProduct(
   if (typeof data.price === "number" && Number.isFinite(data.price)) {
     out.price = data.price;
   }
+  if (typeof data.priceUpdatedAt === "string" && data.priceUpdatedAt.trim()) {
+    out.priceUpdatedAt = data.priceUpdatedAt.trim();
+  }
   if (data.category) out.category = data.category;
   if (data.subCategory) out.subCategory = data.subCategory;
   if (data.storageType) out.storageType = data.storageType;
@@ -110,6 +113,11 @@ export async function upsertSupplementalCatalogProduct(
   if (productId) payload.productId = productId;
   if (typeof product.price === "number" && Number.isFinite(product.price)) {
     payload.price = product.price;
+    if (typeof product.priceUpdatedAt === "string" && product.priceUpdatedAt.trim()) {
+      payload.priceUpdatedAt = product.priceUpdatedAt.trim();
+    } else if (prev?.price !== product.price) {
+      payload.priceUpdatedAt = now;
+    }
   }
   const category = product.category?.trim();
   if (category) payload.category = category;

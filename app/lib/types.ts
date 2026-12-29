@@ -5,6 +5,15 @@
 /** Eksik veya fazla ürün tipi */
 export type StockItemType = "missing" | "extra";
 
+/** Bu ay transfer teslimat kontrolü (fazla kaydın üzerinde; kayıt silinince gider). */
+export type ExtraInboundCheckKind = "short" | "over" | "ok";
+
+export interface ExtraInboundCheck {
+  month: string;
+  kind: ExtraInboundCheckKind;
+  checkedAt: string;
+}
+
 /** Firestore'da saklanan stok kalemi (doküman gövdesi) */
 export interface StockItem {
   name: string;
@@ -17,6 +26,8 @@ export interface StockItem {
   imageUrl?: string; // Ürün görseli URL'i (opsiyonel)
   /** Kaydın ait olduğu depo (franchiseWarehouses.ts). Eski kayıtlara göçle Soğukkuyu yazıldı. */
   warehouseId?: string;
+  /** Yalnızca fazla kayıtlarda; bu ay sevkiyat kontrolü. */
+  inboundCheck?: ExtraInboundCheck;
 }
 
 /** ID ile birlikte stok kalemi (listeleme/okuma için) */
@@ -156,6 +167,8 @@ export interface CatalogProduct {
   productId?: string;
   /** Getir bayi satış fiyatı (ör. stocks API); kuruş değil, TL ondalıklı */
   price?: number;
+  /** Canlı fiyatın kataloga yazıldığı an (ISO). Yoksa sayımda bir kez çekilir. */
+  priceUpdatedAt?: string;
   /** Depo panelinden tedarikçi iade: kaç gün önceden çıkılacak (expDays.dead) */
   supplierReturnDays?: number;
   /** Bayi panelindeki ana kategori (ör. "Süt Ürünleri") */
@@ -176,6 +189,7 @@ export interface SupplementalCatalogProduct {
   imageUrl?: string;
   productId?: string;
   price?: number;
+  priceUpdatedAt?: string;
   category?: string;
   subCategory?: string;
   storageType?: string;

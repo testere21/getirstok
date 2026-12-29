@@ -29,6 +29,7 @@ const ADD_ERROR_MESSAGES = {
 interface BakeryProductsEditorProps {
   isOpen: boolean;
   onClose: () => void;
+  warehouseId: string;
   catalogProducts: ReadonlyArray<BakeryCatalogProduct>;
   getProductImage: (barcode: string) => string | undefined;
   /** Elle eklenen ürün kataloğa yazıldı — sayfa kendi katalog durumunu günceller */
@@ -47,6 +48,7 @@ export function BakeryProductsEditor(props: BakeryProductsEditorProps) {
 
 function BakeryProductsEditorInner({
   onClose,
+  warehouseId,
   catalogProducts,
   getProductImage,
   onCatalogProductSaved,
@@ -340,6 +342,7 @@ function BakeryProductsEditorInner({
       <ManualAddProductModal
         isOpen={manualOpen}
         onClose={() => setManualOpen(false)}
+        warehouseId={warehouseId}
         initial={manualInitial}
         onSaved={(product) => {
           onCatalogProductSaved(product);

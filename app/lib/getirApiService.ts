@@ -5,6 +5,7 @@ import {
   getProductIdFromMergedCatalog,
   getProductIdsFromMergedCatalog,
 } from "./catalogProductIdResolver";
+import { extractPriceFromStocksRow } from "./catalogPrice";
 
 export const GETIR_STOCK_BATCH_MAX = 50;
 
@@ -368,6 +369,36 @@ export async function getGetirStocksByBarcodes(
       typeof availableByBarcode === "number" ? availableByBarcode : null;
   }
   return stocks;
+}
+
+/** Ürün kimliği → bayi satış fiyatı (TL). */
+export async function getGetirPricesByProductIds(
+  productIds: string[],
+  warehouseId: string
+): Promise<Map<string, number>> {
+  assertStockWarehouse(warehouseId);
+  const unique = [
+    ...new Set(
+      productIds.map((id) => id.trim()).filter((id) => OBJECT_ID_RE.test(id))
+    ),
+  ];
+  const result = new Map<string, number>();
+  if (unique.length === 0) return result;
+
+  const CHUNK = 100;
+  for (let i = 0; i < unique.length; i += CHUNK) {
+    const rows = await fetchFranchiseStockRows(
+      unique.slice(i, i + CHUNK),
+      warehouseId
+    );
+    for (const item of rows) {
+      const pid = stockItemProductId(item);
+      if (!pid) continue;
+      const price = extractPriceFromStocksRow(item);
+      if (price != null) result.set(pid, price);
+    }
+  }
+  return result;
 }
 
 /**
