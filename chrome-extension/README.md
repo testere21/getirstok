@@ -68,13 +68,13 @@ Tek eklenti üç depoda çalışır (Soğukkuyu, Bostanlı, Ulupark). Depo, sayf
 
 **BNK kart satırı:** uzun / birden fazla lokasyon `BNK.057` gibi ayrı etiketlere bölünür, satır kaydırılır (kesilmez).
 
-**Toplama (TM):** sipariş detayında sağ alttaki TM ile panele manuel gönderilir (otomatik TM yok). Paneleden (hebele) uzaktan: Barkod, Stok, Bul, Raf, Toplama, paket arama, fırın + bugünkü kullanım sayaçları.
+**Toplama (TM):** sipariş detayında sağ alttaki TM ile panele manuel gönderilir. Soğukkuyu'da **Hazırlandı** sütununa düşen siparişler ayrıca otomatik gider: Getir sipariş detayı API'sinden okunur, panele sipariş başına bir POST atılır (pencere açılmaz). Paneleden (hebele) uzaktan: Barkod, Stok, Bul, Raf, Toplama, paket arama, fırın + bugünkü kullanım sayaçları.
 
 Eklenti popup **Depo ayarları** aynı etiketlerle yerel Açık/Kapalı sunar (parola korumalı). Uzaktan anahtar varsa yerel seçimi ezer.
 
 ### Paket arama kutusu (Kontrol Paneli)
 
-Sipariş panosunun üstünde küçük bir **Paket ara** düğmesi durur; tıklayınca arama çubuğu yanına doğru açılır. Esc / düğmeye tekrar basılınca / 1,5 dk idle / sayfa değişince çubuk kapanır, arama silinir ve pano varsayılan görünümüne döner. Yazılanlara göre kartlar süzülür: **BNK.050** gibi lokasyon, kurye ya da toplayıcı adı, sipariş kodu anında; **paket içeriği** (ör. "sutas peynir") için en az **3 harf** yazılınca (yazmayı bitirdikten ~0,5 sn sonra) eşleşmeyen kartların sipariş pencereleri görünmeden sırayla açılıp okunur (üstte "okunuyor" yazar). Kısa yazılarda modal açılmaz — panel donmaz. Okunanlar 15 dakika önbellekte kalır. "Temizle" yazıyı siler. Ayarlardan "Ana ekranda paket arama kutusu" ile kapatılabilir.
+Sipariş panosunun üstünde küçük bir **Paket ara** düğmesi durur; tıklayınca arama çubuğu yanına doğru açılır. Esc / düğmeye tekrar basılınca / 1,5 dk idle / sayfa değişince çubuk kapanır, arama silinir ve pano varsayılan görünümüne döner. Yazılanlara göre kartlar süzülür: **BNK.050** gibi lokasyon, kurye ya da toplayıcı adı, sipariş kodu anında; **paket içeriği** (ör. "sutas peynir") için en az **3 harf** yazılınca (yazmayı bitirdikten ~0,5 sn sonra) sipariş detayları Getir API’den paralel okunur (pencere açılmaz). API olmazsa eski yöntem: kartlar sırayla açılır. Okunanlar 15 dakika önbellekte kalır. "Temizle" yazıyı siler. Ayarlardan "Ana ekranda paket arama kutusu" ile kapatılabilir.
 
 ### Sayfa görünümleri
 

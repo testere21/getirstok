@@ -259,7 +259,7 @@ describe("courierShortageMonitor", () => {
     assert.equal(alerts[0].kind, "mola");
 
     const msg = buildCourierAlertMessage([], alerts, "2026-12-09T14:00:00.000Z");
-    assert.match(msg, /MOLADA UZUN SÜRE \(\+25 dk\)/);
+    assert.doesNotMatch(msg, /MOLADA UZUN SÜRE/);
     assert.doesNotMatch(msg, /@muhammedozmen35/);
     assert.doesNotMatch(msg, /@muharrem_GBBOSTANLI/);
     assert.doesNotMatch(msg, /DÖNÜŞTE UZUN SÜRE/);
@@ -388,7 +388,7 @@ describe("courierShortageMonitor", () => {
     assert.match(msg, /Mola/);
   });
 
-  it("gün ortası ve gün sonu özet mesajlarını üretir", () => {
+  it("gün sonu özet mesajını üretir (gün ortası Telegram'da kapalı, şablon durur)", () => {
     const accum = {
       [BOSTANLI_WAREHOUSE_ID]: 0,
       [SOGUKKUYU_WAREHOUSE_ID]: 45 * 60_000,

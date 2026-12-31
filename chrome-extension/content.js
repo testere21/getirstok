@@ -2188,6 +2188,40 @@ function tryInjectOrderProductSearch() {
 // ── Toplama modu: siparişin ürünlerini bizim paneldeki geçici toplama listesine gönder ──
 const PICKING_LABEL = "TM";
 const PICKING_TITLE = "Toplama modu: ürünleri paneldeki toplama listesine gönder";
+const AUTO_PICKING_SENT_KEY = "getirstok.autoPicking.sent";
+const AUTO_PICKING_FAIL_MS = 2 * 60 * 1000;
+
+function readAutoPickingSent() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(AUTO_PICKING_SENT_KEY) || "[]");
+    return new Set(Array.isArray(raw) ? raw.map((x) => String(x).toLowerCase()) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+let autoPickingSent = readAutoPickingSent();
+
+function persistAutoPickingSent() {
+  try {
+    sessionStorage.setItem(AUTO_PICKING_SENT_KEY, JSON.stringify([...autoPickingSent].slice(-400)));
+  } catch {
+    /* depolama kapalı */
+  }
+}
+
+function autoPickingSentHas(id) {
+  return !!id && autoPickingSent.has(String(id).toLowerCase());
+}
+
+function markAutoPickingSent(_cardKey, orderId) {
+  const id = String(orderId || "").toLowerCase();
+  if (!id) return;
+  if (!autoPickingSent.has(id)) autoPickingSent.add(id);
+  const short = id.slice(-4);
+  if (short && !autoPickingSent.has(short)) autoPickingSent.add(short);
+  persistAutoPickingSent();
+}
 /**
  * Raf kodu: BNK.012 — birleşik "BNK.017BNK.088" ve "BNK...012".
  * Tüm modal/kart metninde `[a-z]+.\d+` kullanma: "…LokasyonlarBNK.018" tek çöp eşleşir.
@@ -6061,7 +6095,73 @@ function boardCardMatches(card, tokens) {
   const key = boardCardKey(card);
   const cached = key ? boardContentCache.get(key) : null;
   const haystack = `${boardCardVisibleText(card)} ${cached?.text ?? ""}`;
-  return tokens.every((t) => haystack.includes(t));
+  if (tokens.every((t) => haystack.includes(t))) return true;
+  // İçerik henüz okunmadıysa taramada gizleme — eşleşenler API gelince kalır
+  if (!cached && boardScanRunning) return true;
+  return false;
+}
+
+function ingestOrderProductMap(products) {
+  if (!products || typeof products !== "object") return false;
+  const now = Date.now();
+  let changed = false;
+  for (const [rawKey, rawText] of Object.entries(products)) {
+    if (typeof rawText !== "string" || !rawText.trim()) continue;
+    const text = foldSearchText(rawText);
+    for (const k of [foldSearchText(rawKey), String(rawKey).toLowerCase()]) {
+      if (!k) continue;
+      const prev = boardContentCache.get(k);
+      if (!prev || prev.text !== text) changed = true;
+      boardContentCache.set(k, { text, at: now });
+    }
+  }
+  return changed;
+}
+
+function boardCardFullOrderId(card) {
+  const short = boardCardOrderKey(card);
+  if (!short) return null;
+  if (/^[a-f0-9]{24}$/.test(short)) return short;
+  for (const k of Object.keys(boardOrderCounts)) {
+    if (k.length === 24 && /^[a-f0-9]{24}$/.test(k) && k.endsWith(short)) return k;
+  }
+  const vis = boardCardVisibleText(card);
+  const m = vis.match(/\b[a-f0-9]{24}\b/);
+  return m ? m[0] : null;
+}
+
+function requestBoardOrderProducts(orderIds, generation) {
+  const ids = [...new Set(orderIds.filter(Boolean))];
+  if (ids.length === 0) return Promise.resolve({});
+  const warehouseId = currentWarehouseId();
+  const requestId = `board-search-${generation}-${Date.now()}`;
+  return new Promise((resolve) => {
+    const finish = (products) => {
+      window.removeEventListener("message", onMsg);
+      resolve(products && typeof products === "object" ? products : {});
+    };
+    const onMsg = (event) => {
+      if (event.source !== window) return;
+      const data = event.data;
+      if (!data) return;
+      if (data.source === "getirstok-order-products-progress" && data.requestId === requestId) {
+        if (generation !== boardScanGeneration) return;
+        boardScanDone = Number(data.done) || boardScanDone;
+        boardScanTotal = Number(data.total) || boardScanTotal;
+        applyBoardFilter();
+        return;
+      }
+      if (data.source === "getirstok-order-products" && data.requestId === requestId) {
+        finish(data.products);
+      }
+    };
+    window.addEventListener("message", onMsg);
+    window.postMessage(
+      { source: "getirstok-fetch-order-products", requestId, warehouseId, orderIds: ids },
+      "*"
+    );
+    setTimeout(() => finish({}), 25000);
+  });
 }
 
 function setBoardSearchStatus(text) {
@@ -6203,29 +6303,54 @@ async function runBoardScan() {
   boardScanRunning = true;
   boardScanDone = 0;
   try {
-    for (let guard = 0; guard < 300; guard++) {
-      if (generation !== boardScanGeneration) break;
-      const tokens = boardSearchTokens();
-      if (
-        tokens.length === 0 ||
-        !boardSearchReadyForContentScan(tokens) ||
-        !featureOn("boardSearch") ||
-        !document.getElementById(BOARD_SEARCH_ID)
-      ) {
-        break;
+    const tokens = boardSearchTokens();
+    if (
+      tokens.length === 0 ||
+      !boardSearchReadyForContentScan(tokens) ||
+      !featureOn("boardSearch") ||
+      !document.getElementById(BOARD_SEARCH_ID)
+    ) {
+      return;
+    }
+    const pending = boardCardsNeedingScan(tokens);
+    if (pending.length === 0) return;
+    const apiCards = [];
+    const modalCards = [];
+    for (const card of pending) {
+      const id = boardCardFullOrderId(card);
+      if (id) apiCards.push({ card, id });
+      else modalCards.push(card);
+    }
+    boardScanTotal = pending.length;
+    applyBoardFilter();
+    if (apiCards.length > 0 && generation === boardScanGeneration) {
+      const products = await requestBoardOrderProducts(
+        apiCards.map((x) => x.id),
+        generation
+      );
+      if (generation !== boardScanGeneration) return;
+      ingestOrderProductMap(products);
+      for (const { card, id } of apiCards) {
+        const got = String(products[id] || products[id.slice(-4)] || "").trim();
+        if (got) boardScanDone++;
+        else modalCards.push(card);
       }
-      const pending = boardCardsNeedingScan(tokens);
-      if (pending.length === 0) break;
-      boardScanTotal = boardScanDone + pending.length;
       applyBoardFilter();
-      const card = pending[0];
+    }
+    for (const card of modalCards) {
+      if (generation !== boardScanGeneration) break;
+      const still = boardCardsNeedingScan(boardSearchTokens());
+      if (!still.includes(card) && !still.some((c) => boardCardKey(c) === boardCardKey(card))) {
+        boardScanDone++;
+        continue;
+      }
+      applyBoardFilter();
       const ok = await scanBoardCard(card, generation).catch(() => false);
       if (generation !== boardScanGeneration) break;
       const key = boardCardKey(card);
       if (!ok && key) boardScanFailed.set(key, Date.now());
       boardScanDone++;
       applyBoardFilter();
-      // Sonraki karta geçmeden önce UI'ye nefes ver (yazı / tıklama donmasın)
       await new Promise((r) => setTimeout(r, BOARD_SEARCH_SCAN_YIELD_MS));
     }
   } finally {
@@ -6233,12 +6358,130 @@ async function runBoardScan() {
     document.documentElement.removeAttribute("data-getirstok-scanning");
     applyBoardFilter();
     if (boardSearchOpen) focusBoardSearchInput();
-    // Yeni tarama debounce / decorateBoardSearch tarafından istenir; burada yeniden başlatma
-    // (her tuşta finally→hemen tarama döngüsü donmayı geri getirirdi)
   }
 }
 
-// Otomatik TM kapalı — sadece sipariş detayındaki manuel TM butonu kullanılır.
+// Otomatik TM (Soğukkuyu): Hazırlandı sütunundaki siparişler Getir sipariş API'sinden
+// okunup panele birer POST ile gider. Pencere açılmaz; gönderilenler oturumda işaretlenir.
+const AUTO_PICKING_DEBOUNCE_MS = 2000;
+const AUTO_PICKING_MAX_PER_RUN = 12;
+const autoPickingFailed = new Map();
+let autoPickingTimer = null;
+let autoPickingRunning = false;
+
+function autoPickingEnabled() {
+  return (
+    isWarehousePanel &&
+    featureOn("picking") &&
+    currentWarehouseId() === WH.SOGUKKUYU_ID
+  );
+}
+
+function preparedBoardCards() {
+  const cards = [];
+  for (const column of document.querySelectorAll('[class*="orderColumn--"]')) {
+    const header = column.querySelector('[class*="orderHeader--"]');
+    const title = normalizeText(header?.querySelector(":scope > p")?.textContent).toLocaleLowerCase("tr-TR");
+    if (ORDER_STAGE_BY_HEADER[title] !== "prepared") continue;
+    for (const card of column.querySelectorAll('[class*="orderCard--"]')) {
+      if (card.parentElement?.closest('[class*="orderCard--"]')) continue;
+      cards.push(card);
+    }
+  }
+  return cards;
+}
+
+function requestOrderPickingMap(orderIds) {
+  const ids = [...new Set((orderIds || []).filter(Boolean))];
+  if (ids.length === 0) return Promise.resolve({});
+  const warehouseId = currentWarehouseId();
+  const requestId = `auto-picking-${Date.now()}`;
+  return new Promise((resolve) => {
+    const finish = (orders) => {
+      window.removeEventListener("message", onMsg);
+      resolve(orders && typeof orders === "object" ? orders : {});
+    };
+    const onMsg = (event) => {
+      if (event.source !== window) return;
+      const data = event.data;
+      if (data && data.source === "getirstok-order-picking" && data.requestId === requestId) {
+        finish(data.orders);
+      }
+    };
+    window.addEventListener("message", onMsg);
+    window.postMessage(
+      { source: "getirstok-fetch-order-picking", requestId, warehouseId, orderIds: ids },
+      "*"
+    );
+    setTimeout(() => finish({}), 25000);
+  });
+}
+
+function postPickingOrder(order) {
+  return new Promise((resolve) => {
+    try {
+      chrome.runtime.sendMessage({ type: "GETIRSTOK_PICKING_ADD", order }, (res) => {
+        resolve(!(chrome.runtime.lastError || !res?.ok));
+      });
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+function scheduleAutoPicking() {
+  if (!autoPickingEnabled()) return;
+  clearTimeout(autoPickingTimer);
+  autoPickingTimer = setTimeout(() => {
+    autoPickingTimer = null;
+    void runAutoPickingScan();
+  }, AUTO_PICKING_DEBOUNCE_MS);
+}
+
+async function runAutoPickingScan() {
+  if (autoPickingRunning || !autoPickingEnabled()) return;
+  const now = Date.now();
+  const pending = [];
+  for (const card of preparedBoardCards()) {
+    const id = boardCardFullOrderId(card);
+    if (!id || autoPickingSentHas(id) || autoPickingSentHas(id.slice(-4))) continue;
+    const failedAt = autoPickingFailed.get(id);
+    if (failedAt && now - failedAt < AUTO_PICKING_FAIL_MS) continue;
+    pending.push(id);
+    if (pending.length >= AUTO_PICKING_MAX_PER_RUN) break;
+  }
+  if (pending.length === 0) return;
+  autoPickingRunning = true;
+  try {
+    const orders = await requestOrderPickingMap(pending);
+    for (const id of pending) {
+      if (!autoPickingEnabled()) break;
+      const payload = orders[id] || orders[id.toLowerCase()];
+      if (!payload || !Array.isArray(payload.items) || payload.items.length === 0) {
+        autoPickingFailed.set(id, Date.now());
+        continue;
+      }
+      const ok = await postPickingOrder({
+        orderId: id,
+        items: payload.items,
+        locations: Array.isArray(payload.locations) ? payload.locations : [],
+      });
+      if (ok) {
+        markAutoPickingSent(null, id);
+        autoPickingFailed.delete(id);
+      } else {
+        autoPickingFailed.set(id, Date.now());
+      }
+    }
+  } finally {
+    autoPickingRunning = false;
+    const leftover = preparedBoardCards().some((card) => {
+      const id = boardCardFullOrderId(card);
+      return id && !autoPickingSentHas(id) && !autoPickingSentHas(id.slice(-4));
+    });
+    if (leftover) scheduleAutoPicking();
+  }
+}
 
 function clearBoardSearchIdleTimer() {
   clearTimeout(boardSearchIdleTimer);
@@ -6446,6 +6689,7 @@ function decorateWarehouseFast() {
   decorateReturnsPage();
   decorateInventoryTaskTables();
   if (productFindPending && !productFindRunning) void runPendingProductFind();
+  scheduleAutoPicking();
 }
 
 function decorateWarehouseLayout() {
@@ -9626,6 +9870,9 @@ if (isWarehousePanel) {
     }
     if (data && data.source === "getirstok-order-counts" && data.counts) {
       if (mergeBoardOrderCounts(data.counts)) decorateBoardOrderCounts();
+    }
+    if (data && data.source === "getirstok-order-products" && data.products) {
+      if (ingestOrderProductMap(data.products) && boardSearchQuery) applyBoardFilter();
     }
   });
 }

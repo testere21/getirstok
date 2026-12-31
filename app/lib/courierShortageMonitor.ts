@@ -2,11 +2,11 @@
  * Bayi paneli Canlı Harita → Kuryeler izleme ve Telegram uyarıları:
  *
  * 1. Eksik kurye (toplam + araç tipi) — fingerprint değişince
- * 2. Uzun süre: yalnız mola >25 dk (dönüş / meşgul uzun süre kapalı)
- * 3. 12:00 gün ortası + gün sonu: depo başına o saate kadar eksik süre
+ * 2. Gün sonu: depo başına o güne kadar eksik süre
  * Sessiz: İstanbul 01:00–07:30 (depo kapalı, cron/API atlanır)
- * (Sistem giriş/çıkış, mola/meşgul geçiş, saatlik durum ve gün başı listesi kapalı — spam)
- * Kontrol: Netlify cron dakikada bir.
+ * (Sistem giriş/çıkış, mola/meşgul geçiş, molada uzun süre, 12:00 gün ortası,
+ *  saatlik durum ve gün başı listesi kapalı — spam)
+ * Kontrol: Netlify cron 3 dakikada bir.
  *
  * fleetVehicleType: 200=moto, 400=car, 500=eBike
  * Chat: TELEGRAM_COURIER_ALERT_CHAT_ID
@@ -54,7 +54,7 @@ export const RETURNING_THRESHOLD_MINUTES = MOLA_LONG_THRESHOLD_MINUTES;
 export const BUSY_LONG_THRESHOLD_MINUTES = MOLA_LONG_THRESHOLD_MINUTES;
 /** @deprecated gün başı listesi kapalı; eski importlar için */
 export const MORNING_LOGIN_HOUR = 8;
-/** Gün ortası özet saati (İstanbul) — 12:00 ve sonrası, günde bir */
+/** @deprecated gün ortası özet Telegram'da kapalı; eski importlar için */
 export const MIDDAY_SUMMARY_HOUR = 12;
 /** Sessiz saatler: 01:00 ≤ t < 07:30 (İstanbul) — depo kapalı */
 export const QUIET_HOURS_START_MINUTES = 1 * 60; // 01:00
@@ -688,21 +688,7 @@ export function buildCourierAlertMessage(
     for (const s of shortages) appendWarehouseTypeBlock(lines, s);
   }
 
-  const molaLong = longStatusAlerts.filter((a) => a.kind === "mola");
-
-  if (molaLong.length > 0) {
-    lines.push(
-      `☕ <b>MOLADA UZUN SÜRE (+${MOLA_LONG_THRESHOLD_MINUTES} dk)</b> (${timeStr})`,
-      ""
-    );
-    for (const a of molaLong) {
-      const reason = a.reason ? ` (${a.reason})` : "";
-      lines.push(
-        `• <b>${a.courierName}</b> (${a.warehouseName})${reason} — Mola: <b>${a.minutes} dk</b>`
-      );
-    }
-    lines.push("");
-  }
+  void longStatusAlerts;
 
   return lines.join("\n").trim();
 }
@@ -939,8 +925,8 @@ export async function checkAndAlertCourierShortage(options?: {
   const lastTickMs = state.lastTickAt ? Date.parse(state.lastTickAt) : NaN;
   const deltaMs =
     Number.isFinite(lastTickMs) && now > lastTickMs
-      ? Math.min(now - lastTickMs, 120_000)
-      : 60_000;
+      ? Math.min(now - lastTickMs, 6 * 60_000)
+      : 3 * 60_000;
   for (const id of PICKER_STATS_WAREHOUSE_IDS) {
     const snap = warehouses.find((w) => w.warehouseId === id);
     const isShort = !!(snap && (snap.shortage > 0 || snap.typeShortages.length > 0));
@@ -954,14 +940,8 @@ export async function checkAndAlertCourierShortage(options?: {
   const sessionAlerts: CourierSessionAlert[] = [];
   const molaEnterAlerts: MolaEnterAlert[] = [];
 
-  // Uzun süre: dönüş / mola / meşgul
-  const longRaw = findLongStatusCouriers(couriersJson, now);
-  const longStatusAlerts = longRaw.filter((a) => {
-    const key = `${a.kind}|${a.courierId}|${a.statusLastChangedAt}`;
-    if (state.returningAlerted[key]) return false;
-    state.returningAlerted[key] = true;
-    return true;
-  });
+  // Molada uzun süre Telegram'da kapalı (spam)
+  const longStatusAlerts: LongStatusCourierAlert[] = [];
 
   // Eksik fingerprint
   const fp = shortageFingerprint(shortages);
@@ -969,25 +949,10 @@ export async function checkAndAlertCourierShortage(options?: {
   if (shortages.length === 0) state.lastShortageFingerprint = null;
   else if (shortageChanged) state.lastShortageFingerprint = fp;
 
-  const hourNow = istanbulHourNumber(new Date(now));
-
-  // 12:00 gün ortası özet (günde bir) — bu tick'teki eksik süre eklendikten sonra
-  let middayMessage: string | null = null;
-  if (hourNow >= MIDDAY_SUMMARY_HOUR && state.lastMiddayReportDay !== today) {
-    middayMessage = buildDailySummaryMessage(
-      today,
-      state.shortageAccumMs,
-      PICKER_STATS_WAREHOUSES,
-      "midday",
-      checkedAt
-    );
-  }
-
   const morningLoginCouriers = listLoggedInCouriers(couriersJson);
 
   const messages: string[] = [];
   if (dailyMessage) messages.push(dailyMessage);
-  if (middayMessage) messages.push(middayMessage);
 
   const eventMsg = buildCourierAlertMessage(
     shortageChanged ? shortages : [],
@@ -1015,10 +980,6 @@ export async function checkAndAlertCourierShortage(options?: {
       if (dailyMessage && previousDayForReport) {
         dailySent = true;
         state.lastDailyReportDay = previousDayForReport;
-      }
-      if (middayMessage) {
-        middaySent = true;
-        state.lastMiddayReportDay = today;
       }
     }
   }

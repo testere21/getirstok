@@ -14,6 +14,7 @@ import {
   resolvePanelWarehouseId,
   resolvePickerStatsWarehouseId,
   warehouseLabelPrefix,
+  peerFranchiseWarehouseId,
   warehouseName,
 } from "./franchiseWarehouses";
 import { ACTIVE_WAREHOUSE_TOKEN_DOC_ID, warehouseTokenDocId } from "./types";
@@ -31,6 +32,9 @@ test("depo listesi: panel Soğukkuyu+Bostanlı; toplayıcı istatistiğinde Ulup
   assert.equal(warehouseName(SOGUKKUYU_WAREHOUSE_ID), "Soğukkuyu");
   assert.equal(warehouseName(BOSTANLI_WAREHOUSE_ID), "Bostanlı");
   assert.equal(warehouseName(ULUPARK), "Ulupark");
+  assert.equal(peerFranchiseWarehouseId(SOGUKKUYU_WAREHOUSE_ID), BOSTANLI_WAREHOUSE_ID);
+  assert.equal(peerFranchiseWarehouseId(BOSTANLI_WAREHOUSE_ID), SOGUKKUYU_WAREHOUSE_ID);
+  assert.equal(peerFranchiseWarehouseId(ULUPARK), null);
 });
 
 test("normalizeWarehouseId: geçersiz/eski değer varsayılan depoya düşer", () => {

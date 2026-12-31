@@ -10,10 +10,10 @@
 [build.environment]
   NODE_VERSION = "20"
 
-# Kurye izleme: dakikada bir tick
+# Kurye izleme: 3 dakikada bir tick
 [functions."courier-shortage-check"]
   timeout = 26
-  schedule = "* * * * *"
+  schedule = "*/3 * * * *"
 
 # Next.js App Router için Netlify eklentisi (otomatik tespit edilir, manuel eklemeye gerek yok)
 # [[plugins]]

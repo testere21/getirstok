@@ -45,6 +45,13 @@ export function isPickerStatsWarehouseId(id: string): boolean {
   return PICKER_STATS_WAREHOUSE_IDS.includes(id);
 }
 
+/** Soğukkuyu ↔ Bostanlı. Panelde olmayan depo için null. */
+export function peerFranchiseWarehouseId(id: string | null | undefined): string | null {
+  if (id === SOGUKKUYU_WAREHOUSE_ID) return BOSTANLI_WAREHOUSE_ID;
+  if (id === BOSTANLI_WAREHOUSE_ID) return SOGUKKUYU_WAREHOUSE_ID;
+  return null;
+}
+
 export function warehouseName(id: string | null | undefined): string {
   return (
     PICKER_STATS_WAREHOUSES.find((w) => w.id === id)?.name ??

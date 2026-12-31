@@ -1465,6 +1465,36 @@
     "storageType": "ambient"
   },
   {
+    "name": "Air Wick Elektrikli Kit Beyaz Orkide (1 Adet)",
+    "barcode": "8682539006818",
+    "imageUrl": "https://cdn-image.getir.com/market/product/603f5109-fae3-4048-8362-608a0096bb35.jpg",
+    "productId": "6af1a8f21f09477466b0a18b",
+    "price": 534.99,
+    "barcodes": [
+      "8682539006818",
+      "8682539008768"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Ev Bakım",
+    "subCategory": "Oda Kokusu",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Air Wick Elektrikli Kit Yasemin (19 ml)",
+    "barcode": "8682539006832",
+    "imageUrl": "https://cdn-image.getir.com/market/product/3996b7e4-68c7-4c6e-8a9d-cf5c11e13304.jpg",
+    "productId": "6af1a8e5ba58ee77a281856a",
+    "price": 534.99,
+    "barcodes": [
+      "8682539006832",
+      "8682539008782"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Ev Bakım",
+    "subCategory": "Oda Kokusu",
+    "storageType": "ambient"
+  },
+  {
     "name": "Air Wick Elektrikli Oda Kokusu Kit+Yedek Şişe Kış Masalı (1 Adet)",
     "barcode": "8682539005637",
     "imageUrl": "https://cdn-image.getir.com/market/product/d701539d-f7cf-4d69-8c0e-3a79a973e819.jpg",
@@ -1601,6 +1631,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Aivalos Ballı Fıstık Ezmesi (300 g)",
+    "barcode": "8685236731267",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261228125643100_dd8a5975-ce93-4c65-b226-51f238cb89b3.jpg",
+    "productId": "6b06d2795ec3729bfff63029",
+    "price": 344.99,
+    "barcodes": [
+      "8685236731267",
+      "28685236731216"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Sürülebilir",
+    "storageType": "ambient"
+  },
+  {
     "name": "Aivalos Cızart Riviera Zeytinyağı (750 ml)",
     "barcode": "8684059741040",
     "imageUrl": "https://cdn-image.getir.com/market/product/b0b437c1-33f6-49a8-a99a-1e1a214c1aa0.jpg",
@@ -1613,6 +1658,51 @@
     "supplierReturnDays": 37,
     "category": "Temel Gıda",
     "subCategory": "Zeytinyağı",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Aivalos Kakaolu Fıstık Ezmesi (300 g)",
+    "barcode": "8685236731274",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261228125550610_1551c177-97ce-49bd-aa12-245cf84716af.jpg",
+    "productId": "6b06d29190d1b95babbaf6dd",
+    "price": 425.99,
+    "barcodes": [
+      "8685236731274",
+      "38685236731220"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Sürülebilir",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Aivalos Sıkılabilir Fıstık Ezmesi (300 g)",
+    "barcode": "8685236731243",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261228125757016_dc079ee2-4611-4288-9473-be4a9acc6c92.jpg",
+    "productId": "6b06f6ced27ea1b3132d8a26",
+    "price": 344.99,
+    "barcodes": [
+      "8685236731243",
+      "18685236731202"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Sürülebilir",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Aivalos Sıkılabilir Tahin (300 g)",
+    "barcode": "8685236731281",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261228125437022_8f33fbf9-9975-400c-898f-a188881c2394.jpg",
+    "productId": "6b06d2856ed9e2b2d1831b8a",
+    "price": 517.99,
+    "barcodes": [
+      "8685236731281",
+      "48685236731234"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Sürülebilir",
     "storageType": "ambient"
   },
   {
@@ -2118,6 +2208,20 @@
     "storageType": "ambient"
   },
   {
+    "name": "Alpro Bitter Badem İçeceği (1 L)",
+    "barcode": "5411188114666",
+    "imageUrl": "https://cdn-image.getir.com/market/product/7860fd8f-9a01-4094-81ca-5853a200764a.jpg",
+    "productId": "6af5c8c01085f7569b8be1ed",
+    "price": 279.99,
+    "barcodes": [
+      "5411188114666"
+    ],
+    "supplierReturnDays": 12,
+    "category": "Süt Ürünleri",
+    "subCategory": "Vegan",
+    "storageType": "ambient"
+  },
+  {
     "name": "Alpro Hindistan Cevizi & Badem İçeceği (1 L)",
     "barcode": "5411188118732",
     "imageUrl": "https://cdn-image.getir.com/market/product/7c8ac08c-7038-42c4-a694-dbbdff0448f7.jpg",
@@ -2125,6 +2229,20 @@
     "price": 199.99,
     "barcodes": [
       "5411188118732"
+    ],
+    "supplierReturnDays": 12,
+    "category": "Süt Ürünleri",
+    "subCategory": "Vegan",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Alpro Profesyonel Yulaf (1 L)",
+    "barcode": "5411188130550",
+    "imageUrl": "https://cdn-image.getir.com/market/product/58873f30-9d38-431d-a323-c77aaa3cf299.jpg",
+    "productId": "6af5bab5f7496d5e8689fbef",
+    "price": 279.99,
+    "barcodes": [
+      "5411188130550"
     ],
     "supplierReturnDays": 12,
     "category": "Süt Ürünleri",
@@ -2155,6 +2273,20 @@
       "5411188543398"
     ],
     "supplierReturnDays": 13,
+    "category": "Süt Ürünleri",
+    "subCategory": "Vegan",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Alpro Vanilya Badem Sütü (1 L)",
+    "barcode": "5411188120742",
+    "imageUrl": "https://cdn-image.getir.com/market/product/2dfe80aa-dd92-4db4-91b2-0a911e96dad6.jpg",
+    "productId": "6af5bac0bbbfc77dc49959a6",
+    "price": 279.99,
+    "barcodes": [
+      "5411188120742"
+    ],
+    "supplierReturnDays": 12,
     "category": "Süt Ürünleri",
     "subCategory": "Vegan",
     "storageType": "ambient"
@@ -2238,6 +2370,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Altınbaşak Çavdarlı Grissini (125 g)",
+    "barcode": "8690504074311",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6faedb48-7b49-441c-a9ab-71bf9f226c0c.jpg",
+    "productId": "6afeed0ab43c356cd4fb7fc4",
+    "price": 83.99,
+    "barcodes": [
+      "8690504074311",
+      "68690504074443"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Fit & Form",
+    "storageType": "ambient"
+  },
+  {
     "name": "Altınbaşak İnce Uzun Makarna (500 g)",
     "barcode": "8681749800377",
     "imageUrl": "https://cdn-image.getir.com/market/product/b1299580-149e-4dee-8db9-be57476f402d.webp",
@@ -2277,6 +2424,21 @@
     "supplierReturnDays": 36,
     "category": "Temel Gıda",
     "subCategory": "Makarna",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Altınbaşak Yoğurt & Yeşillikli Cipsi (8 x 25 g)",
+    "barcode": "8690504013587",
+    "imageUrl": "https://cdn-image.getir.com/market/product/62ceca44-d0d6-4a5f-bfd8-60397443e874.jpg",
+    "productId": "6afeef704817f8a5b4d9d8e8",
+    "price": 115.99,
+    "barcodes": [
+      "8690504013587",
+      "68690504013589"
+    ],
+    "supplierReturnDays": 14,
+    "category": "Atıştırmalık",
+    "subCategory": "Cips",
     "storageType": "ambient"
   },
   {
@@ -3481,6 +3643,20 @@
     "storageType": "+4"
   },
   {
+    "name": "Apikoğlu Dana Balkan Salamı (70 g)",
+    "barcode": "8697420921446",
+    "imageUrl": "https://cdn-image.getir.com/market/product/29374a10-2dc3-479d-a9b6-b5740405a4c7.jpg",
+    "productId": "6b083eec63c9abe210e1313d",
+    "price": 167.5,
+    "barcodes": [
+      "8697420921446"
+    ],
+    "supplierReturnDays": 6,
+    "category": "Et, Tavuk & Balık",
+    "subCategory": "Şarküteri",
+    "storageType": "+4"
+  },
+  {
     "name": "Apikoğlu Dana Bresaola (70 g)",
     "barcode": "8697420923204",
     "imageUrl": "https://cdn-image.getir.com/market/product/40e365a3-bca5-4280-90a9-d2ab2468ccff.jpg",
@@ -3522,6 +3698,20 @@
     "category": "Et, Tavuk & Balık",
     "subCategory": "Şarküteri",
     "storageType": "+2"
+  },
+  {
+    "name": "Apikoğlu Dana Sucuk İnce Dilim (70 g)",
+    "barcode": "8697420920371",
+    "imageUrl": "https://cdn-image.getir.com/market/product/dd8edff1-dc3b-4959-8fbb-cd4edd68a4cb.jpg",
+    "productId": "6b083ef831b0e8cbb64fd21d",
+    "price": 239.99,
+    "barcodes": [
+      "8697420920371"
+    ],
+    "supplierReturnDays": 9,
+    "category": "Et, Tavuk & Balık",
+    "subCategory": "Şarküteri",
+    "storageType": "+4"
   },
   {
     "name": "Apikoğlu Dilim Kavurma (100 g)",
@@ -3620,6 +3810,36 @@
     "category": "Et, Tavuk & Balık",
     "subCategory": "Şarküteri",
     "storageType": "+2"
+  },
+  {
+    "name": "Apitera MUR Takviye Edici Saşe (7'li)",
+    "barcode": "8690998216211",
+    "imageUrl": "https://cdn-image.getir.com/market/product/86f0f615-76ff-4160-b6d6-0036ba82e372.jpg",
+    "productId": "6af3224ee715a3dfa4c7cbc0",
+    "price": 206.99,
+    "barcodes": [
+      "8690998216211",
+      "8690998216228"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Bal & Reçel",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Apitera UP Takviye Edici Saşe (7'li)",
+    "barcode": "8690998214521",
+    "imageUrl": "https://cdn-image.getir.com/market/product/d071cac2-8e80-4ca4-a317-c5a5207c5a2d.jpg",
+    "productId": "6af32122e9e483770eef4dad",
+    "price": 206.99,
+    "barcodes": [
+      "8690998214521",
+      "8690998214545"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Bal & Reçel",
+    "storageType": "ambient"
   },
   {
     "name": "Apple 3,5 mm Kulaklık Jaklı EarPods",
@@ -4910,6 +5130,20 @@
     "storageType": "+4"
   },
   {
+    "name": "Arko Extra Serum Leke Karşıtı Losyon (200 ml)",
+    "barcode": "8690506567101",
+    "imageUrl": "https://cdn-image.getir.com/market/product/dd13a74f-c6b7-4407-b23c-81a712813f82.jpg",
+    "productId": "6ae9d17a725e9b970a082051",
+    "barcodes": [
+      "8690506567101",
+      "8690506567903"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Kişisel Bakım",
+    "subCategory": "Vücut & El Bakım",
+    "storageType": "ambient"
+  },
+  {
     "name": "Arko Men Banyo Tıraş Bıçağı (5'li)",
     "barcode": "8690506490324",
     "imageUrl": "https://cdn-image.getir.com/market/product/77c4f0ff-5018-4ad6-a8ba-31387566ff0b.jpeg",
@@ -5044,6 +5278,34 @@
     "storageType": "ambient"
   },
   {
+    "name": "Arko Nem Aydınlatıcı Krem (300 ml)",
+    "barcode": "8690506571245",
+    "imageUrl": "https://cdn-image.getir.com/market/product/22179baa-0c88-49dc-85ad-ea53f5f77920.jpg",
+    "productId": "6ae9d2a51411669689e16ca8",
+    "barcodes": [
+      "8690506571245",
+      "8690506572242"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Kişisel Bakım",
+    "subCategory": "Vücut & El Bakım",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Arko Nem Aydınlatıcı Krem (75 ml)",
+    "barcode": "8690506571252",
+    "imageUrl": "https://cdn-image.getir.com/market/product/89ce9fef-ea3b-4691-acc9-db18134a1471.jpg",
+    "productId": "6ae9d3da2773494fb1e76073",
+    "barcodes": [
+      "8690506571252",
+      "8690506572266"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Kişisel Bakım",
+    "subCategory": "Vücut & El Bakım",
+    "storageType": "ambient"
+  },
+  {
     "name": "Arko Nem Değerli Yağlar Avokado Yağı (60 ml)",
     "barcode": "8690506487980",
     "imageUrl": "https://cdn-image.getir.com/market/product/1e4d99a6-7555-4432-8dc3-fcc32f8f2311.jpeg",
@@ -5085,6 +5347,20 @@
       "8690506502102"
     ],
     "supplierReturnDays": 0,
+    "category": "Kişisel Bakım",
+    "subCategory": "Vücut & El Bakım",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Arko Nem Extra Serum Yatıştırıcı (200 ml)",
+    "barcode": "8690506567118",
+    "imageUrl": "https://cdn-image.getir.com/market/product/59ea3afe-1110-4907-a31b-078f55be2442.jpg",
+    "productId": "6b0548b90a39c32fe58ffc88",
+    "barcodes": [
+      "8690506567118",
+      "8690506567910"
+    ],
+    "supplierReturnDays": 54,
     "category": "Kişisel Bakım",
     "subCategory": "Vücut & El Bakım",
     "storageType": "ambient"
@@ -6806,6 +7082,48 @@
     "storageType": "ambient"
   },
   {
+    "name": "Backhaus Glutensiz Bademli Biscotti (60 g)",
+    "barcode": "8684718936916",
+    "imageUrl": "https://cdn-image.getir.com/market/product/719715a0-4759-430d-8d78-4faed1c3617b.jpg",
+    "productId": "6a421dd72bb8031bfc0023df",
+    "price": 179.5,
+    "barcodes": [
+      "8684718936916"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Fırından",
+    "subCategory": "Unlu Mamüller",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Backhaus Glutensiz Haşhaşlı Çekirdekli Kurabiye (40 g)",
+    "barcode": "8684718936893",
+    "imageUrl": "https://cdn-image.getir.com/market/product/bb53fedc-da28-4e07-a8c1-088e54a440e1.jpg",
+    "productId": "6a421cc2c128e8b4d0f1f063",
+    "price": 156.99,
+    "barcodes": [
+      "8684718936893"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Fırından",
+    "subCategory": "Unlu Mamüller",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Backhaus Glutensiz Susamlı Çörekotlu Kurabiye (40 g)",
+    "barcode": "8684718936909",
+    "imageUrl": "https://cdn-image.getir.com/market/product/dc7d4ed2-05ad-4f2f-8135-233c60f5f532.jpg",
+    "productId": "6a421b9307c6cb043409e303",
+    "price": 156.99,
+    "barcodes": [
+      "8684718936909"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Fırından",
+    "subCategory": "Unlu Mamüller",
+    "storageType": "ambient"
+  },
+  {
     "name": "Bagaj Organizer",
     "barcode": "8697409606920",
     "imageUrl": "https://cdn.getir.com/product/5d0b85e6eb66850001856d2f_tr_1563881865551.jpeg",
@@ -7609,6 +7927,20 @@
     "storageType": "+4"
   },
   {
+    "name": "Bahçıvan Örgü Peyniri (180 g)",
+    "barcode": "8690843097798",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261218063511677_63024d2e-444f-4b6a-b220-ae2a793a793a.jpg",
+    "productId": "6b24d41ed6edcf61733b32af",
+    "barcodes": [
+      "8690843097798",
+      "8690843099815"
+    ],
+    "supplierReturnDays": 14,
+    "category": "Süt Ürünleri",
+    "subCategory": "Yöresel Peynir",
+    "storageType": "+4"
+  },
+  {
     "name": "Bahçıvan Taze Kaşar Peyniri (350 g)",
     "barcode": "8690843097934",
     "imageUrl": "https://cdn-image.getir.com/market/product/1ac458d1-3bdd-4959-a759-9cbe110a995d.jpg",
@@ -7870,6 +8202,22 @@
     "storageType": "ambient"
   },
   {
+    "name": "Balparmak Katla Balla Yayla Çiçek Balı (7 x 7 g)",
+    "barcode": "8690998213562",
+    "imageUrl": "https://cdn-image.getir.com/market/product/2b68aa6f-0778-4b06-93df-15c56e100611.jpg",
+    "productId": "6af1cf94654e8de5a416dc3f",
+    "price": 91.99,
+    "barcodes": [
+      "8690998213562",
+      "8690998213579",
+      "8690998213586"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Bal & Reçel",
+    "storageType": "ambient"
+  },
+  {
     "name": "Balparmak Kestane Balı (460 g)",
     "barcode": "8690998312142",
     "imageUrl": "https://cdn-image.getir.com/market/product/f09d1af9-8539-44ea-8d09-e9aaef744378.jpg",
@@ -7892,6 +8240,68 @@
     "barcodes": [
       "8690998312173",
       "8690998312180"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Bal & Reçel",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Balparmak Tüp Yayla Çiçek Balı (90 g)",
+    "barcode": "8690998112353",
+    "imageUrl": "https://cdn-image.getir.com/market/product/b4ac138b-4fc3-4b15-a12d-8096a7f9ff5d.jpg",
+    "productId": "62986a47b5ac94da828407b5",
+    "price": 132.5,
+    "barcodes": [
+      "8690998112353",
+      "8690998214194"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Bal & Reçel",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Balparmak Yayla Çam Balı (225 g)",
+    "barcode": "8690998112513",
+    "imageUrl": "https://cdn-image.getir.com/market/product/01041686-4635-4f39-b774-c43acd152d21.jpg",
+    "productId": "6af1ce66ba58ee77a281ca0c",
+    "price": 319.5,
+    "barcodes": [
+      "8690998112513",
+      "8690998512511",
+      "8690998812512"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Bal & Reçel",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Balparmak Yayla Çiçek Balı (225 g)",
+    "barcode": "8690998112117",
+    "imageUrl": "https://cdn-image.getir.com/market/product/2fee9089-10c5-44a3-9a61-f34bb93ae863.jpg",
+    "productId": "6af1cfa0e715a3dfa4c6629f",
+    "price": 319.5,
+    "barcodes": [
+      "8690998112117",
+      "8690998512115",
+      "8690998812116"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Bal & Reçel",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Balparmak Yayla Çiçek Balı (460 g + 40 g)",
+    "barcode": "8690998216303",
+    "imageUrl": "https://cdn-image.getir.com/market/product/e8c08f02-294f-4b2d-a428-a40132cfae40.jpg",
+    "productId": "6ae86e64b11a8e7a86da548f",
+    "price": 613.99,
+    "barcodes": [
+      "8690998216303",
+      "8690998216310"
     ],
     "supplierReturnDays": 36,
     "category": "Kahvaltılık",
@@ -9067,6 +9477,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Bebeto Super Belt Ekşi Elma (180 g)",
+    "barcode": "8690146125310",
+    "imageUrl": "https://cdn-image.getir.com/market/product/dfe22404-6c2f-49dc-ae6d-66d21c339fab.jpg",
+    "productId": "6aec62e751ae46b232ea1bc1",
+    "price": 75.99,
+    "barcodes": [
+      "8690146125310",
+      "8690146110071"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Atıştırmalık",
+    "subCategory": "Sakız & Şekerleme",
+    "storageType": "ambient"
+  },
+  {
     "name": "Bebeto Wacky Sticks 4 Renk (75 g)",
     "barcode": "8690146145301",
     "imageUrl": "https://cdn.getir.com/product/60fff3974a49df460e0ed338_tr_1628085792886.jpeg",
@@ -10145,6 +10570,22 @@
     "storageType": "ambient"
   },
   {
+    "name": "Big Babol Dinosaur Eggs Ekşi Sakız (90 g)",
+    "barcode": "80763505",
+    "imageUrl": "https://cdn-image.getir.com/market/product/fbaf381b-86b2-4094-abc9-5dce1aab524f.jpg",
+    "productId": "6ad0ad9b88e391389da00e3b",
+    "price": 137.99,
+    "barcodes": [
+      "80763505",
+      "8003440951767",
+      "8003440951750"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Atıştırmalık",
+    "subCategory": "Sakız & Şekerleme",
+    "storageType": "ambient"
+  },
+  {
     "name": "Bil Bakalım Ne Değişti Eğitici Kutu Oyunu (55 Kart)",
     "barcode": "8681889042101",
     "imageUrl": "https://cdn.getir.com/product/6001b558b3f4a277975cf6f4_tr_1612435853092.jpeg",
@@ -10863,6 +11304,22 @@
     "storageType": "ambient"
   },
   {
+    "name": "Biscolata Mia Fındıklı (30.1 g)",
+    "barcode": "8691707045832",
+    "imageUrl": "https://cdn-image.getir.com/market/product/1dd580d7-425f-4274-99cd-b45ea25ad8db.jpg",
+    "productId": "6af1bba73bf391497bf14d5d",
+    "price": 39.99,
+    "barcodes": [
+      "8691707045832",
+      "8691707145839",
+      "8691707945835"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Gofret",
+    "storageType": "ambient"
+  },
+  {
     "name": "Biscolata Mood Hindistan Cevizli Krema Dolgulu Bisküvi (125 g)",
     "barcode": "8699141056049",
     "imageUrl": "https://cdn-image.getir.com/market/product/200232f5-13d9-445f-956c-7e80a3d1ad51.jpg",
@@ -11220,6 +11677,20 @@
     "storageType": "ambient"
   },
   {
+    "name": "Blade Deodorant Citrus Wave (150 ml)",
+    "barcode": "8690506567453",
+    "imageUrl": "https://cdn-image.getir.com/market/product/d7fde5e5-85cd-4213-ab55-421f05a67beb.jpg",
+    "productId": "6b05478c5c8314277f5ac42e",
+    "barcodes": [
+      "8690506567453",
+      "8690506568252"
+    ],
+    "supplierReturnDays": 46,
+    "category": "Kişisel Bakım",
+    "subCategory": "Deodorant",
+    "storageType": "ambient"
+  },
+  {
     "name": "Blade Green Dream Deodorant (150 ml)",
     "barcode": "8690586018708",
     "imageUrl": "https://cdn-image.getir.com/market/product/6064387d-dc66-4410-8196-07a8948ec08c.jpg",
@@ -11399,6 +11870,21 @@
     "supplierReturnDays": 0,
     "category": "Kişisel Bakım",
     "subCategory": "Kozmetik",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Blokees Batman E01 Figür Yapım Seti (1 Adet)",
+    "barcode": "810181535723",
+    "imageUrl": "https://cdn-image.getir.com/market/product/be144a22-3898-4f2b-bab6-5b49cc0c2937.jpg",
+    "productId": "6b0d493ff682adcd65f53706",
+    "price": 747.5,
+    "barcodes": [
+      "810181535723",
+      "0810181535730"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Ev & Yaşam",
+    "subCategory": "Oyun & Oyuncak",
     "storageType": "ambient"
   },
   {
@@ -11721,6 +12207,51 @@
     "supplierReturnDays": 13,
     "category": "Atıştırmalık",
     "subCategory": "Çikolata Bar",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Borjomi Limonati Armut (330 ml)",
+    "barcode": "4860019004071",
+    "imageUrl": "https://cdn-image.getir.com/market/product/1b1a33ab-370b-4eae-a8b2-00f40e770c10.jpg",
+    "productId": "6b0834776419905399862f98",
+    "price": 133.99,
+    "barcodes": [
+      "4860019004071",
+      "4860019003074"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Su & İçecek",
+    "subCategory": "Gazlı İçecek",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Borjomi Limonati Citrus (330 ml)",
+    "barcode": "4860019004088",
+    "imageUrl": "https://cdn-image.getir.com/market/product/516ade55-7ea2-4c99-a1bc-2b14758153e9.jpg",
+    "productId": "6b083460b18a17cad76bfe4c",
+    "price": 133.99,
+    "barcodes": [
+      "4860019004088",
+      "4860019003098"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Su & İçecek",
+    "subCategory": "Gazlı İçecek",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Borjomi Limonati Tarhun (330 ml)",
+    "barcode": "4860019004095",
+    "imageUrl": "https://cdn-image.getir.com/market/product/f2c3d812-8883-4335-9888-4462fdccec98.jpg",
+    "productId": "6b08346b6653da68006b545d",
+    "price": 133.99,
+    "barcodes": [
+      "4860019004095",
+      "4860019003111"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Su & İçecek",
+    "subCategory": "Gazlı İçecek",
     "storageType": "ambient"
   },
   {
@@ -12652,6 +13183,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "CAILLER Joy Çikolata (6 x 10,1 g)",
+    "barcode": "8445292500685",
+    "imageUrl": "https://cdn-image.getir.com/market/product/7070f381-373a-41a6-9bf0-875759045d6b.jpg",
+    "productId": "6af186e8cde8717be997f8cf",
+    "price": 469.99,
+    "barcodes": [
+      "8445292500685",
+      "8445292500708"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Paylaşımlık & Draje",
+    "storageType": "ambient"
+  },
+  {
     "name": "Cailler Air Tablet (100 g)",
     "barcode": "7613031085149",
     "imageUrl": "https://cdn-image.getir.com/market/product/0bdc40c1-4aa4-4f1d-9aa7-a9b0e9448e2c.jpg",
@@ -13492,6 +14038,34 @@
     "storageType": "ambient"
   },
   {
+    "name": "Chaika Hibiscus Ice Tea (250 ml)",
+    "barcode": "8685236942007",
+    "imageUrl": "https://cdn-image.getir.com/market/product/d6b1e229-a11d-4c2f-a882-9bda70eb9e70.jpg",
+    "productId": "6afd552fd1d49e630d249a8f",
+    "price": 83.99,
+    "barcodes": [
+      "8685236942007"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Su & İçecek",
+    "subCategory": "Soğuk Çay",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Chaika Şeftalili Soğuk Çay (250 ml)",
+    "barcode": "8685236942038",
+    "imageUrl": "https://cdn-image.getir.com/market/product/c04cdc48-3f98-493a-8aff-96bac134c8ca.jpg",
+    "productId": "6afd5659a466367aa4b2690f",
+    "price": 83.99,
+    "barcodes": [
+      "8685236942038"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Su & İçecek",
+    "subCategory": "Soğuk Çay",
+    "storageType": "ambient"
+  },
+  {
     "name": "Chef Seasons Ballı Hardallı Salata Sosu (300 g)",
     "barcode": "8698915237059",
     "imageUrl": "https://cdn-image.getir.com/market/product/87a663a0-703a-4b24-acd8-5cbdee3125ff.jpg",
@@ -13945,6 +14519,81 @@
     "storageType": "ambient"
   },
   {
+    "name": "Childgen Natural Dough Green Oyun Hamuru (125 g)",
+    "barcode": "8685080640180",
+    "imageUrl": "https://cdn-image.getir.com/market/product/85b6371a-493c-425e-9d63-8d07de96f229.jpg",
+    "productId": "6aabc8384444a47935196b0c",
+    "barcodes": [
+      "8685080640180",
+      "8685080641927"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Ev & Yaşam",
+    "subCategory": "Oyun & Oyuncak",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Childgen Natural Dough Orange Oyun Hamuru (125 g)",
+    "barcode": "8685080640166",
+    "imageUrl": "https://cdn-image.getir.com/market/product/5144a31b-0a60-464f-82da-047862f0bcc9.jpg",
+    "productId": "6aabc5e0cc5229e6e244ab14",
+    "barcodes": [
+      "8685080640166",
+      "8685080641910"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Ev & Yaşam",
+    "subCategory": "Oyun & Oyuncak",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Chocodans Yılbaşı Tasarım Çikolata (375 g)",
+    "barcode": "8691707136271",
+    "imageUrl": "https://cdn-image.getir.com/market/product/d354c691-96b4-4673-acf2-bc78fa15c295.jpg",
+    "productId": "6af59792cf9cbf23ff3e519c",
+    "price": 355.99,
+    "barcodes": [
+      "8691707136271",
+      "8691707936277"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Paylaşımlık & Draje",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Chocovia Bitter Karamelize Çikolata (150 g)",
+    "barcode": "8692345541151",
+    "imageUrl": "https://cdn-image.getir.com/market/product/09cdd71f-33c1-45b3-9ee3-a9f2d4e47552.jpg",
+    "productId": "6afabf1e047037c1eba3341a",
+    "price": 271.99,
+    "barcodes": [
+      "8692345541151",
+      "8692345542073",
+      "8692345542042"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Atıştırmalık",
+    "subCategory": "Paylaşımlık & Draje",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Chocovia Karamelize Bisküvi Çikolata (150 g)",
+    "barcode": "8692345536669",
+    "imageUrl": "https://cdn-image.getir.com/market/product/1508c356-d11f-488b-8f48-c64d46c9dd93.jpg",
+    "productId": "6afabf123b2288852a4c2aeb",
+    "price": 271.99,
+    "barcodes": [
+      "8692345536669",
+      "8692345542066",
+      "8692345542035"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Atıştırmalık",
+    "subCategory": "Paylaşımlık & Draje",
+    "storageType": "ambient"
+  },
+  {
     "name": "Chupa Chups Stranger Things Right Side Lolipop (10'lu)",
     "barcode": "8410031979404",
     "imageUrl": "https://cdn-image.getir.com/market/product/e2b0de59-c375-4e0f-8528-039768ae311b.jpg",
@@ -14215,6 +14864,20 @@
     "storageType": "ambient"
   },
   {
+    "name": "Cif Ultra Sprey Sakura Parfümlü (750 ml)",
+    "barcode": "8683130117859",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6601cc63-f279-48ba-a9d2-3069ececc2cf.jpg",
+    "productId": "6af429e8162cb29e1d119180",
+    "barcodes": [
+      "8683130117859",
+      "8683130118085"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Ev Bakım",
+    "subCategory": "Temizlik",
+    "storageType": "ambient"
+  },
+  {
     "name": "Cif Zemin Temizleyici Beyaz Sabun (1,5 L)",
     "barcode": "8683130117811",
     "imageUrl": "https://cdn-image.getir.com/market/product/a9b537a6-ba8d-4961-bbd1-ed7e2c2083a2.jpg",
@@ -14389,6 +15052,51 @@
       "08681506021847"
     ],
     "supplierReturnDays": 14,
+    "category": "Atıştırmalık",
+    "subCategory": "Cips",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Cipso Tube Acı Baharat (160 g)",
+    "barcode": "8681506020611",
+    "imageUrl": "https://cdn-image.getir.com/market/product/947a4661-e7a4-4536-a2cd-0aea7679fde9.jpg",
+    "productId": "6aeae98e86ac6f993092abf0",
+    "price": 132.99,
+    "barcodes": [
+      "8681506020611",
+      "08681506022431"
+    ],
+    "supplierReturnDays": 22,
+    "category": "Atıştırmalık",
+    "subCategory": "Cips",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Cipso Tube Ketçap (160 g)",
+    "barcode": "8681506020635",
+    "imageUrl": "https://cdn-image.getir.com/market/product/2c420ef6-2006-43ad-9db2-93ee1283b82d.jpg",
+    "productId": "6aeae86df6af28bf43c7e26d",
+    "price": 132.99,
+    "barcodes": [
+      "8681506020635",
+      "08681506022448"
+    ],
+    "supplierReturnDays": 22,
+    "category": "Atıştırmalık",
+    "subCategory": "Cips",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Claimont Rixy Llama Beyaz Çedar (90 g)",
+    "barcode": "8684771372577",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ec85ffc9-0c51-4ba1-a106-d8075a3fbb21.jpg",
+    "productId": "6af6d3f1c227cf1f4d250808",
+    "price": 56.99,
+    "barcodes": [
+      "8684771372577",
+      "8684771372607"
+    ],
+    "supplierReturnDays": 18,
     "category": "Atıştırmalık",
     "subCategory": "Cips",
     "storageType": "ambient"
@@ -15311,6 +16019,21 @@
       "8718951819931"
     ],
     "supplierReturnDays": 34,
+    "category": "Kişisel Bakım",
+    "subCategory": "Ağız Bakım",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Colgate Harry Potter Diş Fırçası (1 Adet)",
+    "barcode": "8718951824409",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ca0d8d6a-954a-4a87-ad09-44d1c2cdd214.jpg",
+    "productId": "6af31eb974eccbfcccf9e31f",
+    "price": 2069.99,
+    "barcodes": [
+      "8718951824409",
+      "8718951824393"
+    ],
+    "supplierReturnDays": 0,
     "category": "Kişisel Bakım",
     "subCategory": "Ağız Bakım",
     "storageType": "ambient"
@@ -16614,7 +17337,7 @@
       "8697785104416",
       "8698000000015"
     ],
-    "supplierReturnDays": 0,
+    "supplierReturnDays": 1,
     "category": "Meyve & Sebze",
     "subCategory": "Meyve",
     "storageType": "+8-12"
@@ -16698,6 +17421,20 @@
       "8682588735417"
     ],
     "supplierReturnDays": 0,
+    "category": "Meyve & Sebze",
+    "subCategory": "Sebze",
+    "storageType": "+8-12"
+  },
+  {
+    "name": "Çarliston Biber Paket (400 g)",
+    "barcode": "8683642569276",
+    "imageUrl": "https://cdn-image.getir.com/market/product/4313d6d0-6e28-46f6-9daa-1a242181778e.jpg",
+    "productId": "6ad75a230098eba78b687862",
+    "price": 72.5,
+    "barcodes": [
+      "8683642569276"
+    ],
+    "supplierReturnDays": 1,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
@@ -17969,6 +18706,20 @@
     "supplierReturnDays": 54,
     "category": "Temel Gıda",
     "subCategory": "Ton Balığı",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Dardanel Meksika Fasulyeli Ton Balığı (230 g)",
+    "barcode": "8690559032649",
+    "imageUrl": "https://cdn-image.getir.com/market/product/3d877704-c62e-497a-a993-c39f26d36b35.jpg",
+    "productId": "6ac8ec61303dbbf2201320d0",
+    "price": 279.99,
+    "barcodes": [
+      "8690559032649"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Temel Gıda",
+    "subCategory": "Konserve",
     "storageType": "ambient"
   },
   {
@@ -19852,7 +20603,7 @@
     "barcodes": [
       "10100115"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 2,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
@@ -22138,6 +22889,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Dr. Oetker Kakao Glazürlü Cupcake (378 g)",
+    "barcode": "8690629452360",
+    "imageUrl": "https://cdn-image.getir.com/market/product/098c502d-d787-47d4-8e33-203c7a066c7f.jpg",
+    "productId": "6ae84eccf6af28bf43c52710",
+    "price": 195.5,
+    "barcodes": [
+      "8690629452360",
+      "8690629452377"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Temel Gıda",
+    "subCategory": "Pasta Malzemeleri",
+    "storageType": "ambient"
+  },
+  {
     "name": "Dr. Oetker Kakaolu Kek Karışımı (350 g)",
     "barcode": "8690629101107",
     "imageUrl": "https://cdn-image.getir.com/market/product/4de473e8-4684-4511-abdd-1b173588b239.jpg",
@@ -22298,6 +23064,21 @@
       "8690629440190"
     ],
     "supplierReturnDays": 36,
+    "category": "Temel Gıda",
+    "subCategory": "Pasta Malzemeleri",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Dr. Oetker Limon Glazürlü Cupcake (296 g)",
+    "barcode": "8690629452223",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6ccf557f-b9c7-4653-9b26-e4a4313e2c6c.jpg",
+    "productId": "6ae84ff0690d64c74e2468d2",
+    "price": 154.5,
+    "barcodes": [
+      "8690629452223",
+      "8690629452230"
+    ],
+    "supplierReturnDays": 27,
     "category": "Temel Gıda",
     "subCategory": "Pasta Malzemeleri",
     "storageType": "ambient"
@@ -24440,6 +25221,20 @@
     "storageType": "ambient"
   },
   {
+    "name": "Duru Tarak (1 Adet)",
+    "barcode": "8698683015064",
+    "imageUrl": "https://cdn-image.getir.com/market/product/373f4870-3262-477b-aff4-edaa025e6cad.jpg",
+    "productId": "6b127d95644a30ead54c3c1d",
+    "barcodes": [
+      "8698683015064",
+      "8698683015071"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Kişisel Bakım",
+    "subCategory": "Saç Bakım",
+    "storageType": "ambient"
+  },
+  {
     "name": "Duru Tel Şehriyeli Pilavlık Bulgur (1 kg)",
     "barcode": "8691440305439",
     "imageUrl": "https://cdn-image.getir.com/market/product/d1e153f8-42db-4b4a-89f4-de673a889211.jpg",
@@ -24538,6 +25333,48 @@
     "category": "Ev & Yaşam",
     "subCategory": "Kırtasiye",
     "storageType": "ambient"
+  },
+  {
+    "name": "Easy Mix Moscow Mule (500 ml)",
+    "barcode": "8684564094310",
+    "imageUrl": "https://cdn-image.getir.com/market/product/95f7fef9-977e-4ff5-ad4d-525c0b71bfc8.jpg",
+    "productId": "6b0d79418963fa8aa84f9bd5",
+    "price": 615.99,
+    "barcodes": [
+      "8684564094310"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Su & İçecek",
+    "subCategory": "Meyve Suyu",
+    "storageType": "+4"
+  },
+  {
+    "name": "Easy Mix Quince (500 ml)",
+    "barcode": "8684564094303",
+    "imageUrl": "https://cdn-image.getir.com/market/product/85d4320e-6d62-419e-9aa4-089fc4cb1571.jpg",
+    "productId": "6b0d793564634230c3c6d0ca",
+    "price": 615.99,
+    "barcodes": [
+      "8684564094303"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Su & İçecek",
+    "subCategory": "Meyve Suyu",
+    "storageType": "+4"
+  },
+  {
+    "name": "Easy Mix Salted Caramel (700 ml)",
+    "barcode": "8684564091197",
+    "imageUrl": "https://cdn-image.getir.com/market/product/5a5dbc33-b1c1-4a1f-a460-68ecfa005373.jpg",
+    "productId": "6b0d7b8e37ab9519c587f5fb",
+    "price": 699.99,
+    "barcodes": [
+      "8684564091197"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Su & İçecek",
+    "subCategory": "Meyve Suyu",
+    "storageType": "+4"
   },
   {
     "name": "Ece Ağaç Saplı Lüks Izgara",
@@ -25477,6 +26314,36 @@
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "ambient"
+  },
+  {
+    "name": "Ekremoğlu Çörekotlu Sepet Peyniri (350 g)",
+    "barcode": "8683808420625",
+    "imageUrl": "https://cdn-image.getir.com/market/product/e320469d-009b-411b-928f-b5c5e2ff87a4.jpg",
+    "productId": "6ad20e734da8cbd68afa3143",
+    "price": 309.5,
+    "barcodes": [
+      "8683808420625",
+      "8683808420717"
+    ],
+    "supplierReturnDays": 14,
+    "category": "Süt Ürünleri",
+    "subCategory": "Yöresel Peynir",
+    "storageType": "+4"
+  },
+  {
+    "name": "Ekremoğlu Topak Peyniri (400 g)",
+    "barcode": "8683808420649",
+    "imageUrl": "https://cdn-image.getir.com/market/product/e2009b78-1462-405c-81e0-825e805bc214.jpg",
+    "productId": "6ad20e4be7612ba3d756e561",
+    "price": 360.99,
+    "barcodes": [
+      "8683808420649",
+      "8683808420731"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Süt Ürünleri",
+    "subCategory": "Yöresel Peynir",
+    "storageType": "+4"
   },
   {
     "name": "Elidor 1 Minute Güçlü ve Parlak Süper Saç Kremi (170 ml)",
@@ -28444,6 +29311,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Eti Burçak Mevsim Yeşillikli Tahıl Cipsi (110 g)",
+    "barcode": "8690526566399",
+    "imageUrl": "https://cdn-image.getir.com/market/product/3899049a-10ff-4714-a9b0-136cab8ae0d1.jpg",
+    "productId": "6af1d0d2654e8de5a416de17",
+    "price": 62.99,
+    "barcodes": [
+      "8690526566399",
+      "8690526532967"
+    ],
+    "supplierReturnDays": 14,
+    "category": "Atıştırmalık",
+    "subCategory": "Cips",
+    "storageType": "ambient"
+  },
+  {
     "name": "Eti Burçak Sütlü Kremalı Yulaflı Bisküvi (3 x 100 g)",
     "barcode": "8690526733364",
     "imageUrl": "https://cdn.getir.com/product/5f8cae5c65e8b7dae4f53c1d_tr_1603393602478.jpeg",
@@ -28883,6 +29765,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Eti Lifalif Çikolatalı Fındıklı (200 g)",
+    "barcode": "8690526498492",
+    "imageUrl": "https://cdn-image.getir.com/market/product/187b97bf-3ba7-4a9b-9d80-c533d4e966a7.jpg",
+    "productId": "6ac507332166ccaa28203719",
+    "price": 207,
+    "barcodes": [
+      "8690526498492",
+      "8690526817910"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Kahvaltılık",
+    "subCategory": "Kahvaltılık Gevrek",
+    "storageType": "ambient"
+  },
+  {
     "name": "Eti Lifalif İnce Öğütülmüş Yulaf Ezmesi (665 g)",
     "barcode": "8690526834221",
     "imageUrl": "https://cdn-image.getir.com/market/product/73970369-3395-46eb-9ff0-0972c3948f89.jpg",
@@ -29092,6 +29989,22 @@
       "8690526967462"
     ],
     "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Çocuklara Özel",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Eti Petito Pops Bol Sütlü 16 g (Eti Petito Pops Bol Sütlü 16 g)",
+    "barcode": "8690526479187",
+    "imageUrl": "https://cdn-image.getir.com/market/product/94ad19cd-5066-4a0c-9428-f4044b87e38f.jpg",
+    "productId": "6ac5f517797eb878ad9e2da5",
+    "price": 18.99,
+    "barcodes": [
+      "8690526479187",
+      "8690526900407",
+      "8690526409320"
+    ],
+    "supplierReturnDays": 18,
     "category": "Atıştırmalık",
     "subCategory": "Çocuklara Özel",
     "storageType": "ambient"
@@ -29712,6 +30625,22 @@
     "storageType": "+4"
   },
   {
+    "name": "Extreme Tattoo Jel Kalem 05 Berry (1 Adet)",
+    "barcode": "8682536028875",
+    "imageUrl": "https://cdn-image.getir.com/market/product/9ba129c6-d7c8-4c71-91fb-3e63739c915b.jpg",
+    "productId": "6af16bf511f08a6df6403f95",
+    "price": 919.99,
+    "barcodes": [
+      "8682536028875",
+      "8682536432818",
+      "8682536432870"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kişisel Bakım",
+    "subCategory": "Kozmetik",
+    "storageType": "ambient"
+  },
+  {
     "name": "Extreme Tattoo Yüksek Pigmentli Mat Jel Kalem-06 Onyx (1.2 g)",
     "barcode": "8682536028882",
     "imageUrl": "https://cdn-image.getir.com/market/product/f3a6fafc-a9c1-4bdc-af9c-05c20eac8606.jpg",
@@ -30320,6 +31249,36 @@
       "8001090508416"
     ],
     "supplierReturnDays": 0,
+    "category": "Ev Bakım",
+    "subCategory": "Bulaşık",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Fairy Platinum Fresh Bulaşık Makinesi Kapsülü (30 Yıkama)",
+    "barcode": "8006530333832",
+    "imageUrl": "https://cdn-image.getir.com/market/product/9aa34091-3593-4135-ac13-9afbf595f37e.jpg",
+    "productId": "6ae9d5033943244a75c9a9b1",
+    "price": 489.99,
+    "barcodes": [
+      "8006530333832",
+      "8006530333795"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Ev Bakım",
+    "subCategory": "Bulaşık",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Fairy Platinum Fresh Bulaşık Makinesi Kapsülü (50 Yıkama)",
+    "barcode": "8006530333870",
+    "imageUrl": "https://cdn-image.getir.com/market/product/f70adaa9-316f-42a3-ab15-d9a282d8adaa.jpg",
+    "productId": "6ae9dc0452c7cbf5af353685",
+    "price": 1224.99,
+    "barcodes": [
+      "8006530333870",
+      "8006530333894"
+    ],
+    "supplierReturnDays": 27,
     "category": "Ev Bakım",
     "subCategory": "Bulaşık",
     "storageType": "ambient"
@@ -31159,6 +32118,21 @@
     "supplierReturnDays": 36,
     "category": "Evcil Hayvan",
     "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Fellas Creatine Monohydrate (120 g)",
+    "barcode": "8685276331113",
+    "imageUrl": "https://cdn-image.getir.com/market/product/240ef1fd-6072-4e86-8ac1-20e1367fa196.jpg",
+    "productId": "6b0593b9857372d2d3161706",
+    "price": 286.99,
+    "barcodes": [
+      "8685276331113",
+      "8685276331120"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Fit & Form",
     "storageType": "ambient"
   },
   {
@@ -32425,6 +33399,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Fiskobirlik Bitter Fındık Kreması (350 g)",
+    "barcode": "8691641691218",
+    "imageUrl": "https://cdn-image.getir.com/market/product/8f310e5a-ad87-49e5-80e7-500408e0282f.jpg",
+    "productId": "6af1c183162cb29e1d0efcf9",
+    "price": 281.99,
+    "barcodes": [
+      "8691641691218",
+      "8691641649394"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Sürülebilir",
+    "storageType": "ambient"
+  },
+  {
     "name": "Fiskobirlik Fındık Ezmesi (300 g)",
     "barcode": "8691641080036",
     "imageUrl": "https://cdn-image.getir.com/market/product/be75ca26-e524-4959-adcc-49c254b3553e.jpg",
@@ -33324,6 +34313,36 @@
     "storageType": "ambient"
   },
   {
+    "name": "Funzi Çikolata Aromalı Kraker (204 g)",
+    "barcode": "8684641551354",
+    "imageUrl": "https://cdn-image.getir.com/market/product/2a8db0c5-88f0-41b8-aea7-bc9c667bd3dd.jpg",
+    "productId": "6aec60911f09477466aacefc",
+    "price": 319.99,
+    "barcodes": [
+      "8684641551354",
+      "8684641551361"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Atıştırmalık",
+    "subCategory": "Kraker & Kurabiye",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Funzi Fıstık Ezmesi Dolgulu Kraker (204 g)",
+    "barcode": "8684641551224",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ae208e51-ecde-4260-84db-00a7f0459d24.jpg",
+    "productId": "6aec61bb75736bdcc6f5ffaa",
+    "price": 319.99,
+    "barcodes": [
+      "8684641551224",
+      "8684641551231"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Atıştırmalık",
+    "subCategory": "Kraker & Kurabiye",
+    "storageType": "ambient"
+  },
+  {
     "name": "Gala Elma (kg)",
     "barcode": "10100181",
     "imageUrl": "https://cdn-image.getir.com/market/product/84348358-93fb-4e38-a071-cdc4075941d8.jpg",
@@ -33332,7 +34351,7 @@
     "barcodes": [
       "10100181"
     ],
-    "supplierReturnDays": 0,
+    "supplierReturnDays": 2,
     "category": "Meyve & Sebze",
     "subCategory": "Meyve",
     "storageType": "+8-12"
@@ -35464,6 +36483,21 @@
     "storageType": "lockdown"
   },
   {
+    "name": "Gillette Venus İntim Tıraş Makinesi (1 Adet)",
+    "barcode": "8700216480000",
+    "imageUrl": "https://cdn-image.getir.com/market/product/f6464193-572b-4ece-a8bc-185514e4d757.jpg",
+    "productId": "6af2d8692f3a4b866005c52c",
+    "price": 975.5,
+    "barcodes": [
+      "8700216480000",
+      "8006530176255"
+    ],
+    "supplierReturnDays": 91,
+    "category": "Kişisel Bakım",
+    "subCategory": "Tıraş Malzemeleri",
+    "storageType": "ambient"
+  },
+  {
     "name": "Gillette Venus Simply 3 Basic Kullan At Tıraş Bıçağı (4'lü)",
     "barcode": "7702018456758",
     "imageUrl": "https://cdn.getir.com/product/628f285259ffdde49900ccae_tr_1659972804531.jpeg",
@@ -36755,6 +37789,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Godiva Fındıklı Sütlü Çikolata (33 g)",
+    "barcode": "8690766144777",
+    "imageUrl": "https://cdn-image.getir.com/market/product/145f7ed5-fe6b-4eac-9f1c-5c54ab9cd9f9.jpg",
+    "productId": "6afeeaa4a5e487bb25c0f123",
+    "price": 77.99,
+    "barcodes": [
+      "8690766144777",
+      "8690766976330"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Tablet Çikolata",
+    "storageType": "ambient"
+  },
+  {
     "name": "Godiva Kadayıf Fıstık Çikolata (122 g)",
     "barcode": "8690766143763",
     "imageUrl": "https://cdn-image.getir.com/market/product/73c4640a-90bd-4027-82c6-d7eeb9653b35.jpg",
@@ -36766,6 +37815,50 @@
       "8683508974701"
     ],
     "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Tablet Çikolata",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Godiva Masterpiece Bitter Çikolata (126 g)",
+    "barcode": "8683508145156",
+    "imageUrl": "https://cdn-image.getir.com/market/product/5fbdba15-b2de-472f-8e9a-99174ba3945d.jpg",
+    "productId": "6afef081980af84fc185e6ad",
+    "price": 307.99,
+    "barcodes": [
+      "8683508145156"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Paylaşımlık & Draje",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Godiva Masterpiece Sütlü Ganaj (126 g)",
+    "barcode": "8683508145149",
+    "imageUrl": "https://cdn-image.getir.com/market/product/344c4bae-99b5-4bed-bccf-0ddaf03e72c4.jpg",
+    "productId": "6afeee43820f206f7587e081",
+    "price": 307.99,
+    "barcodes": [
+      "8683508145149"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Paylaşımlık & Draje",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Godiva Masterpieces Ganaj Dolgulu (88 g)",
+    "barcode": "8683508140878",
+    "imageUrl": "https://cdn-image.getir.com/market/product/c2ea052e-0f9e-4cc3-9290-e037c1378538.jpg",
+    "productId": "6af5a7f1bbbfc77dc49939ae",
+    "price": 194.99,
+    "barcodes": [
+      "8683508140878",
+      "8683508976651",
+      "68683508140870"
+    ],
+    "supplierReturnDays": 18,
     "category": "Atıştırmalık",
     "subCategory": "Tablet Çikolata",
     "storageType": "ambient"
@@ -36784,6 +37877,51 @@
     "category": "Atıştırmalık",
     "subCategory": "Paylaşımlık & Draje",
     "storageType": "+18max"
+  },
+  {
+    "name": "Godiva Signature Bademli Pralin (95 g)",
+    "barcode": "8683508146191",
+    "imageUrl": "https://cdn-image.getir.com/market/product/22471529-0f5f-4e06-9268-79bc1841fd0c.jpg",
+    "productId": "6afeee37461f6a577273b7c3",
+    "price": 234.99,
+    "barcodes": [
+      "8683508146191",
+      "8683508976767"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Tablet Çikolata",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Godiva Signature Bitter Ganaj (90 g)",
+    "barcode": "8683508146115",
+    "imageUrl": "https://cdn-image.getir.com/market/product/208bb20a-9c72-47d1-b1ab-acca09b23917.jpg",
+    "productId": "6afeebd2298d1a8d62377f86",
+    "price": 234.99,
+    "barcodes": [
+      "8683508146115",
+      "8683508976736"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Tablet Çikolata",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Godiva Signature Sütlü Ganaj (90 g)",
+    "barcode": "8683508146177",
+    "imageUrl": "https://cdn-image.getir.com/market/product/7ce58205-3307-4ca2-9041-ce1d39378071.jpg",
+    "productId": "6afeee2b07bd356318a36c38",
+    "price": 234.99,
+    "barcodes": [
+      "8683508146177",
+      "8683508976743"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Tablet Çikolata",
+    "storageType": "ambient"
   },
   {
     "name": "Gold Kremfıstık Crunchy Parçacıklı Yer Fıstığı Ezmesi (340 g)",
@@ -37620,6 +38758,36 @@
     "storageType": "ambient"
   },
   {
+    "name": "Gourmet Soup Royale Sığır Etli Kedi Çorbası (45 g)",
+    "barcode": "8445292305785",
+    "imageUrl": "https://cdn-image.getir.com/market/product/8ca6e52c-8abf-4b5d-b012-2c36807ae2b9.jpg",
+    "productId": "6ae9bb383da68d3935055422",
+    "price": 51.99,
+    "barcodes": [
+      "8445292305785",
+      "8445292305808"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Gourmet Soup Royale Somonlu Kedi Çorbası (45 g)",
+    "barcode": "8445292306188",
+    "imageUrl": "https://cdn-image.getir.com/market/product/530a17fc-2434-4046-82d4-8d1adcb7c372.jpg",
+    "productId": "6ae9ba0814543d879cf5301d",
+    "price": 51.99,
+    "barcodes": [
+      "8445292306188",
+      "8445292306201"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
     "name": "Gourmet Zeytinyağlı Yaprak Sarma (250 g)",
     "barcode": "8680434701043",
     "imageUrl": "https://cdn.getir.com/product/5cffd61e0739f500016e28aa_tr_1591806708913.jpeg",
@@ -37836,6 +39004,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Grandor Gardeli Gouda Peyniri Lavantalı (100 g)",
+    "barcode": "8684830101056",
+    "imageUrl": "https://cdn-image.getir.com/market/product/760f2819-5bde-472f-a78a-bd579f9dacc6.jpg",
+    "productId": "6b0ff45e40f296cd4a84b8c2",
+    "price": 119.99,
+    "barcodes": [
+      "8684830101056",
+      "8684830101285"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Süt Ürünleri",
+    "subCategory": "İthal Peynir",
+    "storageType": "+4"
+  },
+  {
     "name": "Grange Küllerin Günü - Jean Christophe (280 Sayfa)",
     "barcode": "9786050981971",
     "imageUrl": "https://cdn.getir.com/product/605c3be542a8063df61750f6_tr_1617114311283.jpeg",
@@ -38007,6 +39190,21 @@
     "supplierReturnDays": 36,
     "category": "Kahvaltılık",
     "subCategory": "Çay",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Green Life Susam (70 g)",
+    "barcode": "8681425214436",
+    "imageUrl": "https://cdn-image.getir.com/market/product/46d74930-af4b-4fca-adc2-c89c64f96b80.jpg",
+    "productId": "6b083c95c1f947e028a62adc",
+    "price": 60.5,
+    "barcodes": [
+      "8681425214436",
+      "8681425214559"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Temel Gıda",
+    "subCategory": "Baharat",
     "storageType": "ambient"
   },
   {
@@ -38220,6 +39418,71 @@
     "storageType": "ambient"
   },
   {
+    "name": "Greta Portakallı Kuru Üzümlü (162 g)",
+    "barcode": "8691707088624",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6dce71f8-fa51-47ca-ac26-741f3d259df7.jpg",
+    "productId": "6afff37d6f82601f2e58cf2d",
+    "price": 102.99,
+    "barcodes": [
+      "8691707088624",
+      "8691707088686",
+      "8691707988627",
+      "8691707988689"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Kraker & Kurabiye",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Greta Sebzeli Cips Domates & Paprika (55 g)",
+    "barcode": "8691707090764",
+    "imageUrl": "https://cdn-image.getir.com/market/product/98fcfde8-bfce-40b3-bef8-f48e0b000a2d.jpg",
+    "productId": "6af456715644baa4d5b99cbf",
+    "price": 56.99,
+    "barcodes": [
+      "8691707090764",
+      "8691707190761",
+      "8691707990767"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Cips",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Greta Sebzeli Cips Garden Herbs (55 g)",
+    "barcode": "8691707090771",
+    "imageUrl": "https://cdn-image.getir.com/market/product/cf4b6cf6-8d34-4f37-8125-a81dc4ce2e23.jpg",
+    "productId": "6af457a0e0285e991e486594",
+    "price": 56.99,
+    "barcodes": [
+      "8691707090771",
+      "8691707190778",
+      "8691707990774"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Cips",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Greta Sebzeli Yeşillikler Cips (55 g)",
+    "barcode": "8691707090702",
+    "imageUrl": "https://cdn-image.getir.com/market/product/7e3866aa-3006-424d-a8db-b4cb90ecd49a.jpg",
+    "productId": "6af4567db2efa0f5a40b5cc5",
+    "price": 56.99,
+    "barcodes": [
+      "8691707090702",
+      "8691707190709",
+      "8691707990705"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Cips",
+    "storageType": "ambient"
+  },
+  {
     "name": "Greyfurt Kg (Kg)",
     "barcode": "10100104",
     "imageUrl": "https://cdn-image.getir.com/market/product/4f231f3e-9133-4979-810d-6e90a6b0980a.jpg",
@@ -38228,7 +39491,7 @@
     "barcodes": [
       "10100104"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 2,
     "category": "Meyve & Sebze",
     "subCategory": "Meyve",
     "storageType": "+8-12"
@@ -38672,6 +39935,21 @@
     "barcodes": [
       "8691216116511",
       "8691216116528"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Atıştırmalık",
+    "subCategory": "Sakız & Şekerleme",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Haribo Altın Ayıcık Yeni Yıl (80 g)",
+    "barcode": "8691216118911",
+    "imageUrl": "https://cdn-image.getir.com/market/product/a5afb8b6-607d-47da-892f-2b1010d62fdb.jpg",
+    "productId": "6aec273024f4b215fad9b68b",
+    "price": 55.99,
+    "barcodes": [
+      "8691216118911",
+      "8691216118928"
     ],
     "supplierReturnDays": 27,
     "category": "Atıştırmalık",
@@ -41123,6 +42401,20 @@
     "storageType": "+8-12"
   },
   {
+    "name": "HiPP 1 Organik Bebek Sütü (500 g)",
+    "barcode": "4062300480193",
+    "imageUrl": "https://cdn-image.getir.com/market/product/8550647e-9593-4397-9624-5e1beb57fe11.jpg",
+    "productId": "6ab3d9101528f59d533b2b69",
+    "barcodes": [
+      "4062300480193",
+      "4062300480209"
+    ],
+    "supplierReturnDays": 24,
+    "category": "Bebek",
+    "subCategory": "Mama",
+    "storageType": "ambient"
+  },
+  {
     "name": "HiPP 1 Organik Combiotic Bebek Sütü (600 g)",
     "barcode": "4062300457386",
     "imageUrl": "https://cdn-image.getir.com/market/product/160c5017-1ca1-4292-ad7e-24add97ff719.jpg",
@@ -41149,6 +42441,20 @@
       "4062300446137"
     ],
     "supplierReturnDays": 27,
+    "category": "Bebek",
+    "subCategory": "Mama",
+    "storageType": "ambient"
+  },
+  {
+    "name": "HiPP 2 Organik Bebek Sütü (500 g)",
+    "barcode": "4062300480315",
+    "imageUrl": "https://cdn-image.getir.com/market/product/b0f60cd9-af18-4fa4-8408-ccd7efe09505.jpg",
+    "productId": "6ab3ddc47b68df9ad62da9ff",
+    "barcodes": [
+      "4062300480315",
+      "4062300480353"
+    ],
+    "supplierReturnDays": 22,
     "category": "Bebek",
     "subCategory": "Mama",
     "storageType": "ambient"
@@ -41372,6 +42678,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Hipp Organik Elmalı Pirinçli Gofret (30 g)",
+    "barcode": "4062300376199",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6c4c30a0-07f6-4dd0-bf26-ca6efac9b188.jpg",
+    "productId": "6aeaf1c4ce9f4b0ff468b3b1",
+    "price": 103.5,
+    "barcodes": [
+      "4062300376199",
+      "4062300478732"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Bebek",
+    "subCategory": "Atıştırmalık",
+    "storageType": "ambient"
+  },
+  {
     "name": "HiPP Organik Elmalı Sütlü Tahıl Bazlı Ek Gıda (250 g)",
     "barcode": "9062300118732",
     "imageUrl": "https://cdn-image.getir.com/market/product/2131c5b9-2b3f-4e0b-9f5a-98abf15c3b13.jpg",
@@ -41430,6 +42751,36 @@
     "supplierReturnDays": 21,
     "category": "Bebek",
     "subCategory": "Mama",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Hipp Organik Meyveli Tahıl Patlağı (30 g)",
+    "barcode": "4062300399518",
+    "imageUrl": "https://cdn-image.getir.com/market/product/3cc117ef-b90f-4add-ab2e-3c7e76bc8cb3.jpg",
+    "productId": "6aeb2c67108252eb3a56c2d6",
+    "price": 126.5,
+    "barcodes": [
+      "4062300399518",
+      "4062300399525"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Bebek",
+    "subCategory": "Atıştırmalık",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Hipp Organik Meyveli Tahıl Patlağı (30 g)",
+    "barcode": "4062300429710",
+    "imageUrl": "https://cdn-image.getir.com/market/product/92152ba5-de8c-48d3-a624-e67b49963669.jpg",
+    "productId": "6aeb2c5c14543d879cf6ea6f",
+    "price": 126.5,
+    "barcodes": [
+      "4062300429710",
+      "4062300429727"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Bebek",
+    "subCategory": "Atıştırmalık",
     "storageType": "ambient"
   },
   {
@@ -42036,6 +43387,23 @@
     "storageType": "ambient"
   },
   {
+    "name": "Humm Organik Vegan Çilekli Kurabiye (55 g)",
+    "barcode": "8680050320574",
+    "imageUrl": "https://cdn-image.getir.com/market/product/a1bf3604-d27d-4da6-b359-6e0bcce3ac96.jpg",
+    "productId": "6799ed1174c7fb95f392812e",
+    "price": 148.99,
+    "barcodes": [
+      "8680050320574",
+      "8685111480143",
+      "8680050320581",
+      "8685111480471"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Kraker & Kurabiye",
+    "storageType": "ambient"
+  },
+  {
     "name": "Huzur Puzzle (1000 Parça)",
     "barcode": "8681889042071",
     "imageUrl": "https://cdn.getir.com/product/6001acd4924b1f76092bec21_tr_1612438529273.jpeg",
@@ -42077,6 +43445,21 @@
     ],
     "category": "Ev & Yaşam",
     "subCategory": "Teknoloji",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Ice Break Protein Latte (375 ml)",
+    "barcode": "8692971436272",
+    "imageUrl": "https://cdn-image.getir.com/market/product/31cdfaa9-8b70-4183-aa81-a2d7ac8cbbff.jpg",
+    "productId": "6ad8c8ef5ef06fe27e43b418",
+    "price": 99.62,
+    "barcodes": [
+      "8692971436272",
+      "68692971436274"
+    ],
+    "supplierReturnDays": 14,
+    "category": "Su & İçecek",
+    "subCategory": "Soğuk Kahve",
     "storageType": "ambient"
   },
   {
@@ -42152,6 +43535,20 @@
     "supplierReturnDays": 18,
     "category": "Temel Gıda",
     "subCategory": "Hazır Yemek",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Infinity Nado Kraliyet Uçan Ejderha (1 Adet)",
+    "barcode": "6911400600353",
+    "imageUrl": "https://cdn-image.getir.com/market/product/b6ad2aa9-b7e6-4d7c-9bb2-c993baf85be3.jpg",
+    "productId": "6b0d4934ea5e564377a211a4",
+    "price": 1839.99,
+    "barcodes": [
+      "6911400600353"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Ev & Yaşam",
+    "subCategory": "Oyun & Oyuncak",
     "storageType": "ambient"
   },
   {
@@ -43018,6 +44415,36 @@
     "storageType": "ambient"
   },
   {
+    "name": "İkram Fındıklı Kremalı Bisküvi (99 g)",
+    "barcode": "8690504107101",
+    "imageUrl": "https://cdn-image.getir.com/market/product/627eb3b3-8887-4039-bb5a-b880fcb48dd4.jpg",
+    "productId": "6ad226f4f589dd2bc29654d9",
+    "price": 39.99,
+    "barcodes": [
+      "8690504107101",
+      "68690504107103"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Bisküvi",
+    "storageType": "ambient"
+  },
+  {
+    "name": "İkram Sütlü Çikolatalı Bisküvi (99 g)",
+    "barcode": "8690504107125",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ec1cbf1c-c0c4-4f5b-b75e-dce147e4eaed.jpg",
+    "productId": "6ad228253ca2817e0d14492a",
+    "price": 39.99,
+    "barcodes": [
+      "8690504107125",
+      "68690504107127"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Bisküvi",
+    "storageType": "ambient"
+  },
+  {
     "name": "İnceten Çiftliği Organik Badem Unu (190 g)",
     "barcode": "8682325842118",
     "imageUrl": "https://cdn.getir.com/product/6113d8280c603ae7eb70ad70_tr_1629094975636.jpeg",
@@ -43113,6 +44540,20 @@
     ],
     "category": "Ev & Yaşam",
     "subCategory": "Kitap",
+    "storageType": "ambient"
+  },
+  {
+    "name": "İpana Crystal Glow Ferahlık (75 ml)",
+    "barcode": "8690506573317",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261218081514069_3f9f65b3-c839-4e6e-8051-a48fd3a8a992.jpg",
+    "productId": "6b24eb8f7d45942d102fc897",
+    "barcodes": [
+      "8690506573317",
+      "8690506573911"
+    ],
+    "supplierReturnDays": 45,
+    "category": "Kişisel Bakım",
+    "subCategory": "Ağız Bakım",
     "storageType": "ambient"
   },
   {
@@ -45105,6 +46546,21 @@
     "storageType": "+4"
   },
   {
+    "name": "Kekeshi Pirinç Yufkası (500 g)",
+    "barcode": "4627093797097",
+    "imageUrl": "https://cdn-image.getir.com/market/product/65747986-135c-481b-aaf2-7f27b2d9d45c.jpg",
+    "productId": "6b129f90b6200bed499edf21",
+    "price": 329.99,
+    "barcodes": [
+      "4627093797097",
+      "14627093797094"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Fırından",
+    "subCategory": "Paketli Ekmek",
+    "storageType": "ambient"
+  },
+  {
     "name": "Kellogg's Coco Pops Mısır Gevreği (2 x 450 g)",
     "barcode": "8690504270362",
     "imageUrl": "https://cdn.getir.com/product/5cfe32bd010040000122ff0e_tr_1564071995325.jpeg",
@@ -45497,7 +46953,7 @@
     "barcodes": [
       "10100105"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 3,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
@@ -45644,7 +47100,7 @@
     "barcodes": [
       "10100096"
     ],
-    "supplierReturnDays": 2,
+    "supplierReturnDays": 3,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
@@ -45699,6 +47155,21 @@
     "supplierReturnDays": 0,
     "category": "Ekipman Ürünleri",
     "subCategory": "EkipmanÜrün",
+    "storageType": "ambient"
+  },
+  {
+    "name": "KITR Ekşi Krema & Soğan (50 g)",
+    "barcode": "8684830015452",
+    "imageUrl": "https://cdn-image.getir.com/market/product/4ec7398c-93e6-49c7-b57e-34b7c433c51f.jpg",
+    "productId": "6b056d0dd27ea1b3132bb3b0",
+    "price": 85.99,
+    "barcodes": [
+      "8684830015452",
+      "8684830015469"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Fit & Form",
     "storageType": "ambient"
   },
   {
@@ -45883,6 +47354,21 @@
     "storageType": "+18max"
   },
   {
+    "name": "Kinder Surprise Maxi (100 g)",
+    "barcode": "4008400230726",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ca8d8fea-d476-4c30-99c4-41905cb89f19.jpg",
+    "productId": "6583f1c1303dfa8ab7a8732d",
+    "price": 418.5,
+    "barcodes": [
+      "4008400230726",
+      "4008400230702"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Çocuklara Özel",
+    "storageType": "ambient"
+  },
+  {
     "name": "King Biftekli Yetişkin Kuru Köpek Maması (15 kg)",
     "barcode": "8698995010214",
     "imageUrl": "https://cdn.getir.com/product/5cf00cd5cc444f0001d34bc7_tr_1581062562527.jpeg",
@@ -45963,6 +47449,22 @@
     "category": "Meyve & Sebze",
     "subCategory": "Yeşillik",
     "storageType": "+8-12"
+  },
+  {
+    "name": "Kit Kat Chunky Salted Caramel (38 g)",
+    "barcode": "8690632771458",
+    "imageUrl": "https://cdn-image.getir.com/market/product/5239186f-5925-4f3b-9cfc-6e7565f4a504.jpg",
+    "productId": "6afeb13894169db68891f924",
+    "price": 44.5,
+    "barcodes": [
+      "8690632771458",
+      "8690632771465",
+      "8690632771557"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Gofret",
+    "storageType": "ambient"
   },
   {
     "name": "Kitap Ayracı - Barış Manço (1 Adet)",
@@ -46134,6 +47636,95 @@
     "storageType": "ambient"
   },
   {
+    "name": "Kito Freeze Dried Hindi Göğüs Ödül Maması (30 g)",
+    "barcode": "8683262577873",
+    "imageUrl": "https://cdn-image.getir.com/market/product/245c2a13-3809-4f61-94cd-3201a818d628.jpg",
+    "productId": "6a8d53d0db0cbe0c36868b2d",
+    "price": 275.99,
+    "barcodes": [
+      "8683262577873",
+      "8683262577880"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Kito Freeze Dried Tavuk Göğüs Ödül Maması (30 g)",
+    "barcode": "8683262577743",
+    "imageUrl": "https://cdn-image.getir.com/market/product/242a0b03-581b-4bff-9a62-cfc99d47237e.jpg",
+    "productId": "6a8d54ef4357465ecfa291cd",
+    "price": 275.99,
+    "barcodes": [
+      "8683262577743"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Kito Fresh Kuzu Etli Kedi Yemeği (80 g)",
+    "barcode": "8684990648132",
+    "imageUrl": "https://cdn-image.getir.com/market/product/9af64135-3a9d-4657-8b6a-403e506f0fdf.jpg",
+    "productId": "6a8d5038dfedc0446cbe31f7",
+    "price": 126.5,
+    "barcodes": [
+      "8684990648132",
+      "8684990648170"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Kito Fresh Somon Etli Kedi Yemeği (80 g)",
+    "barcode": "8684990648125",
+    "imageUrl": "https://cdn-image.getir.com/market/product/67866ddf-7aac-4b41-8185-8203747eba9e.jpg",
+    "productId": "6a8d52904357465ecfa28e2b",
+    "price": 126.5,
+    "barcodes": [
+      "8684990648125",
+      "8684990648163"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Kito Fresh Tavuk Etli Kedi Yemeği (80 g)",
+    "barcode": "8684990648149",
+    "imageUrl": "https://cdn-image.getir.com/market/product/387384d5-f779-4b85-b36e-3109712296a5.jpg",
+    "productId": "6a8d53c2ecd1ceeec4f01a9b",
+    "price": 114.99,
+    "barcodes": [
+      "8684990648149",
+      "8684990648187"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Kito Fresh Ton Balıklı Kedi Yemeği (80 g)",
+    "barcode": "8684990648118",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6f59e068-afce-4430-af3a-d10afc1a41bb.jpg",
+    "productId": "6a8d5049cd9b897763883020",
+    "price": 114.99,
+    "barcodes": [
+      "8684990648118",
+      "8684990648156"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
     "name": "Kito Kuzu Etli Taze Köpek Yemeği",
     "barcode": "8683262577385",
     "imageUrl": "https://cdn-image.getir.com/market/product/106f22a1-aebe-4193-bcb0-d498f7db94d8.jpg",
@@ -46230,7 +47821,7 @@
     "barcodes": [
       "10100118"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 2,
     "category": "Meyve & Sebze",
     "subCategory": "Meyve",
     "storageType": "+8-12"
@@ -46263,6 +47854,66 @@
     "supplierReturnDays": 0,
     "category": "Ev & Yaşam",
     "subCategory": "Ayakkabı Bakım",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Kiwi KCJ-1804 Narenciye Sıkacağı (800 ml)",
+    "barcode": "8681438117984",
+    "imageUrl": "https://cdn-image.getir.com/market/product/92e4f84d-c63b-477a-8b1d-64f718e26406.jpg",
+    "productId": "6b0541b2180ab392ffd5b0e9",
+    "price": 804.99,
+    "barcodes": [
+      "8681438117984",
+      "28681438117988"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Ev & Yaşam",
+    "subCategory": "Küçük Ev Aletleri",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Kiwi KPF-10512 Evcil Hayvan Şişesi (300 ml)",
+    "barcode": "8681438111432",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ac50f52c-866a-4ca7-913e-aee0e412101b.jpg",
+    "productId": "6af324a8108252eb3a5f960e",
+    "price": 229.99,
+    "barcodes": [
+      "8681438111432",
+      "28681438111436"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Evcil Hayvan",
+    "subCategory": "Aksesuar",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Kiwi KPF-10515 Katlanabilir Kase",
+    "barcode": "8681438112026",
+    "imageUrl": "https://cdn-image.getir.com/market/product/59558fa3-1788-4715-8da3-050105fda5c3.jpg",
+    "productId": "6af3249932bbceaf1c5a0afa",
+    "price": 206.99,
+    "barcodes": [
+      "8681438112026",
+      "28681438112020"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Evcil Hayvan",
+    "subCategory": "Aksesuar",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Kiwi KPPC-10812 Tüy Bakım Seti (3'lü)",
+    "barcode": "8681438115058",
+    "imageUrl": "https://cdn-image.getir.com/market/product/aa864598-55f7-413e-9037-3cfd4a72fafd.jpg",
+    "productId": "6af3236b2f3a4b86600641dd",
+    "price": 367.99,
+    "barcodes": [
+      "8681438115058",
+      "28681438115052"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Evcil Hayvan",
+    "subCategory": "Aksesuar",
     "storageType": "ambient"
   },
   {
@@ -47094,7 +48745,7 @@
     "barcodes": [
       "10100116"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 2,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
@@ -47490,6 +49141,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Komili Islak Mendil Zeytinyağlı (90 Adet)",
+    "barcode": "8690506572549",
+    "imageUrl": "https://cdn-image.getir.com/market/product/c5188274-8035-477a-b7ce-b18b68101492.jpg",
+    "productId": "6b06c6c20a39c32fe591afb2",
+    "price": 106.99,
+    "barcodes": [
+      "8690506572549",
+      "8690506572747"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kişisel Bakım",
+    "subCategory": "Islak Havlu",
+    "storageType": "ambient"
+  },
+  {
     "name": "Komili Lezzetlik Yumuşak Naturel Sızma Zeytinyağı (5 L)",
     "barcode": "8699300270088",
     "imageUrl": "https://cdn-image.getir.com/market/product/ff30fbf0-6970-4a14-a61c-a566ca5765b6.jpg",
@@ -47528,7 +49194,7 @@
       "8699300270071",
       "8699300275076"
     ],
-    "supplierReturnDays": 22,
+    "supplierReturnDays": 27,
     "category": "Temel Gıda",
     "subCategory": "Zeytinyağı",
     "storageType": "ambient"
@@ -47993,6 +49659,21 @@
     "price": 114.99,
     "barcodes": [
       "8690741700028"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Ev Bakım",
+    "subCategory": "Mutfak",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Koroplast Küçük Boy Çöp Torbası Seti (60'lı)",
+    "barcode": "8690741704187",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6d3bb0bc-dc44-4509-b01a-f6a4072e1cb9.jpg",
+    "productId": "6aec5f6360f1b178644ad9e8",
+    "price": 264.5,
+    "barcodes": [
+      "8690741704187",
+      "8690741405541"
     ],
     "supplierReturnDays": 0,
     "category": "Ev Bakım",
@@ -48779,7 +50460,7 @@
     "barcodes": [
       "10100120"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 2,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
@@ -48929,6 +50610,21 @@
     "supplierReturnDays": 54,
     "category": "Kişisel Bakım",
     "subCategory": "Kozmetik",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Krispi Acılı Çubuk Kraker (50 g)",
+    "barcode": "8690504107538",
+    "imageUrl": "https://cdn-image.getir.com/market/product/475f2e54-5b94-48d3-ae91-62379a812897.jpg",
+    "productId": "6ad22811fea309d5ba748c0a",
+    "price": 17.99,
+    "barcodes": [
+      "8690504107538",
+      "68690504107530"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Kraker & Kurabiye",
     "storageType": "ambient"
   },
   {
@@ -49655,6 +51351,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Kühne Elma Sirkesi (250 ml)",
+    "barcode": "8696027018870",
+    "imageUrl": "https://cdn-image.getir.com/market/product/eaf72cb7-92da-4d3d-a0fc-6fcde44082a5.jpg",
+    "productId": "6af2d3c424f4b215fae120c3",
+    "price": 109.99,
+    "barcodes": [
+      "8696027018870",
+      "08696027018887"
+    ],
+    "supplierReturnDays": 55,
+    "category": "Temel Gıda",
+    "subCategory": "Sirke & Salata Sosu",
+    "storageType": "ambient"
+  },
+  {
     "name": "Kühne Elma Sirkesi (500 ml)",
     "barcode": "8696027011017",
     "imageUrl": "https://cdn-image.getir.com/market/product/38fe3981-2419-4b69-856b-30fbef0188ec.jpg",
@@ -49952,6 +51663,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Kühne Sweet Asian Fire Sos (286 g)",
+    "barcode": "4012200385869",
+    "imageUrl": "https://cdn-image.getir.com/market/product/3febbf05-6516-4653-afe6-d18025b977a7.jpg",
+    "productId": "6af2d4e6e374fe5b3aff66a3",
+    "price": 223.99,
+    "barcodes": [
+      "4012200385869",
+      "4012200802625"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Temel Gıda",
+    "subCategory": "Sos",
+    "storageType": "ambient"
+  },
+  {
     "name": "Kühne Sweet Jalapeno (370 ml)",
     "barcode": "8696027018436",
     "imageUrl": "https://cdn-image.getir.com/market/product/9b58285a-4097-4d0c-a1b3-874eb0da2709.jpg",
@@ -50008,6 +51734,21 @@
     "supplierReturnDays": 54,
     "category": "Temel Gıda",
     "subCategory": "Sos",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Kühne Üzüm Sirkesi (250 ml)",
+    "barcode": "8696027018894",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ca75e1ad-08e8-44fd-afad-a5c0bb18cf5f.jpg",
+    "productId": "6af2d3b9ba81271dbdb96c29",
+    "price": 109.99,
+    "barcodes": [
+      "8696027018894",
+      "08696027018900"
+    ],
+    "supplierReturnDays": 57,
+    "category": "Temel Gıda",
+    "subCategory": "Sirke & Salata Sosu",
     "storageType": "ambient"
   },
   {
@@ -50777,6 +52518,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "La Fiesta Guacamole Style Salsa Dip Sos (300 g)",
+    "barcode": "5412514935115",
+    "imageUrl": "https://cdn.getir.com/product/5cf00cd5cc444f0001d34bc0_tr_1564569552231.jpeg",
+    "productId": "5cf00cd5cc444f0001d34bc0",
+    "price": 222.5,
+    "barcodes": [
+      "5412514935115",
+      "15412514955112"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Temel Gıda",
+    "subCategory": "Sos",
+    "storageType": "ambient"
+  },
+  {
     "name": "La Fiesta Üçgen Barbekü Tortilla Cips  (200 g)",
     "barcode": "5412514934866",
     "imageUrl": "https://cdn-image.getir.com/market/product/513715a1-4adc-4f53-a9c7-cadb9ca4d6cf.jpg",
@@ -50893,6 +52649,36 @@
     "storageType": "-18"
   },
   {
+    "name": "La Mere Poulard Bitter Çikolata Parçacıklı Tereyağlı Bisküvi (125 g)",
+    "barcode": "3472860405597",
+    "imageUrl": "https://cdn-image.getir.com/market/product/fd5a3fbf-1bdd-4b17-80d4-382828b38091.jpg",
+    "productId": "6ad9f16cb3e53782677a3507",
+    "price": 280.99,
+    "barcodes": [
+      "3472860405597",
+      "43472860405595"
+    ],
+    "supplierReturnDays": 21,
+    "category": "Atıştırmalık",
+    "subCategory": "Bisküvi",
+    "storageType": "ambient"
+  },
+  {
+    "name": "La Mere Poulard Tereyağlı Bisküvi (46,8 g)",
+    "barcode": "3472860409595",
+    "imageUrl": "https://cdn-image.getir.com/market/product/9beb03f0-f26e-4034-915f-a4fccf270a43.jpg",
+    "productId": "6ad9f29593e7c4b3c9f8b774",
+    "price": 113.99,
+    "barcodes": [
+      "3472860409595",
+      "43472860405557"
+    ],
+    "supplierReturnDays": 19,
+    "category": "Atıştırmalık",
+    "subCategory": "Bisküvi",
+    "storageType": "ambient"
+  },
+  {
     "name": "La Vache Qui Rit Cheddarlı Krem Peynir (140 g)",
     "barcode": "3073781122282",
     "imageUrl": "https://cdn.getir.com/product/62bc2a7183837eae32694f75_tr_1656571984219.jpeg",
@@ -50919,6 +52705,21 @@
     "supplierReturnDays": 7,
     "category": "Süt Ürünleri",
     "subCategory": "Sürülebilir Peynir",
+    "storageType": "+4"
+  },
+  {
+    "name": "Latteria Soresina Pecorino Romano (100 g)",
+    "barcode": "8684830101162",
+    "imageUrl": "https://cdn-image.getir.com/market/product/d7d319fa-3179-4575-a755-c3c723ae95e5.jpg",
+    "productId": "6b0ffa5340f296cd4a84ccc1",
+    "price": 149.99,
+    "barcodes": [
+      "8684830101162",
+      "8684830101391"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Süt Ürünleri",
+    "subCategory": "İthal Peynir",
     "storageType": "+4"
   },
   {
@@ -51110,6 +52911,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "LAV Single Cam Likör Bardağı (6'lı)",
+    "barcode": "8692952202018",
+    "imageUrl": "https://cdn-image.getir.com/market/product/e7305b0d-93dc-4c83-be49-077e1b90d28e.jpg",
+    "productId": "6af2cde5ff9b966d9391c135",
+    "price": 357.5,
+    "barcodes": [
+      "8692952202018",
+      "8692952202001"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Ev & Yaşam",
+    "subCategory": "Mutfak Ürünleri",
+    "storageType": "ambient"
+  },
+  {
     "name": "LAV Sorgun Bira Bardağı (2'li)",
     "barcode": "8692952043291",
     "imageUrl": "https://cdn.getir.com/product/5d63f72a934bc10001f39f63_tr_1611737412501.jpeg",
@@ -51206,6 +53022,66 @@
       "8684008326069"
     ],
     "supplierReturnDays": 14,
+    "category": "Atıştırmalık",
+    "subCategory": "Cips",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Lay's Hasat Peynirli Biberli (70 g)",
+    "barcode": "8690624106428",
+    "imageUrl": "https://cdn-image.getir.com/market/product/e440a458-80c4-4c81-90e0-822069278093.jpg",
+    "productId": "6af6e7e9cf9cbf23ff3f91d6",
+    "price": 44.99,
+    "barcodes": [
+      "8690624106428",
+      "0690624712351"
+    ],
+    "supplierReturnDays": 12,
+    "category": "Atıştırmalık",
+    "subCategory": "Kraker & Kurabiye",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Lay's Hasat Yoğurt Yeşillik (70 g)",
+    "barcode": "8690624106435",
+    "imageUrl": "https://cdn-image.getir.com/market/product/a7cf3e2d-7d2b-4dc6-8d67-d4dd45071fb5.jpg",
+    "productId": "6af6e90cf803f541add6a42c",
+    "price": 44.99,
+    "barcodes": [
+      "8690624106435",
+      "0690624711958"
+    ],
+    "supplierReturnDays": 12,
+    "category": "Atıştırmalık",
+    "subCategory": "Kraker & Kurabiye",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Lay's Tarçınlı Çörek Patates Cipsi (125 g)",
+    "barcode": "8690624106466",
+    "imageUrl": "https://cdn-image.getir.com/market/product/c5705c3f-d730-4e42-bd12-9b46b71e7876.jpg",
+    "productId": "6b0e7784d868b8bd89c7694c",
+    "price": 87.5,
+    "barcodes": [
+      "8690624106466",
+      "0690624713495"
+    ],
+    "supplierReturnDays": 12,
+    "category": "Atıştırmalık",
+    "subCategory": "Cips",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Lay's Tatlı & Acı Bal Patates Cipsi (125 g)",
+    "barcode": "8690624106473",
+    "imageUrl": "https://cdn-image.getir.com/market/product/3e712887-27f6-4622-8ebe-669736f809a9.jpg",
+    "productId": "6b0e78b9644a30ead5435ca5",
+    "price": 87.5,
+    "barcodes": [
+      "8690624106473",
+      "0690624713525"
+    ],
+    "supplierReturnDays": 12,
     "category": "Atıştırmalık",
     "subCategory": "Cips",
     "storageType": "ambient"
@@ -51552,6 +53428,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Lestello Çörekotlu Mısır Patlağı (65 g)",
+    "barcode": "5902609001707",
+    "imageUrl": "https://cdn-image.getir.com/market/product/e406b9f2-b567-497c-ac94-398a4ad5d43c.jpg",
+    "productId": "6a0451928971de924dc16a31",
+    "price": 124.99,
+    "barcodes": [
+      "5902609001707",
+      "5902609002483"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Patlamış Mısır ve Tahıl Patlağı",
+    "storageType": "ambient"
+  },
+  {
     "name": "Leva Yılbaşı Ağacı (120 cm)",
     "barcode": "8698657115028",
     "imageUrl": "https://cdn.getir.com/product/61974d3b232a2583a46ae81e_tr_1637846058087.jpeg",
@@ -51831,7 +53722,7 @@
     "barcodes": [
       "10100125"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 2,
     "category": "Meyve & Sebze",
     "subCategory": "Meyve",
     "storageType": "+8-12"
@@ -52207,6 +54098,21 @@
       "8697888025250"
     ],
     "supplierReturnDays": 0,
+    "category": "Kişisel Bakım",
+    "subCategory": "Kozmetik",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Lip Balm LBM-02 Black Mulberry (1 Adet)",
+    "barcode": "8690604555376",
+    "imageUrl": "https://cdn-image.getir.com/market/product/1e878d99-5856-4e71-aeda-aefd38f16d6f.jpg",
+    "productId": "6ae831769324769dabe6bd82",
+    "barcodes": [
+      "8690604555376",
+      "8690604555499",
+      "8690604579037"
+    ],
+    "supplierReturnDays": 36,
     "category": "Kişisel Bakım",
     "subCategory": "Kozmetik",
     "storageType": "ambient"
@@ -52772,6 +54678,36 @@
     "storageType": "ambient"
   },
   {
+    "name": "Loacker Gardena Chocolate (38 g)",
+    "barcode": "80001461",
+    "imageUrl": "https://cdn-image.getir.com/market/product/3895ae82-f920-4028-ae63-bf313f2ecd64.jpg",
+    "productId": "6a424939bc349f53ab18babb",
+    "price": 90.99,
+    "barcodes": [
+      "80001461",
+      "8000380141937"
+    ],
+    "supplierReturnDays": 21,
+    "category": "Atıştırmalık",
+    "subCategory": "Gofret",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Loacker Minis (150 g)",
+    "barcode": "8000380184644",
+    "imageUrl": "https://cdn-image.getir.com/market/product/820be8f8-025a-42f2-b6f5-6b8bc1fa69ec.jpg",
+    "productId": "6a424b98e9e45b6862640e1e",
+    "price": 340.99,
+    "barcodes": [
+      "8000380184644",
+      "8000380184637"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Atıştırmalık",
+    "subCategory": "Gofret",
+    "storageType": "ambient"
+  },
+  {
     "name": "Lokkum Sütlü Çikolata Kaplamalı Antep Fıstıklı Lokum (300 g)",
     "barcode": "8691707063829",
     "imageUrl": "https://cdn-image.getir.com/market/product/e8304570-32ce-49ae-a91c-870429afed6b.jpg",
@@ -52992,6 +54928,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Luppo Mini Sandviç Kek Kakaolu (55 g)",
+    "barcode": "8691707058016",
+    "imageUrl": "https://cdn-image.getir.com/market/product/bb069edc-b24b-456a-a9a4-b2414ae842c7.jpg",
+    "productId": "69f887f61901b576ce9ebc55",
+    "price": 33.99,
+    "barcodes": [
+      "8691707058016",
+      "8691707958019"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Kek",
+    "storageType": "ambient"
+  },
+  {
     "name": "Lux Bebek Pamuklu Kulak Çubuğu (60'lı)",
     "barcode": "8690758043019",
     "imageUrl": "https://cdn.getir.com/product/60d58bac0a3d1c79d914e2b2_tr_1624868962619.jpeg",
@@ -53155,6 +55106,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Macromax Çöp Torbası Beyaz Sabun (30 Adet)",
+    "barcode": "8684952891651",
+    "imageUrl": "https://cdn-image.getir.com/market/product/aaedb2ba-e037-4127-975c-9abc309c58ca.jpg",
+    "productId": "6ae839a9ac46fe303a95dd3b",
+    "price": 258.99,
+    "barcodes": [
+      "8684952891651",
+      "8684952891668"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Ev Bakım",
+    "subCategory": "Mutfak",
+    "storageType": "ambient"
+  },
+  {
     "name": "Macromax Easy Temizlik Seti",
     "barcode": "8681893000609",
     "imageUrl": "https://cdn-image.getir.com/market/product/afadde19-12df-4805-9ba4-723da20f72c5.jpg",
@@ -53313,6 +55279,21 @@
       "8681893000746"
     ],
     "supplierReturnDays": 0,
+    "category": "Ev Bakım",
+    "subCategory": "Temizlik",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Macromax Mikrofiber Temizlik Bezi (4 Adet)",
+    "barcode": "8681893001927",
+    "imageUrl": "https://cdn-image.getir.com/market/product/73c4ccf8-3ff9-4fda-be07-c8c9a44e57fb.jpg",
+    "productId": "6ae839b114543d879cf39f33",
+    "price": 335.99,
+    "barcodes": [
+      "8681893001927",
+      "8681893001941"
+    ],
+    "supplierReturnDays": 36,
     "category": "Ev Bakım",
     "subCategory": "Temizlik",
     "storageType": "ambient"
@@ -53575,6 +55556,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Malatya Pazarı Hint Fıstığı Kaju (120 g)",
+    "barcode": "8690985133200",
+    "imageUrl": "https://cdn-image.getir.com/market/product/cf3e1c08-b1e6-4dfc-9836-eebfa72942d1.jpg",
+    "productId": "6af577e4046ba8c23ba8e965",
+    "price": 166.99,
+    "barcodes": [
+      "8690985133200",
+      "8690985133767"
+    ],
+    "supplierReturnDays": 14,
+    "category": "Atıştırmalık",
+    "subCategory": "Kuruyemiş",
+    "storageType": "ambient"
+  },
+  {
     "name": "Malatya Pazarı Kabuklu Fıstık (400 g)",
     "barcode": "8690985399507",
     "imageUrl": "https://cdn-image.getir.com/market/product/1f09b0bc-fb32-4983-89cc-fb54b377fb17.png",
@@ -53615,6 +55611,21 @@
       "8690985242537"
     ],
     "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Kuruyemiş",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Malatya Pazarı Soslu Mısır (125 g)",
+    "barcode": "8690985125205",
+    "imageUrl": "https://cdn-image.getir.com/market/product/78b9effe-c6aa-4d3a-affc-d0ce430ce40e.jpg",
+    "productId": "6af577f02b5c7f44880e7221",
+    "price": 52.99,
+    "barcodes": [
+      "8690985125205",
+      "8690985125724"
+    ],
+    "supplierReturnDays": 18,
     "category": "Atıştırmalık",
     "subCategory": "Kuruyemiş",
     "storageType": "ambient"
@@ -53848,6 +55859,21 @@
     "category": "Meyve & Sebze",
     "subCategory": "Meyve",
     "storageType": "+4"
+  },
+  {
+    "name": "Mangosten (2'li)",
+    "barcode": "1234567891049",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261214135206027_708abfb3-bba6-494a-9558-1f8f1ead5320.jpg",
+    "productId": "67dab56edfe8b1a91e6a00ba",
+    "price": 469.99,
+    "barcodes": [
+      "1234567891049",
+      "8698555413080"
+    ],
+    "supplierReturnDays": 1,
+    "category": "Meyve & Sebze",
+    "subCategory": "Meyve",
+    "storageType": "+8-12"
   },
   {
     "name": "Mansion Lake Puzzle (1000 Parça)",
@@ -54459,6 +56485,36 @@
     "storageType": "ambient"
   },
   {
+    "name": "Matt Notebook Bordo Süresiz Planlayıcı (1 Adet)",
+    "barcode": "8680177815281",
+    "imageUrl": "https://cdn-image.getir.com/market/product/8ebca47f-1f25-4bc8-ae14-268356be3574.jpg",
+    "productId": "6b05973da9bbe602c7f6a163",
+    "price": 574.99,
+    "barcodes": [
+      "8680177815281",
+      "8680177822920"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Ev & Yaşam",
+    "subCategory": "Kırtasiye",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Matt Notebook Lacivert Süresiz Planlayıcı (1 Adet)",
+    "barcode": "8680177815298",
+    "imageUrl": "https://cdn-image.getir.com/market/product/47fcce2b-3d23-4d71-aca1-75e35ce46f1d.jpg",
+    "productId": "6b0594e6857372d2d3161972",
+    "price": 574.99,
+    "barcodes": [
+      "8680177815298",
+      "8680177822913"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Ev & Yaşam",
+    "subCategory": "Kırtasiye",
+    "storageType": "ambient"
+  },
+  {
     "name": "Mavi Buz Jeli 25x35 (TR Ekipman)",
     "barcode": "8000000000000001",
     "imageUrl": "https://cdn-image.getir.com/market/product/cd5c7990-713c-4ab8-aad2-a0a7b17b8e96.jpeg",
@@ -54882,6 +56938,20 @@
     "storageType": "lockdown"
   },
   {
+    "name": "Maybelline New York Makyaj Seti (3'lü)",
+    "barcode": "2026100100028",
+    "imageUrl": "https://cdn-image.getir.com/market/product/fac4f263-4aea-45ec-bfe1-44b9d1acad52.jpg",
+    "productId": "6b06d4d349ca805d25314b2c",
+    "barcodes": [
+      "2026100100028",
+      "8687335200019"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Kişisel Bakım",
+    "subCategory": "Kişisel Bakım",
+    "storageType": "ambient"
+  },
+  {
     "name": "Maybelline New York Master Ink Mat Siyah Eyeliner (Siyah)",
     "barcode": "30118874",
     "imageUrl": "https://cdn.getir.com/product/5ce65813a72a950001cc8746_tr_1560259443581.jpeg",
@@ -55084,6 +57154,19 @@
     "price": 344.99,
     "barcodes": [
       "8698996009477"
+    ],
+    "supplierReturnDays": 91,
+    "category": "Ev Bakım",
+    "subCategory": "Kağıt Ürünleri",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Maylo 3 Katlı Bambu Tuvalet Kağıdı (40'lı)",
+    "barcode": "8698996009415",
+    "imageUrl": "https://cdn-image.getir.com/market/product/d53b1182-9633-41c9-accc-d3b1f0592fed.jpg",
+    "productId": "6af1cc0d75736bdcc6fc459d",
+    "barcodes": [
+      "8698996009415"
     ],
     "supplierReturnDays": 91,
     "category": "Ev Bakım",
@@ -55393,6 +57476,22 @@
     "storageType": "ambient"
   },
   {
+    "name": "Mentos Clean Breath Yoğun Nane (21 g)",
+    "barcode": "80829010",
+    "imageUrl": "https://cdn-image.getir.com/market/product/69a5cbf9-28d6-4523-bdf1-9ee41fc443ae.jpg",
+    "productId": "6ad0aa04f589dd2bc294cc7f",
+    "price": 74.99,
+    "barcodes": [
+      "80829010",
+      "8003440990711",
+      "8723400752868"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Atıştırmalık",
+    "subCategory": "Sakız & Şekerleme",
+    "storageType": "ambient"
+  },
+  {
     "name": "Mentos CleanBreath Limonlu (21 g)",
     "barcode": "80853985",
     "imageUrl": "https://cdn.getir.com/product/5f7c5ea53864fbed990ec3d6_tr_1602013786628.jpeg",
@@ -55422,6 +57521,38 @@
     "storageType": "ambient"
   },
   {
+    "name": "Mentos Incredible Chew Çilek (45 g)",
+    "barcode": "6921211121374",
+    "imageUrl": "https://cdn-image.getir.com/market/product/779ff9ee-0c60-4bd0-bfaa-bcf33ca43884.jpg",
+    "productId": "6ad0ab3669bfbadad110da54",
+    "price": 40.99,
+    "barcodes": [
+      "6921211121374",
+      "6921211121381",
+      "6921211121398"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Atıştırmalık",
+    "subCategory": "Sakız & Şekerleme",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Mentos Incredible Chew Kola (45 g)",
+    "barcode": "6921211121404",
+    "imageUrl": "https://cdn-image.getir.com/market/product/1366929f-45ac-4660-9fd1-3ff5b1dba40b.jpg",
+    "productId": "6ad0ac5fe06330433a0e0ff9",
+    "price": 40.99,
+    "barcodes": [
+      "6921211121404",
+      "6921211121411",
+      "6921211121428"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Atıştırmalık",
+    "subCategory": "Sakız & Şekerleme",
+    "storageType": "ambient"
+  },
+  {
     "name": "Mentos Pure Fresh Sakız Karpuzlu (60 g)",
     "barcode": "80969129",
     "imageUrl": "https://cdn-image.getir.com/market/product/e1b3fb8b-ccd5-4c55-8d20-0589aa697777.jpg",
@@ -55430,6 +57561,22 @@
     "barcodes": [
       "80969129",
       "8003440998298"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Atıştırmalık",
+    "subCategory": "Sakız & Şekerleme",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Mentos Sours Limon Şekerleme (49 g)",
+    "barcode": "86947497",
+    "imageUrl": "https://cdn-image.getir.com/market/product/fcee6307-ab1d-4442-9402-d72e0605b789.jpg",
+    "productId": "6ad0ad8bbca8e86e8b4a82e8",
+    "price": 141.99,
+    "barcodes": [
+      "86947497",
+      "8682790002031",
+      "8682790002048"
     ],
     "supplierReturnDays": 36,
     "category": "Atıştırmalık",
@@ -56109,6 +58256,141 @@
     "storageType": "ambient"
   },
   {
+    "name": "Mezea Acılı Ezme Salatası Kavanoz (250 g)",
+    "barcode": "8685369774001",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261230112644407_e6b93d8e-bf53-4b3e-9901-b6d956e565e4.jpg",
+    "productId": "6b1956b7ffe34b4ba8e85175",
+    "price": 167.99,
+    "barcodes": [
+      "8685369774001",
+      "18685369774008"
+    ],
+    "supplierReturnDays": 1,
+    "category": "Pratik Yemek",
+    "subCategory": "Çiğ Köfte & Meze",
+    "storageType": "+4"
+  },
+  {
+    "name": "Mezea Dana Etli Harman Salatası (250 g)",
+    "barcode": "8685369774018",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261230111813008_04da1433-143a-43f2-9ac5-00448a743fdf.jpg",
+    "productId": "6b1955881ab0338ba7d2187a",
+    "price": 377.5,
+    "barcodes": [
+      "8685369774018",
+      "18685369774015"
+    ],
+    "supplierReturnDays": 1,
+    "category": "Pratik Yemek",
+    "subCategory": "Çiğ Köfte & Meze",
+    "storageType": "+4"
+  },
+  {
+    "name": "Mezea Havuç Tarator Kavanoz (250 g)",
+    "barcode": "8685369774032",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261230111953229_2c289f8e-fedc-4060-b2c1-92ea085adf54.jpg",
+    "productId": "6b19559444eb2c254432a6dd",
+    "price": 226.5,
+    "barcodes": [
+      "8685369774032",
+      "18685369774039"
+    ],
+    "supplierReturnDays": 1,
+    "category": "Pratik Yemek",
+    "subCategory": "Çiğ Köfte & Meze",
+    "storageType": "+4"
+  },
+  {
+    "name": "Mezea Haydari Kavanoz (250 g)",
+    "barcode": "8685369774049",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261230112107557_0c8e3063-c498-4f9f-9181-253a3bd53720.jpg",
+    "productId": "6b19559f3ad2732355626a64",
+    "price": 218.5,
+    "barcodes": [
+      "8685369774049",
+      "18685369774046"
+    ],
+    "supplierReturnDays": 1,
+    "category": "Pratik Yemek",
+    "subCategory": "Çiğ Köfte & Meze",
+    "storageType": "+4"
+  },
+  {
+    "name": "Mezea Kısır Kavanoz (200 g)",
+    "barcode": "8685369774063",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261230111522667_72d773e6-3fb9-4b7a-8862-1546784650c9.jpg",
+    "productId": "6b194fb0c28718f967ea0778",
+    "price": 179.99,
+    "barcodes": [
+      "8685369774063",
+      "18685369774060"
+    ],
+    "supplierReturnDays": 1,
+    "category": "Pratik Yemek",
+    "subCategory": "Çiğ Köfte & Meze",
+    "storageType": "+4"
+  },
+  {
+    "name": "Mezea Köz Biber Salatası Kavanoz (250 g)",
+    "barcode": "8685369774070",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261230110846335_4663902b-d267-4b5f-9164-8d8d82e6b451.jpg",
+    "productId": "6b194e815e9f326f84884052",
+    "price": 251.99,
+    "barcodes": [
+      "8685369774070",
+      "18685369774077"
+    ],
+    "supplierReturnDays": 1,
+    "category": "Pratik Yemek",
+    "subCategory": "Çiğ Köfte & Meze",
+    "storageType": "+4"
+  },
+  {
+    "name": "Mezea Köz Patlıcan Salatası Kavanoz (250 g)",
+    "barcode": "8685369774087",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261230111257548_a5130f9e-7680-4a42-93ad-d50da637db3a.jpg",
+    "productId": "6b194e8ca6acafa280d2f25e",
+    "price": 243.5,
+    "barcodes": [
+      "8685369774087",
+      "18685369774084"
+    ],
+    "supplierReturnDays": 1,
+    "category": "Pratik Yemek",
+    "subCategory": "Çiğ Köfte & Meze",
+    "storageType": "+4"
+  },
+  {
+    "name": "Mezelog Acuka (200 g)",
+    "barcode": "8699177480610",
+    "imageUrl": "https://cdn-image.getir.com/market/product/397b8ae9-bfdf-4b2f-b902-7b34f1918017.jpg",
+    "productId": "6b17b90dccd593977e75d888",
+    "price": 99.99,
+    "barcodes": [
+      "8699177480610",
+      "8699177480627"
+    ],
+    "supplierReturnDays": 7,
+    "category": "Pratik Yemek",
+    "subCategory": "Çiğ Köfte & Meze",
+    "storageType": "+4"
+  },
+  {
+    "name": "Mezelog Babagannuş (200 g)",
+    "barcode": "8699177408652",
+    "imageUrl": "https://cdn-image.getir.com/market/product/3a96a220-0145-4fc6-a2b9-82ce44054ec7.jpg",
+    "productId": "6b17b591328f96f31afd6375",
+    "price": 117.5,
+    "barcodes": [
+      "8699177408652",
+      "8699177408720"
+    ],
+    "supplierReturnDays": 7,
+    "category": "Pratik Yemek",
+    "subCategory": "Çiğ Köfte & Meze",
+    "storageType": "+4"
+  },
+  {
     "name": "Mezzemarin Ahtapot Salatası (200 g)",
     "barcode": "8697457053974",
     "imageUrl": "https://cdn-image.getir.com/market/product/019df059-adaa-4483-a6b2-917cd3ea2909.jpg",
@@ -56362,6 +58644,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Mısır Patlatma Makinesi TPM02 (1 Adet)",
+    "barcode": "8683789053058",
+    "imageUrl": "https://cdn-image.getir.com/market/product/c7800f12-b81d-4ada-b14f-67d346691314.jpg",
+    "productId": "6af1810f4a4341504085be0c",
+    "price": 1724.99,
+    "barcodes": [
+      "8683789053058",
+      "8683789046869"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Ev & Yaşam",
+    "subCategory": "Küçük Ev Aletleri",
+    "storageType": "ambient"
+  },
+  {
     "name": "Midas Soğuk Sıkım Natürel Sızma Zeytinyağı (2 L)",
     "barcode": "8697420810993",
     "imageUrl": "https://cdn-image.getir.com/market/product/e6ce94b9-9e42-4645-8fd7-f674bb6899d2.jpg",
@@ -56466,6 +58763,21 @@
     "storageType": "-18"
   },
   {
+    "name": "Milka LU Tablet Çikolata (90 g)",
+    "barcode": "7622210451255",
+    "imageUrl": "https://cdn-image.getir.com/market/product/8f73f5da-56bb-4eeb-9cd2-07fc00ea3120.jpg",
+    "productId": "6afab936884e1b37bdfdeca4",
+    "price": 257.99,
+    "barcodes": [
+      "7622210451255",
+      "7622210451262"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Tablet Çikolata",
+    "storageType": "ambient"
+  },
+  {
     "name": "Milka Milk Cream Snowballs Dolgulu Çikolata (112 g)",
     "barcode": "7622210638175",
     "imageUrl": "https://cdn-image.getir.com/market/product/dad079bc-643d-447b-bfaa-e9ac8e2013db.jpg",
@@ -56492,6 +58804,21 @@
     "supplierReturnDays": 13,
     "category": "Atıştırmalık",
     "subCategory": "Çocuklara Özel",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Milka Mini Gofret (110 g)",
+    "barcode": "7622201492786",
+    "imageUrl": "https://cdn-image.getir.com/market/product/d50c544a-3933-4006-8bfc-57097c654fd1.jpg",
+    "productId": "6afaba696f9e39c6dda9cac8",
+    "price": 275.99,
+    "barcodes": [
+      "7622201492786",
+      "7622201492762"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Gofret",
     "storageType": "ambient"
   },
   {
@@ -59093,6 +61420,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Nesquik Çilekkare Çilek Aromalı (310 g)",
+    "barcode": "8690632242743",
+    "imageUrl": "https://cdn-image.getir.com/market/product/28fd2007-82ca-4dd7-8da4-50a685ff1892.jpg",
+    "productId": "6aec8f7929f741f35f545caa",
+    "price": 229.99,
+    "barcodes": [
+      "8690632242743",
+      "8690632244808"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Kahvaltılık Gevrek",
+    "storageType": "ambient"
+  },
+  {
     "name": "Nesquik Çilekli Süt (180 ml)",
     "barcode": "8690632049625",
     "imageUrl": "https://cdn.getir.com/product/5ceae03bc461e70001cc985f_tr_1645531882887.jpeg",
@@ -59105,6 +61447,21 @@
     "supplierReturnDays": 16,
     "category": "Süt Ürünleri",
     "subCategory": "Uzun Ömürlü Süt",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Nesquik Çokokare Mısır Gevreği (650 g)",
+    "barcode": "8690632769271",
+    "imageUrl": "https://cdn-image.getir.com/market/product/fc7bf47c-25ec-441c-9805-37837425affe.jpg",
+    "productId": "6b043fe1ce228b2a0b3ad991",
+    "price": 396.99,
+    "barcodes": [
+      "8690632769271",
+      "8690632769370"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Kahvaltılık Gevrek",
     "storageType": "ambient"
   },
   {
@@ -59907,6 +62264,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Nivea C Vitamini Enerji Yüz Kremi (100 ml)",
+    "barcode": "42513858",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6a5647ac-6e44-4416-ae62-bfc482e147d0.jpg",
+    "productId": "6ae84ec1b40bfed8e5e374ea",
+    "barcodes": [
+      "42513858",
+      "4006000326054",
+      "4006000326061"
+    ],
+    "supplierReturnDays": 45,
+    "category": "Kişisel Bakım",
+    "subCategory": "Vücut & El Bakım",
+    "storageType": "ambient"
+  },
+  {
     "name": "Nivea Canlandırıcı Yüz Temizleme Köpüğü (150 ml)",
     "barcode": "4005900289025",
     "imageUrl": "https://cdn-image.getir.com/market/product/340840de-dc30-4072-94e0-f13d355ea446.jpg",
@@ -60046,6 +62418,21 @@
     "supplierReturnDays": 54,
     "category": "Kişisel Bakım",
     "subCategory": "Deodorant",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Nivea Frangipani Duş Jeli (500 ml)",
+    "barcode": "4006000044606",
+    "imageUrl": "https://cdn-image.getir.com/market/product/c4ad45ca-bec7-4cc7-a0ef-656aafa43f01.jpg",
+    "productId": "6ae848e88a4364a5acd5e708",
+    "price": 574.99,
+    "barcodes": [
+      "4006000044606",
+      "4006000044620"
+    ],
+    "supplierReturnDays": 45,
+    "category": "Kişisel Bakım",
+    "subCategory": "Duş & Banyo",
     "storageType": "ambient"
   },
   {
@@ -60337,6 +62724,21 @@
     "supplierReturnDays": 0,
     "category": "Kişisel Bakım",
     "subCategory": "Vücut & El Bakım",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Nivea Lemongrass & Oil Duş Jeli (500 ml)",
+    "barcode": "4006000044576",
+    "imageUrl": "https://cdn-image.getir.com/market/product/e622bed6-15f9-42a0-b6cb-f07584b334d2.jpg",
+    "productId": "6ae848f3b11a8e7a86da221c",
+    "price": 574.99,
+    "barcodes": [
+      "4006000044576",
+      "4006000044590"
+    ],
+    "supplierReturnDays": 45,
+    "category": "Kişisel Bakım",
+    "subCategory": "Duş & Banyo",
     "storageType": "ambient"
   },
   {
@@ -60974,6 +63376,51 @@
     "storageType": "ambient"
   },
   {
+    "name": "Nora Fine Foods Badem Kreması (330 g)",
+    "barcode": "8685106330255",
+    "imageUrl": "https://cdn-image.getir.com/market/product/d18430f5-2cae-469c-bc4c-18c4ef4aeaa4.jpg",
+    "productId": "6ac5f2ab9ff811e54e67aba6",
+    "price": 671.67,
+    "barcodes": [
+      "8685106330255",
+      "18685106330252"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Sürülebilir",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Nora Fine Foods Fıstık Kreması (330 g)",
+    "barcode": "8685106330262",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ecb96df6-d5c6-444d-8f65-dd3f28292ed4.jpg",
+    "productId": "6ac5ee0ff33432b37f2f1342",
+    "price": 987.85,
+    "barcodes": [
+      "8685106330262",
+      "18685106330269"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Sürülebilir",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Nora Fine Foods Kayısı Reçeli (400 g)",
+    "barcode": "8685106330149",
+    "imageUrl": "https://cdn-image.getir.com/market/product/d79c3822-0e7a-4189-a68c-7d5e375767fd.jpg",
+    "productId": "6ac5ee9af1276d2f1c799b57",
+    "price": 406,
+    "barcodes": [
+      "8685106330149",
+      "18685106330146"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Bal & Reçel",
+    "storageType": "ambient"
+  },
+  {
     "name": "NOTIX NEON100 Yaprak Yapışkanlı Not Kağıdı 50 x 40 (3'lü)",
     "barcode": "8690345338764",
     "imageUrl": "https://cdn-image.getir.com/market/product/bb5f8eb8-ea15-422f-adde-368ea821f6d7.jpeg",
@@ -61174,6 +63621,21 @@
     "price": 264.99,
     "barcodes": [
       "8000500227848"
+    ],
+    "supplierReturnDays": 16,
+    "category": "Atıştırmalık",
+    "subCategory": "Bisküvi",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Nutella Kakaolu Fındık Kremalı Dolgu Bisküvi (193 g)",
+    "barcode": "8000500390306",
+    "imageUrl": "https://cdn-image.getir.com/market/product/c28ce35d-dc27-4853-8c4f-5132cb07abce.jpg",
+    "productId": "6ab664a524b49c6703f5b581",
+    "price": 457.99,
+    "barcodes": [
+      "8000500390306",
+      "8000500390313"
     ],
     "supplierReturnDays": 16,
     "category": "Atıştırmalık",
@@ -61801,6 +64263,22 @@
     "storageType": "ambient"
   },
   {
+    "name": "Okey Ritim Prezervatif (20'li)",
+    "barcode": "8413554000891",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6981ddba-82f4-4fd5-a18f-b00f09d65d79.jpg",
+    "productId": "6b0d66780a63e71724fa2ff4",
+    "price": 880.99,
+    "barcodes": [
+      "8413554000891",
+      "18413554000898",
+      "28413554000895"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Cinsel Sağlık",
+    "subCategory": "Prezervatif",
+    "storageType": "ambient"
+  },
+  {
     "name": "OKEY Rötar (45'li)",
     "barcode": "8690530001022",
     "imageUrl": "https://cdn.getir.com/product/5ce65823a72a950001cc88c1_tr_1590576284169.jpeg",
@@ -61826,6 +64304,21 @@
       "8699753277177"
     ],
     "supplierReturnDays": 0,
+    "category": "Cinsel Sağlık",
+    "subCategory": "Prezervatif",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Okey Rötar Plus Prezervatif (10'lu)",
+    "barcode": "8699753283512",
+    "imageUrl": "https://cdn-image.getir.com/market/product/13d13175-c3bc-4b5c-82fe-92324ef00504.jpg",
+    "productId": "6b0d656627e9fe464e1c9249",
+    "price": 482.99,
+    "barcodes": [
+      "8699753283512",
+      "08699753283536"
+    ],
+    "supplierReturnDays": 54,
     "category": "Cinsel Sağlık",
     "subCategory": "Prezervatif",
     "storageType": "ambient"
@@ -61977,6 +64470,21 @@
       "8001090965622"
     ],
     "supplierReturnDays": 0,
+    "category": "Kişisel Bakım",
+    "subCategory": "Duş & Banyo",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Old Spice Captain Erkek 3'ü 1 Arada Duş Jeli & Şampuan (90 ml)",
+    "barcode": "8006530326100",
+    "imageUrl": "https://cdn-image.getir.com/market/product/908e0677-f67b-4f78-856c-470097342561.jpg",
+    "productId": "6a9590032990b160b739189b",
+    "price": 132.5,
+    "barcodes": [
+      "8006530326100",
+      "8006530326087"
+    ],
+    "supplierReturnDays": 45,
     "category": "Kişisel Bakım",
     "subCategory": "Duş & Banyo",
     "storageType": "ambient"
@@ -62632,6 +65140,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Oneo Bubble Mini Ekşi Draje Sakız (48 g)",
+    "barcode": "8690840220083",
+    "imageUrl": "https://cdn-image.getir.com/market/product/b6a7c080-464f-4c4b-83bc-079701a17dbc.jpg",
+    "productId": "6afef0c171906754cc5573ff",
+    "price": 73.99,
+    "barcodes": [
+      "8690840220083",
+      "68690840220085"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Atıştırmalık",
+    "subCategory": "Sakız & Şekerleme",
+    "storageType": "ambient"
+  },
+  {
     "name": "Oneo Çilek Aromalı Draje Sakız (60 g)",
     "barcode": "8690840216390",
     "imageUrl": "https://cdn.getir.com/product/590ad24354a23700043a9a46_tr_1605004009354.jpeg",
@@ -62671,6 +65194,22 @@
       "68690840216385"
     ],
     "supplierReturnDays": 36,
+    "category": "Atıştırmalık",
+    "subCategory": "Sakız & Şekerleme",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Oneo Slims Ekşi Elma & Limon Sakız (27 g)",
+    "barcode": "8690840164639",
+    "imageUrl": "https://cdn-image.getir.com/market/product/f28ebf7b-6ef7-419e-928f-a3442b2bb4b7.jpg",
+    "productId": "6afeef63123b2c2de2bc3fe6",
+    "price": 61.99,
+    "barcodes": [
+      "8690840164639",
+      "8690840975129",
+      "68690840164631"
+    ],
+    "supplierReturnDays": 27,
     "category": "Atıştırmalık",
     "subCategory": "Sakız & Şekerleme",
     "storageType": "ambient"
@@ -63879,6 +66418,22 @@
     "storageType": "ambient"
   },
   {
+    "name": "Ozmo Biblo Çikolata (67 g)",
+    "barcode": "8691707064055",
+    "imageUrl": "https://cdn-image.getir.com/market/product/decf3b62-f0d6-427c-a8eb-f12a1bb43301.jpg",
+    "productId": "6af5942b046ba8c23ba90ec0",
+    "price": 200.99,
+    "barcodes": [
+      "8691707064055",
+      "8691707164052",
+      "8691707964058"
+    ],
+    "supplierReturnDays": 14,
+    "category": "Atıştırmalık",
+    "subCategory": "Çocuklara Özel",
+    "storageType": "ambient"
+  },
+  {
     "name": "Ozmo Cornet Fındıklı (25 g)",
     "barcode": "8691707090122",
     "imageUrl": "https://cdn-image.getir.com/market/product/81e01179-36ec-4160-9bd1-160e3a0af335.jpg",
@@ -63921,6 +66476,21 @@
     "supplierReturnDays": 18,
     "category": "Atıştırmalık",
     "subCategory": "Çocuklara Özel",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Ozmo Hoppo Kova (250 g)",
+    "barcode": "8699141156442",
+    "imageUrl": "https://cdn-image.getir.com/market/product/b13df1ac-f642-4eab-b38b-8d380e60e4c4.jpg",
+    "productId": "6af5941fc5cdc39a5ed16502",
+    "price": 206.99,
+    "barcodes": [
+      "8699141156442",
+      "8699141956448"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Bisküvi",
     "storageType": "ambient"
   },
   {
@@ -64561,6 +67131,21 @@
     "supplierReturnDays": 54,
     "category": "Kişisel Bakım",
     "subCategory": "Duş & Banyo",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Palmolive Aroma Sensations Sıvı Sabun (500 ml)",
+    "barcode": "8718951814615",
+    "imageUrl": "https://cdn-image.getir.com/market/product/a09fae77-ae0b-4e77-bbf8-dafe71aeb3e9.jpg",
+    "productId": "6ae982f4385b2e6bd8f6fd9a",
+    "price": 189.99,
+    "barcodes": [
+      "8718951814615",
+      "8718951814608"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Kişisel Bakım",
+    "subCategory": "Sabun",
     "storageType": "ambient"
   },
   {
@@ -65599,6 +68184,81 @@
       "8700216557429"
     ],
     "supplierReturnDays": 0,
+    "category": "Kişisel Bakım",
+    "subCategory": "Saç Bakım",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Pantene Pro-V Glowtox Saç Bakım Yağı (100 ml)",
+    "barcode": "8006530423700",
+    "imageUrl": "https://cdn-image.getir.com/market/product/dceeab09-8ea4-4786-a841-4ab99e8c83ea.jpg",
+    "productId": "6ae861a13476a07fa4ceda59",
+    "price": 1149.99,
+    "barcodes": [
+      "8006530423700",
+      "8006530423670"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Kişisel Bakım",
+    "subCategory": "Saç Bakım",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Pantene Pro-V Glowtox Saç Kremi (275 ml)",
+    "barcode": "8006530423458",
+    "imageUrl": "https://cdn-image.getir.com/market/product/52f7e3c1-dbcf-4a71-9147-7c9e6be17251.jpg",
+    "productId": "6ae8618c385b2e6bd8f5ed38",
+    "price": 305.99,
+    "barcodes": [
+      "8006530423458",
+      "8006530423472"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Kişisel Bakım",
+    "subCategory": "Saç Bakım",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Pantene Pro-V Glowtox Saç Maskesi (300 ml)",
+    "barcode": "8006530423601",
+    "imageUrl": "https://cdn-image.getir.com/market/product/c662eb83-2137-43a2-9609-b6c683bbc0fc.jpg",
+    "productId": "6ae8619683fd69002d97bdde",
+    "price": 1333.99,
+    "barcodes": [
+      "8006530423601",
+      "8006530423595"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Kişisel Bakım",
+    "subCategory": "Saç Bakım",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Pantene Pro-V Glowtox Saç Spreyi (200 ml)",
+    "barcode": "8006530423632",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ba78dd65-789b-4b0f-9e9a-3c95a6550570.jpg",
+    "productId": "6ae89c18ac46fe303a965d31",
+    "price": 804.99,
+    "barcodes": [
+      "8006530423632",
+      "8006530423663"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Kişisel Bakım",
+    "subCategory": "Saç Bakım",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Pantene Pro-V Glowtox Şampuan (400 ml)",
+    "barcode": "8006530423557",
+    "imageUrl": "https://cdn-image.getir.com/market/product/386f04a4-9c7e-42d6-a830-7905f0d2e761.jpg",
+    "productId": "6ae86180e7705fed3dc9ea27",
+    "price": 344.99,
+    "barcodes": [
+      "8006530423557",
+      "8006530423533"
+    ],
+    "supplierReturnDays": 54,
     "category": "Kişisel Bakım",
     "subCategory": "Saç Bakım",
     "storageType": "ambient"
@@ -66815,6 +69475,36 @@
     "storageType": "ambient"
   },
   {
+    "name": "Patiswiss Bitter Çikolatalı Portakal (200 g)",
+    "barcode": "8683280740181",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ebc70fa9-94c1-4a08-88bb-da4a3fef3253.jpg",
+    "productId": "6af6fcf97c25b59f68f9f328",
+    "price": 499.99,
+    "barcodes": [
+      "8683280740181",
+      "8683280740198"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Paylaşımlık & Draje",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Patiswiss Chocolate Bomb Çilekli (3 x 35 g)",
+    "barcode": "8683280733961",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6215c938-e388-442e-b139-a1cf48a8e7d4.jpg",
+    "productId": "6af6f71bdb77457db66c574a",
+    "price": 349.99,
+    "barcodes": [
+      "8683280733961",
+      "8683280733978"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Paylaşımlık & Draje",
+    "storageType": "ambient"
+  },
+  {
     "name": "Patiswiss Çilek Mix (150 g)",
     "barcode": "8683280702967",
     "imageUrl": "https://cdn-image.getir.com/market/product/e0751259-4f72-439a-9924-cfecc4aed4dd.jpg",
@@ -66905,6 +69595,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Patiswiss Kakaolu Kremalı Çikolata (200 g)",
+    "barcode": "8683280733985",
+    "imageUrl": "https://cdn-image.getir.com/market/product/3a5ed39f-d0bd-40ad-a99d-6a910a7db41f.jpg",
+    "productId": "6af6f8491085f7569b8d075c",
+    "price": 279.99,
+    "barcodes": [
+      "8683280733985",
+      "8683280733992"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Paylaşımlık & Draje",
+    "storageType": "ambient"
+  },
+  {
     "name": "Patiswiss Karışık Dolgulu Mini Juva (250 g)",
     "barcode": "8683280723689",
     "imageUrl": "https://cdn-image.getir.com/market/product/48797675-4b9d-4313-a5a2-bf59ff750183.jpg",
@@ -66988,7 +69693,7 @@
     "barcodes": [
       "10100109"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 2,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
@@ -67511,7 +70216,7 @@
     "barcodes": [
       "10100106"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 2,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
@@ -67684,6 +70389,34 @@
     "category": "Ev & Yaşam",
     "subCategory": "Giyim",
     "storageType": "lockdown"
+  },
+  {
+    "name": "Penti Stil Külotlu Çorap Siyah (2 Beden)",
+    "barcode": "8683435515022",
+    "imageUrl": "https://cdn-image.getir.com/market/product/a1f80d31-fc79-4260-b1c1-3acd6e93ff1e.jpg",
+    "productId": "6af4428427cae9eef895f109",
+    "price": 344.99,
+    "barcodes": [
+      "8683435515022"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Ev & Yaşam",
+    "subCategory": "Giyim",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Penti Stil Külotlu Çorap Siyah (3 Beden)",
+    "barcode": "8683435515039",
+    "imageUrl": "https://cdn-image.getir.com/market/product/8c6f0490-057a-4040-8801-3ff89e7b076a.jpg",
+    "productId": "6af443b427cae9eef895f2fb",
+    "price": 344.99,
+    "barcodes": [
+      "8683435515039"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Ev & Yaşam",
+    "subCategory": "Giyim",
+    "storageType": "ambient"
   },
   {
     "name": "Penti Sütyen Agrafı (3'lü)",
@@ -68969,6 +71702,51 @@
     "storageType": "ambient"
   },
   {
+    "name": "Peyman Golden Caramel Popcorn (70 g)",
+    "barcode": "8695876209033",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ee8b4ce7-8f02-4404-bc1e-b7f152a2170f.jpg",
+    "productId": "6af5908caf7793279616f385",
+    "price": 111.99,
+    "barcodes": [
+      "8695876209033",
+      "08695876064106"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Patlamış Mısır ve Tahıl Patlağı",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Peyman Lemon Pepper Yer Fıstığı (130 g)",
+    "barcode": "8695876209156",
+    "imageUrl": "https://cdn-image.getir.com/market/product/56186e8c-b2b9-455c-b88f-72280dff346b.jpg",
+    "productId": "6af59413ca10291a57a9cb2d",
+    "price": 64.99,
+    "barcodes": [
+      "8695876209156",
+      "08695876064403"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Kuruyemiş",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Peyman Protein Mix Kuruyemiş (100 g)",
+    "barcode": "8695876209187",
+    "imageUrl": "https://cdn-image.getir.com/market/product/2b3bd628-6bca-418e-9268-e4cb987cccdf.jpg",
+    "productId": "6af59080a3b9d79f5499877e",
+    "price": 99.99,
+    "barcodes": [
+      "8695876209187",
+      "08695876064441"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Kuruyemiş",
+    "storageType": "ambient"
+  },
+  {
     "name": "Peysan Dilimli Tam Yağlı Olgunlaştırılmış Edirne Beyaz Peyniri (425 g)",
     "barcode": "8690614013552",
     "imageUrl": "https://cdn-image.getir.com/market/product/fc03b826-3854-4efa-8110-76b3ecfba06b.jpg",
@@ -69865,6 +72643,35 @@
     "storageType": "ambient"
   },
   {
+    "name": "Pin Beyaz Şeftali Soğuk Çay (250 ml)",
+    "barcode": "8684508124332",
+    "imageUrl": "https://cdn-image.getir.com/market/product/f5b9ffae-c431-44cb-ae62-2d4096a1f652.jpg",
+    "productId": "6afef65c252e64368e2aff6a",
+    "price": 67.99,
+    "barcodes": [
+      "8684508124332",
+      "8684508124349"
+    ],
+    "supplierReturnDays": 22,
+    "category": "Su & İçecek",
+    "subCategory": "Soğuk Çay",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Pink Lady Elma (Kg)",
+    "barcode": "3331112",
+    "imageUrl": "https://cdn-image.getir.com/market/product/f50ed16d-f523-4af0-af85-860208bf4164.jpg",
+    "productId": "6b19545d3ad2732355626672",
+    "price": 0.13,
+    "barcodes": [
+      "3331112"
+    ],
+    "supplierReturnDays": 2,
+    "category": "Meyve & Sebze",
+    "subCategory": "Meyve",
+    "storageType": "+8-12"
+  },
+  {
     "name": "PJ Masks Balon (6'lı)",
     "barcode": "8680838534155",
     "imageUrl": "https://cdn.getir.com/product/604b3bc0dd931c46e98a84ab_tr_1615812932276.jpeg",
@@ -70053,6 +72860,34 @@
     "storageType": "ambient"
   },
   {
+    "name": "Pol's Hurma Pekmezli Tahin Helvası (200 g)",
+    "barcode": "8683400681745",
+    "imageUrl": "https://cdn-image.getir.com/market/product/4d5177d7-1fc9-417b-b97c-e2c990733b08.jpg",
+    "productId": "698305e9cb4713bce7cba77b",
+    "barcodes": [
+      "8683400681745",
+      "28683400681749"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Helva",
+    "storageType": "+18max"
+  },
+  {
+    "name": "Pol's Tahin  (300 g)",
+    "barcode": "8683400681776",
+    "imageUrl": "https://cdn-image.getir.com/market/product/a8ed3e29-e867-4f43-9cf3-fa7f983e8b9c.jpg",
+    "productId": "698305f38f70bdce80abe4a3",
+    "barcodes": [
+      "8683400681776",
+      "28683400681770"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Tahin & Pekmez",
+    "storageType": "+18max"
+  },
+  {
     "name": "Polar Pasin S (TR Ekipman)",
     "barcode": "8683583894178",
     "imageUrl": "https://cdn-image.getir.com/market/product/69404a95-ee29-4144-881f-436a507151d1.jpg",
@@ -70186,6 +73021,21 @@
     "storageType": "+4"
   },
   {
+    "name": "Polonezköy Hellim Peyniri (250 g)",
+    "barcode": "8681072319348",
+    "imageUrl": "https://cdn-image.getir.com/market/product/972cb088-2c1b-4f7a-96b1-3546da4c25ae.jpg",
+    "productId": "6b000e73f7110b1aa4ac85c9",
+    "price": 124.99,
+    "barcodes": [
+      "8681072319348",
+      "8681072317306"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Süt Ürünleri",
+    "subCategory": "Yöresel Peynir",
+    "storageType": "+4"
+  },
+  {
     "name": "Polonezköy Tereyağı (200 g)",
     "barcode": "8681072319140",
     "imageUrl": "https://cdn-image.getir.com/market/product/97273489-ff8d-43ed-be8b-e3aea71b0649.jpg",
@@ -70216,6 +73066,20 @@
     "category": "Süt Ürünleri",
     "subCategory": "Tereyağı",
     "storageType": "+4"
+  },
+  {
+    "name": "Pomelo Dökme (1 Adet)",
+    "barcode": "10100187",
+    "imageUrl": "https://cdn-image.getir.com/market/product/dc510d26-43e5-4731-be34-f0c927cfecd9.jpg",
+    "productId": "673f12b9bfb6f3a2a3a25b20",
+    "price": 188.5,
+    "barcodes": [
+      "10100187"
+    ],
+    "supplierReturnDays": 2,
+    "category": "Meyve & Sebze",
+    "subCategory": "Meyve",
+    "storageType": "+8-12"
   },
   {
     "name": "Pop Buster Tuzlu Mikrodalga Mısır (300 g)",
@@ -70275,6 +73139,23 @@
     "supplierReturnDays": 54,
     "category": "Ev Bakım",
     "subCategory": "Temizlik",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Porçöz Leke Çıkarıcı Köpük (90 ml)",
+    "barcode": "1233214565899",
+    "imageUrl": "https://cdn-image.getir.com/market/product/dfbdec91-cfd2-4b60-b490-4c97e070a799.jpg",
+    "productId": "6ae873149324769dabe709db",
+    "price": 160.99,
+    "barcodes": [
+      "1233214565899",
+      "8690802993079",
+      "1233214565888",
+      "8690802993062"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Ev Bakım",
+    "subCategory": "Çamaşır",
     "storageType": "ambient"
   },
   {
@@ -70797,6 +73678,21 @@
     "barcodes": [
       "9000101428919",
       "9000101428926"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Ev Bakım",
+    "subCategory": "Bulaşık",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Pril Ultra Güç Elma (1350 ml)",
+    "barcode": "9000101867466",
+    "imageUrl": "https://cdn-image.getir.com/market/product/db1e8e11-9c88-47df-993d-7d0e47a1a46e.jpg",
+    "productId": "6af2c92f029a623f3663520c",
+    "price": 293.5,
+    "barcodes": [
+      "9000101867466",
+      "9000101867480"
     ],
     "supplierReturnDays": 0,
     "category": "Ev Bakım",
@@ -71511,6 +74407,20 @@
     "storageType": "ambient"
   },
   {
+    "name": "Primavera & Alcatra Biberli Gouda & Sade Rozbif (175 g)",
+    "barcode": "8699089585564",
+    "imageUrl": "https://cdn-image.getir.com/market/product/4f1367e3-61c1-4fbc-a59f-ef9529d7d799.jpg",
+    "productId": "6927254b56a126e3ab06e65e",
+    "price": 299.99,
+    "barcodes": [
+      "8699089585564"
+    ],
+    "supplierReturnDays": 14,
+    "category": "Süt Ürünleri",
+    "subCategory": "İthal Peynir",
+    "storageType": "+4"
+  },
+  {
     "name": "Prime Hydration Blue Chill (500 ml)",
     "barcode": "810116128051",
     "imageUrl": "https://cdn-image.getir.com/market/product/67c9b897-7900-4ec6-9d29-16135dc654ba.jpg",
@@ -71803,6 +74713,20 @@
     "storageType": "ambient"
   },
   {
+    "name": "Proline Bebek Pudrası Kedi Kumu (5 L)",
+    "barcode": "8698995010153",
+    "imageUrl": "https://cdn-image.getir.com/market/product/dadc5a7b-843e-4b98-9273-7ad310672167.jpg",
+    "productId": "6afc42f795ee4c435f01706d",
+    "price": 241.5,
+    "barcodes": [
+      "8698995010153"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
     "name": "Proline Kuzu Etli & Pirinçli Yetişkin Kuru Köpek Maması (15 kg)",
     "barcode": "8698995010047",
     "imageUrl": "https://cdn.getir.com/product/5cf00cd2cc444f0001d34b87_tr_1581062437832.jpeg",
@@ -71814,6 +74738,20 @@
     "supplierReturnDays": 27,
     "category": "Evcil Hayvan",
     "subCategory": "Köpek",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Proline Marsilya Sabunu Kokulu Bentonit Kedi Kumu (5 L)",
+    "barcode": "8698995011471",
+    "imageUrl": "https://cdn-image.getir.com/market/product/493af4f5-7839-411b-b47f-91cad45dc79b.jpg",
+    "productId": "6afc55bdd35535fbde409851",
+    "price": 241.5,
+    "barcodes": [
+      "8698995011471"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
     "storageType": "ambient"
   },
   {
@@ -71843,6 +74781,36 @@
     "supplierReturnDays": 0,
     "category": "Ev Bakım",
     "subCategory": "Temizlik",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Puffkins Antep Fıstıklı Yer Fıstığı Ezmesi Topu (75 g)",
+    "barcode": "8680518981101",
+    "imageUrl": "https://cdn-image.getir.com/market/product/9455b760-4688-4658-8c97-7a9a5b8a913c.jpg",
+    "productId": "6ace0707d0d3341baa0fb7b4",
+    "price": 171.99,
+    "barcodes": [
+      "8680518981101",
+      "8680518980548"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Fit & Form",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Puffkins Vişneli & Limonlu Yer Fıstığı Ezmesi Topu (75 g)",
+    "barcode": "8680518980036",
+    "imageUrl": "https://cdn-image.getir.com/market/product/b7f117f2-4beb-4fd4-9a30-35470c75a870.jpg",
+    "productId": "6ace05da0d34355cafbeb1e0",
+    "price": 148.99,
+    "barcodes": [
+      "8680518980036",
+      "8680518980531"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Fit & Form",
     "storageType": "ambient"
   },
   {
@@ -73434,6 +76402,76 @@
     "storageType": "ambient"
   },
   {
+    "name": "Reflex Plus Happy Hour Köpek Ödül (60 g)",
+    "barcode": "8698995034326",
+    "imageUrl": "https://cdn-image.getir.com/market/product/f220ddf6-21c2-47e5-935b-c53e31c677df.jpg",
+    "productId": "6afad8da2fae3894da9810ba",
+    "price": 80.5,
+    "barcodes": [
+      "8698995034326"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Köpek",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Reflex Plus Happy Hour Köpek Ödülü (60 g)",
+    "barcode": "8698995034319",
+    "imageUrl": "https://cdn-image.getir.com/market/product/912389ba-ef8e-4302-8594-701863ebbff9.jpg",
+    "productId": "6afad7b24757c25760b3572b",
+    "price": 80.5,
+    "barcodes": [
+      "8698995034319"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Köpek",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Reflex Plus Happy Hour Üriner Sistem Destekleyici Kedi Ödülü (60 g)",
+    "barcode": "8698995032230",
+    "imageUrl": "https://cdn-image.getir.com/market/product/be00c9d1-15c1-4967-93d4-c7fe7e5aa9e1.jpg",
+    "productId": "6afadd8ade498f79f26ee790",
+    "price": 80.5,
+    "barcodes": [
+      "8698995032230"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Reflex Plus Happy Hour Üriner Sistem Destekleyici Kedi Ödülü (60 g)",
+    "barcode": "8698995032247",
+    "imageUrl": "https://cdn-image.getir.com/market/product/efc8a067-7a71-46eb-b099-d12ccf8ad49b.jpg",
+    "productId": "6afc55b5115bbb3f792f8c86",
+    "price": 80.5,
+    "barcodes": [
+      "8698995032247"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Reflex Plus Meaty Sticks Somonlu (3 x 5 g)",
+    "barcode": "8698995033879",
+    "imageUrl": "https://cdn-image.getir.com/market/product/85687331-6909-403a-85e7-34b5d9cca980.jpg",
+    "productId": "6afada08047037c1eba36070",
+    "price": 91.99,
+    "barcodes": [
+      "8698995033879"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Evcil Hayvan",
+    "subCategory": "Kedi",
+    "storageType": "ambient"
+  },
+  {
     "name": "Reflex Puppy Kuzu Etli Yavru Köpek Maması (15 kg)",
     "barcode": "8698995010627",
     "imageUrl": "https://cdn.getir.com/product/5cf00cd58ebae600018b9428_tr_1581062598646.jpeg",
@@ -73888,6 +76926,21 @@
     "supplierReturnDays": 36,
     "category": "Kahvaltılık",
     "subCategory": "Zeytin",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Remia Black Truffle Mayonnaise (220ml)",
+    "barcode": "8710448531685",
+    "imageUrl": "https://cdn-image.getir.com/market/product/359039de-4472-48f7-a38d-24198a938df4.jpeg",
+    "productId": "693136524274ef9b2aaf336e",
+    "price": 313.5,
+    "barcodes": [
+      "8710448531685",
+      "8710448034070"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Temel Gıda",
+    "subCategory": "Sos",
     "storageType": "ambient"
   },
   {
@@ -74741,7 +77794,7 @@
     "barcodes": [
       "10100143"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 2,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
@@ -77910,7 +80963,7 @@
       "1357924680078",
       "8698555441298"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 2,
     "category": "Meyve & Sebze",
     "subCategory": "Meyve",
     "storageType": "+8-12"
@@ -78265,6 +81318,22 @@
     "supplierReturnDays": 27,
     "category": "Temel Gıda",
     "subCategory": "Sos",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Sheer Up 018 Enchanted Kiss Ruj (3 g)",
+    "barcode": "8682536097864",
+    "imageUrl": "https://cdn-image.getir.com/market/product/8c99065b-f867-4d5f-a499-6e19bec43a81.jpg",
+    "productId": "6ae841dc5796ec2dde1b3c85",
+    "price": 1034.99,
+    "barcodes": [
+      "8682536097864",
+      "8682536407717",
+      "8682536408035"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kişisel Bakım",
+    "subCategory": "Kozmetik",
     "storageType": "ambient"
   },
   {
@@ -79767,7 +82836,7 @@
     "barcodes": [
       "10100097"
     ],
-    "supplierReturnDays": 2,
+    "supplierReturnDays": 3,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
@@ -82104,6 +85173,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Solo Pink Power Yüzey Temizleme Havlusu (50 Adet)",
+    "barcode": "8690530075351",
+    "imageUrl": "https://cdn-image.getir.com/market/product/054e4c67-f07b-4172-9454-a1c68428c86d.jpg",
+    "productId": "6ae0a185db6c00ca188e1ef0",
+    "price": 201.5,
+    "barcodes": [
+      "8690530075351",
+      "8690530075375"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Ev Bakım",
+    "subCategory": "Temizlik",
+    "storageType": "ambient"
+  },
+  {
     "name": "Solo Tuvalet Kağıdı (24'lü)",
     "barcode": "8690530029385",
     "imageUrl": "https://cdn.getir.com/product/60a67a4765c9ea5e540d0ad0_tr_1622015590087.jpeg",
@@ -82810,6 +85894,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Starbucks Blonde Espresso Roast Kapsül Kahve (18'li)",
+    "barcode": "7613287906588",
+    "imageUrl": "https://cdn-image.getir.com/market/product/62b734b1-550b-418e-82c6-36900181b9e8.jpg",
+    "productId": "6b0806ad2c20edf66fc3249d",
+    "price": 643.99,
+    "barcodes": [
+      "7613287906588",
+      "7613287906595"
+    ],
+    "supplierReturnDays": 22,
+    "category": "Su & İçecek",
+    "subCategory": "Kahve",
+    "storageType": "ambient"
+  },
+  {
     "name": "Starbucks Chilled Classics Caramel Macchiato (220 ml)",
     "barcode": "5760466997027",
     "imageUrl": "https://cdn.getir.com/product/5f33ffbbff82d48dc3cd25db_tr_1654153780584.jpeg",
@@ -82822,6 +85921,36 @@
     "supplierReturnDays": 12,
     "category": "Su & İçecek",
     "subCategory": "Soğuk Kahve",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Starbucks Pike Place Kapsül Kahve (10'lu)",
+    "barcode": "7613036961783",
+    "imageUrl": "https://cdn-image.getir.com/market/product/97b8b159-d7cd-4407-9b6a-d3c5c4c7b0d9.jpg",
+    "productId": "6b08090545013fdf6aafd8d0",
+    "price": 391.5,
+    "barcodes": [
+      "7613036961783",
+      "7613037048360"
+    ],
+    "supplierReturnDays": 22,
+    "category": "Su & İçecek",
+    "subCategory": "Kahve",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Starbucks Single-Origin Colombia Kapsül Kahve (10'lu)",
+    "barcode": "7613036961707",
+    "imageUrl": "https://cdn-image.getir.com/market/product/d0fae905-12cf-4271-920d-6c5755fdf4ea.jpg",
+    "productId": "6b0807d9a0ac91b4776aebee",
+    "price": 391.5,
+    "barcodes": [
+      "7613036961707",
+      "7613037048186"
+    ],
+    "supplierReturnDays": 22,
+    "category": "Su & İçecek",
+    "subCategory": "Kahve",
     "storageType": "ambient"
   },
   {
@@ -82866,6 +85995,21 @@
       "8445290452023"
     ],
     "supplierReturnDays": 18,
+    "category": "Su & İçecek",
+    "subCategory": "Kahve",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Starbucks® By Nespresso® Espresso Roast Kapsül Kahve (18'li)",
+    "barcode": "8445291364622",
+    "imageUrl": "https://cdn-image.getir.com/market/product/bf6769f0-80ec-47a7-ab59-6af548b5c4bf.jpg",
+    "productId": "6b0806b83bd5a34723a725dd",
+    "price": 643.99,
+    "barcodes": [
+      "8445291364622",
+      "8445291364615"
+    ],
+    "supplierReturnDays": 22,
     "category": "Su & İçecek",
     "subCategory": "Kahve",
     "storageType": "ambient"
@@ -83116,6 +86260,22 @@
     "supplierReturnDays": 36,
     "category": "Ev Bakım",
     "subCategory": "Çamaşır",
+    "storageType": "ambient"
+  },
+  {
+    "name": "StopEver Arayüz Fırçası Normal Boy (40 Adet)",
+    "barcode": "8699872932728",
+    "imageUrl": "https://cdn-image.getir.com/market/product/07b7bd2f-b158-48cf-b97f-aa17865fc7b2.jpg",
+    "productId": "6accc1443525d1c7d5a1a425",
+    "price": 199.99,
+    "barcodes": [
+      "8699872932728",
+      "8699872932735",
+      "8699872932742"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kişisel Bakım",
+    "subCategory": "Ağız Bakım",
     "storageType": "ambient"
   },
   {
@@ -84024,6 +87184,21 @@
     "storageType": "+4"
   },
   {
+    "name": "Sütaş Kakaolu Puding (200 g)",
+    "barcode": "8681324005852",
+    "imageUrl": "https://cdn-image.getir.com/market/product/dbf19935-e90f-4c12-b71c-d2da7b005511.jpg",
+    "productId": "6ad9b6d24346081629aab5ab",
+    "price": 30.99,
+    "barcodes": [
+      "8681324005852",
+      "8681324008457"
+    ],
+    "supplierReturnDays": 12,
+    "category": "Süt Ürünleri",
+    "subCategory": "Sütlü Tatlı",
+    "storageType": "ambient"
+  },
+  {
     "name": "Sütaş Kasa",
     "barcode": "sütaskasa",
     "imageUrl": "https://cdn.getir.com/misc/product_placeholder_getir_logo.jpeg",
@@ -84227,6 +87402,21 @@
     "category": "Süt Ürünleri",
     "subCategory": "Kaşar & Tost Peyniri",
     "storageType": "+4"
+  },
+  {
+    "name": "Sütaş UHT Puding Çilekli (200 g)",
+    "barcode": "8681324009256",
+    "imageUrl": "https://cdn-image.getir.com/market/product/a91da169-83a8-4993-8b7f-980480b9a42a.jpg",
+    "productId": "6ad9b5aef52ca3befbcdfd8e",
+    "price": 30.99,
+    "barcodes": [
+      "8681324009256",
+      "8681324009324"
+    ],
+    "supplierReturnDays": 12,
+    "category": "Süt Ürünleri",
+    "subCategory": "Sütlü Tatlı",
+    "storageType": "ambient"
   },
   {
     "name": "Sütaş Yayık Tereyağı (450 g)",
@@ -84797,6 +87987,37 @@
     "storageType": "ambient"
   },
   {
+    "name": "Şölen Tual Yılbaşı Kutu (333 g)",
+    "barcode": "8691707072364",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6ae40318-f05c-4988-84d3-cfb901b03879.jpg",
+    "productId": "6af5965d6b18cfcb1ff5302d",
+    "price": 459.99,
+    "barcodes": [
+      "8691707072364",
+      "8691707172361",
+      "8691707972367"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Paylaşımlık & Draje",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Ta!Da! Patlıcan Kızartma Konservesi (200 g)",
+    "barcode": "8694918035654",
+    "imageUrl": "https://cdn-image.getir.com/market/product/4a65d98e-2c41-477d-bc22-7b3b0210dcda.jpg",
+    "productId": "6afd484d15e8e618012a6c42",
+    "price": 33.99,
+    "barcodes": [
+      "8694918035654",
+      "8694918935657"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Temel Gıda",
+    "subCategory": "Konserve",
+    "storageType": "ambient"
+  },
+  {
     "name": "Tabasco Sriracha Acı Biber Sosu (256 ml)",
     "barcode": "11210697003",
     "imageUrl": "https://cdn-image.getir.com/market/product/b86830ee-b5ce-4b43-a65e-5e92b464de55.jpg",
@@ -85364,6 +88585,21 @@
     "supplierReturnDays": 9,
     "category": "Atıştırmalık",
     "subCategory": "Kuruyemiş",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Tadibu Parçacıklı Fındık Ezmesi (330 g)",
+    "barcode": "8690585812062",
+    "imageUrl": "https://cdn-image.getir.com/market/product/bbfa2cd8-b988-4ae9-a7d8-e8e27ace6d4d.jpg",
+    "productId": "6af17ec3caff06976e9d5f36",
+    "price": 331.99,
+    "barcodes": [
+      "8690585812062",
+      "48690585812060"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Sürülebilir",
     "storageType": "ambient"
   },
   {
@@ -87166,6 +90402,20 @@
     "storageType": "+8-12"
   },
   {
+    "name": "Tatlı Patates  (Kg)",
+    "barcode": "10100157",
+    "imageUrl": "https://cdn-image.getir.com/market/product/99e4c410-eb30-42d6-aab7-8fe4260d61c0.jpg",
+    "productId": "6655c2a6195fbdf05b38a8cf",
+    "price": 0.15,
+    "barcodes": [
+      "10100157"
+    ],
+    "supplierReturnDays": 3,
+    "category": "Meyve & Sebze",
+    "subCategory": "Sebze",
+    "storageType": "+8-12"
+  },
+  {
     "name": "Taze Bakla Paket (500 g)",
     "barcode": "8680422241254",
     "imageUrl": "https://cdn.getir.com/product/6047593fae8ba4b7c2e404d8_tr_1615532869816.jpeg",
@@ -87441,6 +90691,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Tchibo Cafissimo Espresso Vanilla (70 g)",
+    "barcode": "4061445359722",
+    "imageUrl": "https://cdn-image.getir.com/market/product/da967695-148f-4069-a62f-c7a36cd61767.jpg",
+    "productId": "6b04436477c6ec3df243a538",
+    "price": 267.99,
+    "barcodes": [
+      "4061445359722",
+      "4061445359739"
+    ],
+    "supplierReturnDays": 22,
+    "category": "Su & İçecek",
+    "subCategory": "Kahve",
+    "storageType": "ambient"
+  },
+  {
     "name": "Tchibo Espresso Sicilia Öğütülmüş Kahve (250 g)",
     "barcode": "4046234567137",
     "imageUrl": "https://cdn-image.getir.com/market/product/342ea67e-9f9e-4e1b-b055-6470b6288a0d.webp",
@@ -87449,6 +90714,21 @@
     "barcodes": [
       "4046234567137",
       "4046234567144"
+    ],
+    "supplierReturnDays": 30,
+    "category": "Su & İçecek",
+    "subCategory": "Kahve",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Tchibo Exclusive Çekirdek Kahve (500 g)",
+    "barcode": "4061445008538",
+    "imageUrl": "https://cdn-image.getir.com/market/product/cd57359c-4392-4ffd-92fa-ff8d594c7313.jpg",
+    "productId": "6b0446ec3a733a986e4897db",
+    "price": 895.99,
+    "barcodes": [
+      "4061445008538",
+      "4061445008545"
     ],
     "supplierReturnDays": 30,
     "category": "Su & İçecek",
@@ -87483,6 +90763,51 @@
     "supplierReturnDays": 30,
     "category": "Su & İçecek",
     "subCategory": "Kahve",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Teakina Elma-Tarçın Demleme Çay (330 ml)",
+    "barcode": "8684564193235",
+    "imageUrl": "https://cdn-image.getir.com/market/product/cd37b042-90fd-4b49-aa3f-e43388db139a.jpg",
+    "productId": "6b00046def1a8dd5aaf6c5df",
+    "price": 99.99,
+    "barcodes": [
+      "8684564193235",
+      "8684564193280"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Su & İçecek",
+    "subCategory": "Soğuk Çay",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Teakina Hibiskus Orman Meyveli Çay (330 ml)",
+    "barcode": "8684564193228",
+    "imageUrl": "https://cdn-image.getir.com/market/product/45465d36-67c8-467a-9b0e-c20bcd97f451.jpg",
+    "productId": "6b0004653437f062bac533c7",
+    "price": 99.99,
+    "barcodes": [
+      "8684564193228",
+      "8684564193273"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Su & İçecek",
+    "subCategory": "Soğuk Çay",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Teakina Şeftali-Zencefil Demleme Çay (330 ml)",
+    "barcode": "8684564193242",
+    "imageUrl": "https://cdn-image.getir.com/market/product/d17fdaff-94e2-4915-b296-42150252144d.jpg",
+    "productId": "6b0000617b5207ff485e8dda",
+    "price": 99.99,
+    "barcodes": [
+      "8684564193242",
+      "8684564193297"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Su & İçecek",
+    "subCategory": "Soğuk Çay",
     "storageType": "ambient"
   },
   {
@@ -88035,6 +91360,20 @@
     "storageType": "ambient"
   },
   {
+    "name": "TKV Vakıf Destek Süzme Çiçek Balı (350 g)",
+    "barcode": "8690111010535",
+    "imageUrl": "https://cdn-image.getir.com/market/product/73169ddf-2073-4fa9-ac7e-a8122b0a70dd.jpg",
+    "productId": "6b194650328f96f31a01bedb",
+    "price": 344.99,
+    "barcodes": [
+      "8690111010535"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kahvaltılık",
+    "subCategory": "Bal & Reçel",
+    "storageType": "ambient"
+  },
+  {
     "name": "Toblerone (35 g)",
     "barcode": "1010669_idliuruneeklendi",
     "imageUrl": "https://cdn.getir.com/product/5bffb4310af0fb001ec98dd5_tr_1608384398301.jpeg",
@@ -88089,6 +91428,21 @@
       "7622210483508"
     ],
     "supplierReturnDays": 19,
+    "category": "Atıştırmalık",
+    "subCategory": "Tablet Çikolata",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Toblerone Tuzlu Karamelli Çikolata (100 g)",
+    "barcode": "7622202376283",
+    "imageUrl": "https://cdn-image.getir.com/market/product/7259d1d7-1ff4-4608-aaae-bba79d064046.jpg",
+    "productId": "6adef49c1440d085507be2e6",
+    "price": 372.99,
+    "barcodes": [
+      "7622202376283",
+      "7622202376276"
+    ],
+    "supplierReturnDays": 18,
     "category": "Atıştırmalık",
     "subCategory": "Tablet Çikolata",
     "storageType": "ambient"
@@ -88193,6 +91547,21 @@
     "supplierReturnDays": 18,
     "category": "Atıştırmalık",
     "subCategory": "Kuruyemiş",
+    "storageType": "ambient"
+  },
+  {
+    "name": "TORİMA TRM-CMR46 Mini Kamera Pembe (1 Adet)",
+    "barcode": "8683789052334",
+    "imageUrl": "https://cdn-image.getir.com/market/product/0767f70a-f679-48c1-a47d-e3e44a7bafb9.jpg",
+    "productId": "6aeae73660f1b17864492375",
+    "price": 2127.5,
+    "barcodes": [
+      "8683789052334",
+      "8683789052341"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Ev & Yaşam",
+    "subCategory": "Teknoloji",
     "storageType": "ambient"
   },
   {
@@ -89087,6 +92456,81 @@
     "storageType": "ambient"
   },
   {
+    "name": "Tukaş Bezelye Konservesi (680 g)",
+    "barcode": "8690508201485",
+    "imageUrl": "https://cdn-image.getir.com/market/product/bcc59aae-4391-4ac0-a807-188ea51ea61d.jpg",
+    "productId": "6af1bf2824f4b215fae01bc4",
+    "price": 143.99,
+    "barcodes": [
+      "8690508201485",
+      "08690508201157"
+    ],
+    "supplierReturnDays": 63,
+    "category": "Temel Gıda",
+    "subCategory": "Konserve",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Tukaş Garnitür Konservesi (350 g)",
+    "barcode": "8690508206381",
+    "imageUrl": "https://cdn-image.getir.com/market/product/e64ffc3f-ed31-41b8-aabd-2ecbd64b9491.jpg",
+    "productId": "6af1bf3474108a768e10110e",
+    "price": 76.99,
+    "barcodes": [
+      "8690508206381",
+      "08690508206220"
+    ],
+    "supplierReturnDays": 63,
+    "category": "Temel Gıda",
+    "subCategory": "Konserve",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Tukaş Közlenmiş Biber (680 g)",
+    "barcode": "8690508654212",
+    "imageUrl": "https://cdn-image.getir.com/market/product/94a4d73f-07a6-45c4-ab5f-e72d9d2f4b7c.jpg",
+    "productId": "6af1c18fbdc4978e2dac65e4",
+    "price": 176.99,
+    "barcodes": [
+      "8690508654212",
+      "08690508654151"
+    ],
+    "supplierReturnDays": 54,
+    "category": "Temel Gıda",
+    "subCategory": "Konserve",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Tukaş Közlenmiş Patlıcan (650 g)",
+    "barcode": "8690508600646",
+    "imageUrl": "https://cdn-image.getir.com/market/product/61659e05-4b3c-40e2-9081-5a6a3086f88a.jpg",
+    "productId": "6af1c05532bbceaf1c58847b",
+    "price": 143.99,
+    "barcodes": [
+      "8690508600646",
+      "08690508900807"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Temel Gıda",
+    "subCategory": "Konserve",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Tukaş Mısır Konservesi (150 g)",
+    "barcode": "8690508208255",
+    "imageUrl": "https://cdn-image.getir.com/market/product/25f43eac-5e86-4faf-995e-f520b83d107b.jpg",
+    "productId": "6af1c19874108a768e1013eb",
+    "price": 68.99,
+    "barcodes": [
+      "8690508208255",
+      "08690508904508"
+    ],
+    "supplierReturnDays": 63,
+    "category": "Temel Gıda",
+    "subCategory": "Konserve",
+    "storageType": "ambient"
+  },
+  {
     "name": "Turna Ayçiçek Yağı  (5 L)",
     "barcode": "8697411472216",
     "imageUrl": "https://cdn-image.getir.com/market/product/fb844397-c20b-4c27-a132-0338f8ec5ffa.jpg",
@@ -89313,7 +92757,7 @@
     "barcodes": [
       "10100162"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 3,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
@@ -89343,7 +92787,7 @@
     "barcodes": [
       "10100160"
     ],
-    "supplierReturnDays": 1,
+    "supplierReturnDays": 2,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
@@ -90457,6 +93901,20 @@
     "storageType": "ambient"
   },
   {
+    "name": "Uno Yüksek Proteinli Tava Ekmeği (430 g)",
+    "barcode": "8690698517144",
+    "imageUrl": "https://cdn-image.getir.com/market/product/01170327-44fa-45d1-8794-17dd3c68eeae.jpg",
+    "productId": "6af2c5a9e9577712737fd66c",
+    "price": 219.99,
+    "barcodes": [
+      "8690698517144"
+    ],
+    "supplierReturnDays": 2,
+    "category": "Fırından",
+    "subCategory": "Paketli Ekmek",
+    "storageType": "ambient"
+  },
+  {
     "name": "Untad Gurme Siyez Buğdaylı Köy Ekmeği (350 g)",
     "barcode": "8696292001706",
     "imageUrl": "https://cdn-image.getir.com/market/product/47553814-0ecf-4d7d-a24c-2a70499ac74b.jpg",
@@ -91110,6 +94568,22 @@
     "storageType": "ambient"
   },
   {
+    "name": "Üçgen Pudra Süngeri (1 Adet)",
+    "barcode": "8682536105842",
+    "imageUrl": "https://cdn-image.getir.com/market/product/06b1089a-d7fa-46a7-9267-7a7745e70485.jpg",
+    "productId": "6ae8430c592ca84fcb3fa6a7",
+    "price": 172.99,
+    "barcodes": [
+      "8682536105842",
+      "8682536479578",
+      "8682536479585"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kişisel Bakım",
+    "subCategory": "Kozmetik",
+    "storageType": "ambient"
+  },
+  {
     "name": "Ülker %60 Bitter Fıstıklı Kare Çikolata (65 g)",
     "barcode": "8690504025573",
     "imageUrl": "https://cdn-image.getir.com/market/product/a42cea3d-7b0e-484b-bfda-15f1e710c662.jpg",
@@ -91736,6 +95210,22 @@
     "storageType": "ambient"
   },
   {
+    "name": "Ülker Ece Fındıklı Sütlü Çikolata (30 g)",
+    "barcode": "8683508144739",
+    "imageUrl": "https://cdn-image.getir.com/market/product/e69867e0-d783-4f4d-b843-ca552093953e.jpg",
+    "productId": "6afeecfdd35535fbde43486f",
+    "price": 44.99,
+    "barcodes": [
+      "8683508144739",
+      "8683508976217",
+      "68683508144731"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Atıştırmalık",
+    "subCategory": "Tablet Çikolata",
+    "storageType": "ambient"
+  },
+  {
     "name": "Ülker Ece İkramlık Fındıklı Çikolata (1 kg)",
     "barcode": "8690504038078",
     "imageUrl": "https://cdn-image.getir.com/market/product/a87d1001-adeb-448f-b83c-b459d0b9f084.png",
@@ -91748,6 +95238,22 @@
     "supplierReturnDays": 18,
     "category": "Atıştırmalık",
     "subCategory": "Paylaşımlık & Draje",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Ülker Fındık Rüyası Fındık Kreması (30 g)",
+    "barcode": "8690504005360",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ab2735b8-c95e-443a-85cd-75f3024511c0.jpg",
+    "productId": "6aeb2eb26b75762d4f6dd79a",
+    "price": 34.49,
+    "barcodes": [
+      "8690504005360",
+      "8690504972938",
+      "68690504005362"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Sürülebilir",
     "storageType": "ambient"
   },
   {
@@ -91777,6 +95283,22 @@
     "supplierReturnDays": 18,
     "category": "Atıştırmalık",
     "subCategory": "Tablet Çikolata",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Ülker Go Ahead Antep Fıstıklı Bar (20 g)",
+    "barcode": "8683508112882",
+    "imageUrl": "https://cdn-image.getir.com/market/product/c2a7b3ab-c63f-4a6d-bf14-8c5e00fb89aa.jpg",
+    "productId": "6afef08ed35535fbde434f02",
+    "price": 48.5,
+    "barcodes": [
+      "8683508112882",
+      "8683508975500",
+      "68683508112884"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Fit & Form",
     "storageType": "ambient"
   },
   {
@@ -91837,6 +95359,38 @@
       "8683508112387",
       "8683508975357",
       "68683508112389"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Fit & Form",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Ülker Go Ahead Kakaolu Granola Bar (25 g)",
+    "barcode": "8683508112899",
+    "imageUrl": "https://cdn-image.getir.com/market/product/b832b53e-2280-4cd3-aa0a-7c4f5fcac31a.jpg",
+    "productId": "6afef09eb43c356cd4fb86ad",
+    "price": 39.99,
+    "barcodes": [
+      "8683508112899",
+      "8683508975517",
+      "68683508112891"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Fit & Form",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Ülker Go Ahead Orman Meyveli Bar (25 g)",
+    "barcode": "8690504107484",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ddb6deea-1df9-43be-99c3-d620d6044679.jpg",
+    "productId": "6afef1c6c3374f7d6748b449",
+    "price": 39.99,
+    "barcodes": [
+      "8690504107484",
+      "8690504974246",
+      "68690504107486"
     ],
     "supplierReturnDays": 13,
     "category": "Atıştırmalık",
@@ -91972,6 +95526,22 @@
       "8690504156680"
     ],
     "supplierReturnDays": 9,
+    "category": "Atıştırmalık",
+    "subCategory": "Çikolata Bar",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Ülker Laviva Selection Fındıklı Bar (45 g)",
+    "barcode": "8683508066680",
+    "imageUrl": "https://cdn-image.getir.com/market/product/35b89aca-019d-43fe-9c91-ca4c7e692c55.jpg",
+    "productId": "6afed20ad123f4f69e105cc6",
+    "price": 55.99,
+    "barcodes": [
+      "8683508066680",
+      "8683508976866",
+      "68683508066682"
+    ],
+    "supplierReturnDays": 13,
     "category": "Atıştırmalık",
     "subCategory": "Çikolata Bar",
     "storageType": "ambient"
@@ -93606,10 +97176,40 @@
     "barcodes": [
       "10100154"
     ],
-    "supplierReturnDays": 2,
+    "supplierReturnDays": 3,
     "category": "Meyve & Sebze",
     "subCategory": "Sebze",
     "storageType": "+8-12"
+  },
+  {
+    "name": "Victorinox Swiss Classic Domates Bıçağı (11 cm)",
+    "barcode": "7613329191491",
+    "imageUrl": "https://cdn-image.getir.com/market/product/a2ecc217-c9a3-46e0-bf16-6cae07058037.jpg",
+    "productId": "6af1d57e319be3e8a83778b5",
+    "price": 643.99,
+    "barcodes": [
+      "7613329191491",
+      "7611160292155"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Ev & Yaşam",
+    "subCategory": "Mutfak Ürünleri",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Victorinox Swiss Classic Soyma Bıçağı (8 cm)",
+    "barcode": "7613329191156",
+    "imageUrl": "https://cdn-image.getir.com/market/product/3acf595c-1cba-40fd-904f-f5c74557093a.jpg",
+    "productId": "6af1d314f81d3aecb91e6b30",
+    "price": 540.5,
+    "barcodes": [
+      "7613329191156",
+      "7611160291813"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Ev & Yaşam",
+    "subCategory": "Mutfak Ürünleri",
+    "storageType": "ambient"
   },
   {
     "name": "Vileda %30 Mikrofiberli Temizlik Bezi (6'lı)",
@@ -94210,6 +97810,35 @@
     "storageType": "ambient"
   },
   {
+    "name": "Waldern Eriyen Kar Spreyi (300 ml)",
+    "barcode": "8684903007278",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ff09b9a6-95de-4086-b7b6-8f55dfc7654b.jpg",
+    "productId": "6b07e2583b48300e13e3f798",
+    "price": 172.5,
+    "barcodes": [
+      "8684903007278",
+      "8684903007285"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Ev & Yaşam",
+    "subCategory": "Parti Malzemeleri",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Waldern Konfeti (1 Adet)",
+    "barcode": "8684903001696",
+    "imageUrl": "https://cdn-image.getir.com/market/product/7835e9c5-2aa8-45c8-9e24-fb8580595f02.jpg",
+    "productId": "6b06c7fa175010d933cc91c6",
+    "price": 123.5,
+    "barcodes": [
+      "8684903001696"
+    ],
+    "supplierReturnDays": 0,
+    "category": "Ev & Yaşam",
+    "subCategory": "Parti Malzemeleri",
+    "storageType": "ambient"
+  },
+  {
     "name": "Wanna Bubble  Tabancası (1 Adet)",
     "barcode": "2293673452032",
     "imageUrl": "https://cdn-image.getir.com/market/product/2720ab32-e989-4041-913e-a373988bff80.jpg",
@@ -94281,6 +97910,22 @@
     "supplierReturnDays": 24,
     "category": "Atıştırmalık",
     "subCategory": "Fit & Form",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Waterproof Lipliner PCL-245 Natural (1 Adet)",
+    "barcode": "8690604567607",
+    "imageUrl": "https://cdn-image.getir.com/market/product/f76c3f09-7068-4fbd-92a6-7fb6ae447d97.jpg",
+    "productId": "6aeadf0181754972bef13036",
+    "price": 540.99,
+    "barcodes": [
+      "8690604567607",
+      "8682536450485",
+      "8690604287123"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Kişisel Bakım",
+    "subCategory": "Kozmetik",
     "storageType": "ambient"
   },
   {
@@ -94607,6 +98252,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Wefood Elma & Tarçınlı Yulaf Ezmesi (240 g)",
+    "barcode": "8683347038251",
+    "imageUrl": "https://cdn-image.getir.com/market/product/b5f7b9a6-cc19-4e43-b3e6-4db6c63e51a7.jpg",
+    "productId": "6b004a3690d6edb80ddb7d0f",
+    "price": 276.99,
+    "barcodes": [
+      "8683347038251",
+      "8683347038312"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Kahvaltılık Gevrek",
+    "storageType": "ambient"
+  },
+  {
     "name": "Wefood Fındık Unu (250 g)",
     "barcode": "8681749104703",
     "imageUrl": "https://cdn-image.getir.com/market/product/ff764547-eeb6-46b4-a10a-c1190222673f.jpg",
@@ -94649,6 +98309,21 @@
     "supplierReturnDays": 18,
     "category": "Kahvaltılık",
     "subCategory": "Kahvaltılık Gevrek",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Wefood Karnıyarık Otu Tozu Çilekli (90 g)",
+    "barcode": "8683347037872",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ac8f419d-2567-450a-933c-aadccd650194.jpg",
+    "productId": "6accf01cf7248137aabbd61a",
+    "price": 367.99,
+    "barcodes": [
+      "8683347037872",
+      "8683347038275"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Temel Gıda",
+    "subCategory": "Un",
     "storageType": "ambient"
   },
   {
@@ -94765,6 +98440,36 @@
     "supplierReturnDays": 18,
     "category": "Kahvaltılık",
     "subCategory": "Sürülebilir",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Wefood Yüksek Proteinli Çilekli (240 g)",
+    "barcode": "8683347038268",
+    "imageUrl": "https://cdn-image.getir.com/market/product/c387b964-ac29-4a67-8f30-d81ac1d44a42.jpg",
+    "productId": "6b004a41c3df94396754e48e",
+    "price": 276.99,
+    "barcodes": [
+      "8683347038268",
+      "8683347038329"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Kahvaltılık Gevrek",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Wefood Yüksek Proteinli Yulaf Ezmesi (240 g)",
+    "barcode": "8683347038282",
+    "imageUrl": "https://cdn-image.getir.com/market/product/afb05cc1-029d-411b-a003-1f7d148213bd.jpg",
+    "productId": "6b004b614172767c8c12f15e",
+    "price": 276.99,
+    "barcodes": [
+      "8683347038282",
+      "8683347038336"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Kahvaltılık Gevrek",
     "storageType": "ambient"
   },
   {
@@ -95002,6 +98707,21 @@
     "storageType": "+4"
   },
   {
+    "name": "Yayla Baked Beans Domates Soslu Kuru Fasulye (400 g)",
+    "barcode": "8693374279190",
+    "imageUrl": "https://cdn-image.getir.com/market/product/ad41a745-1e5e-4fd6-92f4-cebb21403c96.jpg",
+    "productId": "6ad87b98bd48da980eac1005",
+    "price": 121.5,
+    "barcodes": [
+      "8693374279190",
+      "8693374279206"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Temel Gıda",
+    "subCategory": "Hazır Yemek",
+    "storageType": "ambient"
+  },
+  {
     "name": "Yayla Baldo Pirinç Zenginleştirilmiş (1 kg)",
     "barcode": "8693374282930",
     "imageUrl": "https://cdn-image.getir.com/market/product/6e1569d2-1302-409e-9fd6-f7d34430a78c.jpg",
@@ -95077,6 +98797,21 @@
     "storageType": "ambient"
   },
   {
+    "name": "Yayla Bitter Çikolatalı Granola (200 g)",
+    "barcode": "8693374282619",
+    "imageUrl": "https://cdn-image.getir.com/market/product/88983f62-3725-4520-90de-3f4c6a295a59.jpg",
+    "productId": "6aec5989bdc4978e2da63384",
+    "price": 172.99,
+    "barcodes": [
+      "8693374282619",
+      "8693374282626"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Kahvaltılık Gevrek",
+    "storageType": "ambient"
+  },
+  {
     "name": "Yayla Bolonez Soslu Makarna (250 g)",
     "barcode": "8693374270685",
     "imageUrl": "https://cdn-image.getir.com/market/product/15291d81-360f-4bdf-82d8-b4cf53ddfb90.jpg",
@@ -95120,6 +98855,21 @@
     "supplierReturnDays": 27,
     "category": "Pratik Yemek",
     "subCategory": "Hazır Yemek",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Yayla Çikolatalı Fıstıklı Granola (200 g)",
+    "barcode": "8693374282633",
+    "imageUrl": "https://cdn-image.getir.com/market/product/a9a7d147-4109-473e-a7c6-2a3516a71a2d.jpg",
+    "productId": "6aec599429f741f35f540ad4",
+    "price": 172.99,
+    "barcodes": [
+      "8693374282633",
+      "8693374282640"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Kahvaltılık",
+    "subCategory": "Bal & Reçel",
     "storageType": "ambient"
   },
   {
@@ -96036,6 +99786,36 @@
     "storageType": "ambient"
   },
   {
+    "name": "Yayla Tortinos Nacho Tortilla Cipsi (218 g)",
+    "barcode": "8693374292878",
+    "imageUrl": "https://cdn-image.getir.com/market/product/b35ce5c1-a2c6-404f-820d-d6d9227b185f.jpg",
+    "productId": "6afac04b5c9fc4dbb1f8674a",
+    "price": 101.99,
+    "barcodes": [
+      "8693374292878",
+      "8693374292885"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Cips",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Yayla Tortinos Taco Tortilla Cipsi (218 g)",
+    "barcode": "8693374292892",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6122e1ce-192e-45ca-813d-977176566fb2.jpg",
+    "productId": "6afac16b206bc7b42f46ae54",
+    "price": 101.99,
+    "barcodes": [
+      "8693374292892",
+      "8693374292908"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Cips",
+    "storageType": "ambient"
+  },
+  {
     "name": "Yayla Trakya Baldo Pirinç (2 kg)",
     "barcode": "8693374265285",
     "imageUrl": "https://cdn-image.getir.com/market/product/c6e89ba9-521c-4f7d-92f4-26728fb0f2a1.jpg",
@@ -96597,6 +100377,64 @@
     "storageType": "ambient"
   },
   {
+    "name": "YOOK Glutensiz Barista Yulaf İçeceği (1 L)",
+    "barcode": "4745010449017",
+    "imageUrl": "https://cdn-image.getir.com/market/product/3cb37507-c40c-4ea8-a50f-81f72fed10f0.jpg",
+    "productId": "6ac74d8cba09e15cc9f662be",
+    "price": 251.99,
+    "barcodes": [
+      "4745010449017",
+      "14745010449014"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Süt Ürünleri",
+    "subCategory": "Vegan",
+    "storageType": "ambient"
+  },
+  {
+    "name": "YOOK Vitamin&Kalsiyum İlaveli Yulaf İçeceği (1 L)",
+    "barcode": "4745010449062",
+    "imageUrl": "https://cdn-image.getir.com/market/product/60c62a69-620b-4f34-b211-207899d2861b.jpg",
+    "productId": "6ac74fe012e2a9143aaf9f0a",
+    "price": 251.99,
+    "barcodes": [
+      "4745010449062",
+      "14745010449069"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Süt Ürünleri",
+    "subCategory": "Vegan",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Yörüksüt +Protein Sade Quark (165 g)",
+    "barcode": "8697426458120",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261228071423789_e308d16a-40d8-4d3b-a751-adc77ebb30e4.jpg",
+    "productId": "6b0d5ac8b498af50f25a3688",
+    "price": 89.99,
+    "barcodes": [
+      "8697426458120"
+    ],
+    "supplierReturnDays": 6,
+    "category": "Süt Ürünleri",
+    "subCategory": "Yoğurt",
+    "storageType": "+4"
+  },
+  {
+    "name": "Yörüksüt Quark Sade (140 g)",
+    "barcode": "8697426458076",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261228071347506_fcf38b93-cc57-4008-8a39-40c04ed875ff.jpg",
+    "productId": "6b0d5abcacffbcf6ff14fb9a",
+    "price": 72.99,
+    "barcodes": [
+      "8697426458076"
+    ],
+    "supplierReturnDays": 6,
+    "category": "Süt Ürünleri",
+    "subCategory": "Yoğurt",
+    "storageType": "+4"
+  },
+  {
     "name": "Yudum Ayçiçek Airfryer Sprey Yağ (250 ml)",
     "barcode": "8690876105583",
     "imageUrl": "https://cdn-image.getir.com/market/product/4f1a5955-d82a-40fc-9412-fb4733834608.jpg",
@@ -97151,6 +100989,36 @@
     "storageType": "ambient"
   },
   {
+    "name": "Yumoş Yumuşatıcı Çiçek Masalı (5000 ml)",
+    "barcode": "8683130235898",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261217121511240_f48ff25d-7d8d-4322-a5f9-8357243e373b.jpg",
+    "productId": "6b23d24da62b88c148eedd9a",
+    "price": 494.5,
+    "barcodes": [
+      "8683130235898",
+      "8683130235904"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Ev Bakım",
+    "subCategory": "Çamaşır",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Yumoş Yumuşatıcı Mimoza Rüyası (5000 ml)",
+    "barcode": "8683130235911",
+    "imageUrl": "https://vsrm-cdn.erp.getirapi.com/docs/20261217121015004_743b669c-03bb-429a-8207-bff7279f3087.jpg",
+    "productId": "6b23d1258e97ed1d22a7d7bc",
+    "price": 494.5,
+    "barcodes": [
+      "8683130235911",
+      "8683130235928"
+    ],
+    "supplierReturnDays": 36,
+    "category": "Ev Bakım",
+    "subCategory": "Çamaşır",
+    "storageType": "ambient"
+  },
+  {
     "name": "Yumurtacım Orta Boy Yumurta (30’lu)",
     "barcode": "8697581700034",
     "imageUrl": "https://cdn-image.getir.com/market/product/91442365-f101-45bc-89df-ad54780cb853.jpg",
@@ -97164,6 +101032,36 @@
     "category": "Kahvaltılık",
     "subCategory": "Yumurta",
     "storageType": "+4"
+  },
+  {
+    "name": "Yupo Capybara Yumuşak Şekerleme (80 g)",
+    "barcode": "8690840174072",
+    "imageUrl": "https://cdn-image.getir.com/market/product/065c2609-43f4-4d5b-be63-d62eeb12b365.jpg",
+    "productId": "6afeef57461f6a577273ba25",
+    "price": 49.99,
+    "barcodes": [
+      "8690840174072",
+      "68690840174074"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Atıştırmalık",
+    "subCategory": "Sakız & Şekerleme",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Yupo Kral Şakir Yumuşak Şekerleme (72 g)",
+    "barcode": "8690840164028",
+    "imageUrl": "https://cdn-image.getir.com/market/product/f2176146-1247-46ee-91ce-1f390c668c54.jpg",
+    "productId": "6afef0aa268e479435993b2b",
+    "price": 49.99,
+    "barcodes": [
+      "8690840164028",
+      "68690840164020"
+    ],
+    "supplierReturnDays": 27,
+    "category": "Atıştırmalık",
+    "subCategory": "Sakız & Şekerleme",
+    "storageType": "ambient"
   },
   {
     "name": "Zade Tokat Salamura Asma Yaprağı Paket (500 g)",
@@ -97281,6 +101179,51 @@
     "supplierReturnDays": 18,
     "category": "Temel Gıda",
     "subCategory": "Zeytinyağı",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Züber Fıstrık Antep Fıstıklı Bar (23 g)",
+    "barcode": "8681630815725",
+    "imageUrl": "https://cdn-image.getir.com/market/product/6d56fa89-5786-44a9-9b45-a4e24e97f2f2.jpg",
+    "productId": "6aba6e383c4d23ee4f8d1417",
+    "price": 145.5,
+    "barcodes": [
+      "8681630815725",
+      "8681630815756"
+    ],
+    "supplierReturnDays": 13,
+    "category": "Atıştırmalık",
+    "subCategory": "Fit & Form",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Züber Karpuz ve Nane Soğuk Çay (250 ml)",
+    "barcode": "8681630836355",
+    "imageUrl": "https://cdn-image.getir.com/market/product/bffe6200-6955-44bf-82bd-1390d5b2bab7.jpg",
+    "productId": "6b12a56fb6200bed499eee4f",
+    "price": 83.99,
+    "barcodes": [
+      "8681630836355",
+      "8681630836386"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Su & İçecek",
+    "subCategory": "Soğuk Çay",
+    "storageType": "ambient"
+  },
+  {
+    "name": "Züber Mango Aromalı Soğuk Çay (250 ml)",
+    "barcode": "8681630836607",
+    "imageUrl": "https://cdn-image.getir.com/market/product/499fe19b-31f0-4ecf-8950-4d48a369e842.jpg",
+    "productId": "6b12a4423ab6975cf9a635f1",
+    "price": 83.99,
+    "barcodes": [
+      "8681630836607",
+      "8681630837321"
+    ],
+    "supplierReturnDays": 18,
+    "category": "Su & İçecek",
+    "subCategory": "Soğuk Çay",
     "storageType": "ambient"
   },
   {

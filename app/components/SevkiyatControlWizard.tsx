@@ -27,12 +27,14 @@ import {
   type SevkiyatMatchRow,
   type TransferMatchInput,
 } from "@/app/lib/sevkiyatMatch";
-import { warehouseName } from "@/app/lib/franchiseWarehouses";
+import { peerFranchiseWarehouseId, warehouseName } from "@/app/lib/franchiseWarehouses";
 
 type WizardStep = "date" | "choose" | "result";
 type ResultMode = "missing" | "incoming";
 type IncomingViewMode = "all" | "pallets" | "pallet-detail";
 type IncomingSortBy = "name" | "pallet";
+type ChooseMode = "main" | "missing";
+type MissingSearchScope = "here" | "peer" | "both";
 
 function istanbulTodayYmd(): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -169,6 +171,8 @@ export function SevkiyatControlWizard({
   getProductImage?: (barcode: string) => string | undefined;
 }) {
   const [step, setStep] = useState<WizardStep>("date");
+  const [chooseMode, setChooseMode] = useState<ChooseMode>("main");
+  const [missingScope, setMissingScope] = useState<MissingSearchScope>("here");
   const [dateYmd, setDateYmd] = useState(istanbulTodayYmd);
   const [loading, setLoading] = useState(false);
   const [resultMode, setResultMode] = useState<ResultMode | null>(null);
@@ -188,6 +192,8 @@ export function SevkiyatControlWizard({
 
   const reset = useCallback(() => {
     setStep("date");
+    setChooseMode("main");
+    setMissingScope("here");
     setDateYmd(istanbulTodayYmd());
     setLoading(false);
     setResultMode(null);
@@ -231,7 +237,23 @@ export function SevkiyatControlWizard({
     setLoading(false);
   }
 
-  async function fetchProductsForDate(): Promise<{
+  const peerWarehouseId = peerFranchiseWarehouseId(warehouseId);
+
+  function tagTransferPallets(
+    products: TransferMatchInput[],
+    sourceWarehouseId: string
+  ): TransferMatchInput[] {
+    const tag = warehouseName(sourceWarehouseId);
+    return products.map((p) => {
+      const palletCodes = (p.palletCodes || []).map((c) => `${tag} · ${c}`);
+      const palletQuantities = Object.fromEntries(
+        Object.entries(p.palletQuantities || {}).map(([k, v]) => [`${tag} · ${k}`, v])
+      );
+      return { ...p, palletCodes, palletQuantities };
+    });
+  }
+
+  async function fetchProductsForDate(sourceWarehouseId: string): Promise<{
     ok: boolean;
     products: TransferMatchInput[];
     error: string | null;
@@ -240,7 +262,7 @@ export function SevkiyatControlWizard({
     const response = await fetch("/api/warehouse-transfer/products", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date: dateYmd, warehouseId }),
+      body: JSON.stringify({ date: dateYmd, warehouseId: sourceWarehouseId }),
     });
     const json = (await response.json()) as {
       products?: TransferMatchInput[];
@@ -256,26 +278,52 @@ export function SevkiyatControlWizard({
     };
   }
 
-  async function loadMissingMatches() {
+  async function loadMissingMatches(scope: MissingSearchScope) {
     if (loading) return;
+    if (scope !== "here" && !peerWarehouseId) return;
     const gen = ++fetchGenRef.current;
+    setMissingScope(scope);
     setLoading(true);
     setResultMode("missing");
     setStep("result");
     setMissingError(null);
     setMissingWarning(null);
     setMissingRows([]);
+    const sources =
+      scope === "here"
+        ? [warehouseId]
+        : scope === "peer" && peerWarehouseId
+          ? [peerWarehouseId]
+          : peerWarehouseId
+            ? [warehouseId, peerWarehouseId]
+            : [warehouseId];
     try {
-      const json = await fetchProductsForDate();
+      const results = await Promise.all(sources.map((id) => fetchProductsForDate(id)));
       if (gen !== fetchGenRef.current) return;
-      if (!json.ok) {
-        setMissingError(json.error || "Sevkiyat alınamadı.");
+      const tagPallets = sources.length > 1;
+      const products: TransferMatchInput[] = [];
+      const warnings: string[] = [];
+      const errors: string[] = [];
+      results.forEach((json, i) => {
+        const sourceId = sources[i];
+        const labeled = json.warning
+          ? `${warehouseName(sourceId)}: ${json.warning}`
+          : null;
+        if (!json.ok) {
+          errors.push(`${warehouseName(sourceId)}: ${json.error || "Sevkiyat alınamadı."}`);
+          return;
+        }
+        products.push(
+          ...(tagPallets ? tagTransferPallets(json.products, sourceId) : json.products)
+        );
+        if (labeled) warnings.push(labeled);
+      });
+      if (products.length === 0 && errors.length > 0) {
+        setMissingError(errors.join(" "));
         return;
       }
-      setMissingRows(
-        matchMissingWithTransferProducts(missingItems, json.products)
-      );
-      setMissingWarning(json.warning);
+      setMissingRows(matchMissingWithTransferProducts(missingItems, products));
+      setMissingWarning([...warnings, ...errors].filter(Boolean).join(" ") || null);
     } catch {
       if (gen !== fetchGenRef.current) return;
       setMissingError("İstek atılamadı. Ağı kontrol edip tekrar deneyin.");
@@ -294,7 +342,7 @@ export function SevkiyatControlWizard({
     setIncomingWarning(null);
     setIncomingRows([]);
     try {
-      const json = await fetchProductsForDate();
+      const json = await fetchProductsForDate(warehouseId);
       if (gen !== fetchGenRef.current) return;
       if (!json.ok) {
         setIncomingError(json.error || "Sevkiyat alınamadı.");
@@ -442,7 +490,11 @@ export function SevkiyatControlWizard({
                     : step === "choose"
                       ? formatYmdLong(dateYmd)
                       : resultMode === "missing"
-                        ? "Eksik ürünler"
+                        ? missingScope === "peer" && peerWarehouseId
+                          ? `Eksik · ${warehouseName(peerWarehouseId)}'ya giden`
+                          : missingScope === "both"
+                            ? "Eksik · her iki depo paleti"
+                            : "Eksik ürünler"
                         : incomingViewMode === "pallets"
                           ? `Gelen ürünler · Paletler (${palletGroups.length})`
                           : incomingViewMode === "pallet-detail"
@@ -570,12 +622,15 @@ export function SevkiyatControlWizard({
                 </button>
               </div>
               <p className="px-1 pt-1 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                Ne yapmak istiyorsunuz?
+                {chooseMode === "missing"
+                  ? "Eksikler nerede aransın?"
+                  : "Ne yapmak istiyorsunuz?"}
               </p>
+              {chooseMode === "main" ? (
               <button
                 type="button"
                 disabled={loading}
-                onClick={() => void loadMissingMatches()}
+                onClick={() => setChooseMode("missing")}
                 className="group flex w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md active:translate-y-0 disabled:opacity-50 motion-reduce:transform-none dark:border-zinc-700 dark:bg-zinc-800/70 dark:hover:border-violet-500/60"
               >
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
@@ -591,6 +646,72 @@ export function SevkiyatControlWizard({
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-violet-600" aria-hidden />
               </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void loadMissingMatches("here")}
+                    className="group flex w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md active:translate-y-0 disabled:opacity-50 motion-reduce:transform-none dark:border-zinc-700 dark:bg-zinc-800/70 dark:hover:border-violet-500/60"
+                  >
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                      <PackageSearch className="size-6" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-bold text-zinc-900 dark:text-zinc-50">
+                        Bu depoya gelen paletler
+                      </span>
+                      <span className="mt-0.5 block text-xs leading-snug text-zinc-500 dark:text-zinc-400">
+                        {warehouseName(warehouseId)} teslimat listesindeki eksikler.
+                      </span>
+                    </span>
+                    <ChevronRight className="size-5 shrink-0 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-violet-600" aria-hidden />
+                  </button>
+                  {peerWarehouseId && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => void loadMissingMatches("peer")}
+                        className="group flex w-full items-center gap-3 rounded-2xl border border-violet-200 bg-white p-3.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md active:translate-y-0 disabled:opacity-50 motion-reduce:transform-none dark:border-violet-700 dark:bg-zinc-800/70 dark:hover:border-violet-500/60"
+                      >
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                          <ArrowUpDown className="size-6" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-bold text-zinc-900 dark:text-zinc-50">
+                            {warehouseName(peerWarehouseId)}&apos;ya giden paletler
+                          </span>
+                          <span className="mt-0.5 block text-xs leading-snug text-zinc-500 dark:text-zinc-400">
+                            {warehouseName(warehouseId)} eksiklerini karşı depoya giden sevkiyatta ara.
+                          </span>
+                        </span>
+                        <ChevronRight className="size-5 shrink-0 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-violet-600" aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => void loadMissingMatches("both")}
+                        className="group flex w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md active:translate-y-0 disabled:opacity-50 motion-reduce:transform-none dark:border-zinc-700 dark:bg-zinc-800/70 dark:hover:border-violet-500/60"
+                      >
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
+                          <Boxes className="size-6" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-bold text-zinc-900 dark:text-zinc-50">
+                            Her iki depoda da ara
+                          </span>
+                          <span className="mt-0.5 block text-xs leading-snug text-zinc-500 dark:text-zinc-400">
+                            Gelen paletler ve {warehouseName(peerWarehouseId)}&apos;ya gidenler.
+                          </span>
+                        </span>
+                        <ChevronRight className="size-5 shrink-0 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-violet-600" aria-hidden />
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
+              {chooseMode === "main" && (
               <button
                 type="button"
                 disabled={loading}
@@ -610,6 +731,7 @@ export function SevkiyatControlWizard({
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-violet-600" aria-hidden />
               </button>
+              )}
             </div>
           )}
 
@@ -623,7 +745,7 @@ export function SevkiyatControlWizard({
                   <button
                     type="button"
                     disabled={loading}
-                    onClick={() => void loadMissingMatches()}
+                    onClick={() => void loadMissingMatches(missingScope)}
                     className="min-h-11 rounded-xl bg-zinc-900 px-4 text-sm font-semibold text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
                   >
                     Tekrar dene
@@ -647,8 +769,8 @@ export function SevkiyatControlWizard({
                   )}
                   {missingEmpty && (
                     <p className="text-sm text-zinc-600 dark:text-zinc-300">
-                      Bu tarihte eksik listedeki ürünlerden sevkiyatta eşleşen
-                      yok.
+                      Bu tarihte eksik listedeki ürünlerden seçilen paletlerde
+                      eşleşen yok.
                     </p>
                   )}
                   {missingRows.length > 0 && (
@@ -1168,6 +1290,10 @@ export function SevkiyatControlWizard({
                     return;
                   }
                 }
+                if (step === "choose" && chooseMode === "missing") {
+                  setChooseMode("main");
+                  return;
+                }
                 setMissingError(null);
                 setMissingRows([]);
                 setMissingWarning(null);
@@ -1180,7 +1306,13 @@ export function SevkiyatControlWizard({
                 setPalletsListSearchQuery("");
                 setSelectedPalletCode(null);
                 setPalletSearchQuery("");
-                setStep(step === "result" ? "choose" : "date");
+                if (step === "result") {
+                  setChooseMode(resultMode === "missing" ? "missing" : "main");
+                  setStep("choose");
+                  return;
+                }
+                setChooseMode("main");
+                setStep("date");
               }}
               className="inline-flex min-h-12 w-full items-center justify-center gap-1 rounded-xl border border-zinc-300 px-4 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >

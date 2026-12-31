@@ -62,9 +62,9 @@ function FitToWidth({ children }: { children: React.ReactNode }) {
 
 /** Excel başlık rengi */
 const PURPLE = "#7030A0";
-/** %30 altı hücre vurgusu — koyu kırmızı */
+/** %50 altı hücre vurgusu — koyu kırmızı */
 const LOW_SCORE_BG = "#9C0006";
-const LOW_SCORE = 0.3;
+const LOW_SCORE = 0.5;
 
 function gradeBg(grade: CourierGrade | null): string {
   if (grade === "A++") return "#6AA84F"; // koyu yeşil

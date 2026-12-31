@@ -1,5 +1,5 @@
 /**
- * Netlify Scheduled Function: her dakika bir kez kurye izleme API'sini çağırır.
+ * Netlify Scheduled Function: 3 dakikada bir kurye izleme API'sini çağırır.
  * Sessiz saat: İstanbul 01:00–07:30 arası çalışmaz (depo kapalı).
  */
 const QUIET_START_MIN = 1 * 60; // 01:00
@@ -58,5 +58,5 @@ export default async function handler() {
 }
 
 export const config = {
-  schedule: "* * * * *",
+  schedule: "*/3 * * * *",
 };
