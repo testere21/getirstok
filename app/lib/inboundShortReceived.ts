@@ -76,6 +76,23 @@ export function istanbulYmd(ref: Date = new Date()): string {
   }).format(ref);
 }
 
+export const INBOUND_SHORT_LOOKBACK_MONTHS = 2;
+
+const MONTHS_TR = [
+  "Ocak",
+  "Şubat",
+  "Mart",
+  "Nisan",
+  "Mayıs",
+  "Haziran",
+  "Temmuz",
+  "Ağustos",
+  "Eylül",
+  "Ekim",
+  "Kasım",
+  "Aralık",
+] as const;
+
 /** İstanbul takviminde içinde bulunulan ayın createdAt aralığı. */
 export function istanbulMonthCreatedAtRange(ref: Date = new Date()): {
   month: string;
@@ -95,6 +112,112 @@ export function istanbulMonthCreatedAtRange(ref: Date = new Date()): {
   const endYmd = istanbulYmd(end);
   const endDate = `${endYmd}T23:59:59.999+03:00`;
   return { month: `${year}-${pad2(month)}`, startDate, endDate };
+}
+
+function shiftYearMonth(
+  year: number,
+  month: number,
+  delta: number
+): { year: number; month: number } {
+  const idx = year * 12 + (month - 1) + delta;
+  const nextYear = Math.floor(idx / 12);
+  const nextMonth = (idx % 12) + 1;
+  return { year: nextYear, month: nextMonth };
+}
+
+/** İstanbul’da içinde bulunulan ay + önceki aylar (varsayılan son 2 ay). */
+export function istanbulLookbackMonthsCreatedAtRange(
+  monthCount: number = INBOUND_SHORT_LOOKBACK_MONTHS,
+  ref: Date = new Date()
+): {
+  month: string;
+  rangeKey: string;
+  startDate: string;
+  endDate: string;
+} {
+  const count = Math.max(1, Math.floor(monthCount));
+  const current = istanbulMonthCreatedAtRange(ref);
+  const year = Number(current.month.slice(0, 4));
+  const month = Number(current.month.slice(5, 7));
+  const start = shiftYearMonth(year, month, -(count - 1));
+  const startDate = `${start.year}-${pad2(start.month)}-01T00:00:00.000+03:00`;
+  return {
+    month: current.month,
+    rangeKey: `${start.year}-${pad2(start.month)}/${current.month}`,
+    startDate,
+    endDate: current.endDate,
+  };
+}
+
+export function formatIstanbulYmdLong(ymd: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!match) return null;
+  const monthName = MONTHS_TR[Number(match[2]) - 1];
+  if (!monthName) return null;
+  return `${Number(match[3])} ${monthName} ${match[1]}`;
+}
+
+export function formatInboundRangeLabel(rangeKey: string): string {
+  const parts = rangeKey.split("/");
+  const formatMonth = (value: string) => {
+    const match = /^(\d{4})-(\d{2})$/.exec(value);
+    if (!match) return value;
+    const name = MONTHS_TR[Number(match[2]) - 1];
+    return name ? `${name} ${match[1]}` : value;
+  };
+  if (parts.length === 2 && parts[0] !== parts[1]) {
+    return `${formatMonth(parts[0])} – ${formatMonth(parts[1])}`;
+  }
+  return formatMonth(parts[0] || rangeKey);
+}
+
+export function istanbulCalendarDaysAgo(ymd: string, ref: Date = new Date()): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+  const today = istanbulYmd(ref);
+  const a = Date.parse(`${ymd}T12:00:00.000+03:00`);
+  const b = Date.parse(`${today}T12:00:00.000+03:00`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return Math.max(0, Math.round((b - a) / 86_400_000));
+}
+
+/** Örn. "12 gün önce (21 Aralık 2026) eksik alındı" */
+export function formatShortReceivedAgoLabel(
+  ymd: string,
+  ref: Date = new Date()
+): string | null {
+  const long = formatIstanbulYmdLong(ymd);
+  const days = istanbulCalendarDaysAgo(ymd, ref);
+  if (!long || days == null) return null;
+  const when = days === 0 ? "bugün" : `${days} gün önce`;
+  return `${when} (${long}) eksik alındı`;
+}
+
+export function createdAtToIstanbulYmd(value: unknown): string | null {
+  if (typeof value === "string" && value.trim()) {
+    const raw = value.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+    const parsed = Date.parse(raw);
+    if (Number.isFinite(parsed)) return istanbulYmd(new Date(parsed));
+  }
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const rec = value as Record<string, unknown>;
+    for (const key of ["date", "iso", "startDate", "$date"]) {
+      const nested = createdAtToIstanbulYmd(rec[key]);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
+
+export function latestShortHitYmd(
+  hits: readonly { kind?: string; ymd?: string | null }[]
+): string | null {
+  const dates = hits
+    .filter((h) => h.kind === "short" && typeof h.ymd === "string")
+    .map((h) => h.ymd as string)
+    .filter((ymd) => /^\d{4}-\d{2}-\d{2}$/.test(ymd))
+    .sort();
+  return dates.at(-1) ?? null;
 }
 
 export function barcodesForProductIds(
@@ -121,6 +244,8 @@ export type ExtraInboundCheck = {
   month: string;
   kind: ExtraInboundCheckKind;
   checkedAt: string;
+  /** En son eksik alımın İstanbul günü (YYYY-MM-DD) */
+  shortYmd?: string;
 };
 
 export function parseExtraInboundCheck(value: unknown): ExtraInboundCheck | null {
@@ -130,9 +255,13 @@ export function parseExtraInboundCheck(value: unknown): ExtraInboundCheck | null
   const kind = rec.kind;
   const checkedAt =
     typeof rec.checkedAt === "string" ? rec.checkedAt : "";
-  if (!/^\d{4}-\d{2}$/.test(month)) return null;
+  if (!/^\d{4}-\d{2}(?:\/\d{4}-\d{2})?$/.test(month)) return null;
   if (kind !== "short" && kind !== "over" && kind !== "ok") return null;
-  return { month, kind, checkedAt };
+  const shortYmd =
+    typeof rec.shortYmd === "string" && /^\d{4}-\d{2}-\d{2}$/.test(rec.shortYmd)
+      ? rec.shortYmd
+      : undefined;
+  return { month, kind, checkedAt, ...(shortYmd ? { shortYmd } : {}) };
 }
 
 export function extraInboundCheckForMonth(

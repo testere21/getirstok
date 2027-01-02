@@ -294,7 +294,7 @@ export function subscribeStockItems(
   );
 }
 
-/** Fazla kayda bu ayın sevkiyat kontrolünü yazar. Kayıt silinince gider. Telegram yok. */
+/** Fazla kayda son iki ayın sevkiyat kontrolünü yazar. Kayıt silinince gider. Telegram yok. */
 export async function saveExtraInboundCheck(
   id: string,
   check: ExtraInboundCheck

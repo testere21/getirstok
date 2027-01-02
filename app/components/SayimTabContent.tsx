@@ -19,7 +19,8 @@ import { upsertSupplementalCatalogProduct } from "@/app/lib/supplementalCatalogP
 import { saveExtraInboundCheck } from "@/app/lib/stockService";
 import {
   extraInboundCheckForMonth,
-  istanbulMonthCreatedAtRange,
+  formatShortReceivedAgoLabel,
+  istanbulLookbackMonthsCreatedAtRange,
   type ExtraInboundCheckKind,
 } from "@/app/lib/inboundShortReceived";
 import { shouldRefreshCatalogPrice } from "@/app/lib/catalogPrice";
@@ -129,7 +130,7 @@ function normalizeBarcode(barcode: string): string {
 }
 
 type ExtraInboundStatus =
-  | { kind: "short" }
+  | { kind: "short"; ymd?: string }
   | { kind: "over" }
   | { kind: "error"; message: string };
 
@@ -140,10 +141,13 @@ function ExtraInboundHint({
 }) {
   if (!status) return null;
   if (status.kind === "short") {
+    const label =
+      (status.ymd && formatShortReceivedAgoLabel(status.ymd)) ||
+      "Son iki ayda sevkiyatta eksik alındı";
     return (
       <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-red-600 dark:text-red-400">
         <AlertTriangle className="size-3 shrink-0" aria-hidden />
-        Bu ürün bu ay sevkiyatta eksik alındı
+        {label}
       </span>
     );
   }
@@ -183,6 +187,17 @@ function setFromIdArray(value: unknown): Set<string> {
     }
   }
   return next;
+}
+
+function stringRecord(value: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return out;
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      out[key] = raw;
+    }
+  }
+  return out;
 }
 
 /** Net tutar rengi: kâr yeşil, zarar kırmızı, başabaş nötr. */
@@ -422,6 +437,12 @@ export function SayimTabContent({
   const [shortProductIds, setShortProductIds] = useState<Set<string>>(
     () => new Set()
   );
+  const [shortYmdByBarcode, setShortYmdByBarcode] = useState<
+    Record<string, string>
+  >({});
+  const [shortYmdByProductId, setShortYmdByProductId] = useState<
+    Record<string, string>
+  >({});
   const [overBarcodes, setOverBarcodes] = useState<Set<string>>(
     () => new Set()
   );
@@ -478,7 +499,7 @@ export function SayimTabContent({
     }
   }, [lossLimit, depth, hideShortReceived]);
 
-  const inboundMonth = istanbulMonthCreatedAtRange().month;
+  const inboundRangeKey = istanbulLookbackMonthsCreatedAtRange().rangeKey;
 
   useEffect(() => {
     const items = [...missingItems, ...extraItems];
@@ -533,15 +554,18 @@ export function SayimTabContent({
   }, [warehouseId]);
 
   const cachedKindByBarcode = useMemo(() => {
-    const map = new Map<string, ExtraInboundCheckKind>();
+    const map = new Map<
+      string,
+      { kind: ExtraInboundCheckKind; shortYmd?: string }
+    >();
     for (const item of extraItems) {
       const key = normalizeBarcode(item.barcode);
       if (!key) continue;
-      const check = extraInboundCheckForMonth(item.inboundCheck, inboundMonth);
-      if (check) map.set(key, check.kind);
+      const check = extraInboundCheckForMonth(item.inboundCheck, inboundRangeKey);
+      if (check) map.set(key, { kind: check.kind, shortYmd: check.shortYmd });
     }
     return map;
-  }, [extraItems, inboundMonth]);
+  }, [extraItems, inboundRangeKey]);
 
   const productIdForBarcode = (barcode: string) => {
     const key = normalizeBarcode(barcode);
@@ -552,20 +576,33 @@ export function SayimTabContent({
 
   const extraIsShortReceived = (barcode: string) => {
     const key = normalizeBarcode(barcode);
-    if (cachedKindByBarcode.get(key) === "short") return true;
+    if (cachedKindByBarcode.get(key)?.kind === "short") return true;
     if (shortBarcodes.has(key) || shortBarcodes.has(barcode)) return true;
     const productId = productIdForBarcode(barcode);
     return Boolean(productId && shortProductIds.has(productId));
   };
 
+  const shortYmdForBarcode = (barcode: string) => {
+    const key = normalizeBarcode(barcode);
+    const cached = cachedKindByBarcode.get(key)?.shortYmd;
+    if (cached) return cached;
+    if (shortYmdByBarcode[key] || shortYmdByBarcode[barcode]) {
+      return shortYmdByBarcode[key] || shortYmdByBarcode[barcode];
+    }
+    const productId = productIdForBarcode(barcode);
+    return productId ? shortYmdByProductId[productId] : undefined;
+  };
+
   const extraInboundStatus = (barcode: string): ExtraInboundStatus | null => {
     const key = normalizeBarcode(barcode);
     const cached = cachedKindByBarcode.get(key);
-    if (cached === "short") return { kind: "short" };
-    if (cached === "over") return { kind: "over" };
-    if (cached === "ok") return null;
+    if (cached?.kind === "short") return { kind: "short", ymd: cached.shortYmd };
+    if (cached?.kind === "over") return { kind: "over" };
+    if (cached?.kind === "ok") return null;
     const productId = productIdForBarcode(barcode);
-    if (extraIsShortReceived(barcode)) return { kind: "short" };
+    if (extraIsShortReceived(barcode)) {
+      return { kind: "short", ymd: shortYmdForBarcode(barcode) };
+    }
     if (
       overBarcodes.has(key) ||
       overBarcodes.has(barcode) ||
@@ -597,7 +634,9 @@ export function SayimTabContent({
         ...new Set(
           extraItems
             .map((item) => normalizeBarcode(item.barcode))
-            .filter((barcode) => barcode && !cachedKindByBarcode.has(barcode))
+            .filter(
+              (barcode) => barcode && !cachedKindByBarcode.has(barcode)
+            )
         ),
       ]
         .sort()
@@ -616,7 +655,7 @@ export function SayimTabContent({
     }
     const barcodes = extraBarcodesKey.split("|");
     const extrasSnapshot = extraItems;
-    const month = inboundMonth;
+    const month = inboundRangeKey;
     const controller = new AbortController();
     setShortageLoading(true);
     setShortageError(null);
@@ -638,6 +677,8 @@ export function SayimTabContent({
           overProductIds?: unknown;
           uncheckedBarcodes?: unknown;
           unresolvedBarcodes?: unknown;
+          shortYmdByBarcode?: unknown;
+          shortYmdByProductId?: unknown;
         };
         if (controller.signal.aborted) return;
         const errorText =
@@ -659,12 +700,27 @@ export function SayimTabContent({
         const nextOver = setFromStringArray(data.overBarcodes);
         const nextUnchecked = setFromStringArray(data.uncheckedBarcodes);
         const nextUnresolved = setFromStringArray(data.unresolvedBarcodes);
+        const nextShortYmdByBarcode: Record<string, string> = {};
+        for (const [rawKey, ymd] of Object.entries(
+          stringRecord(data.shortYmdByBarcode)
+        )) {
+          nextShortYmdByBarcode[normalizeBarcode(rawKey)] = ymd;
+        }
+        const nextShortYmdByProductId = stringRecord(data.shortYmdByProductId);
         setShortBarcodes((prev) => new Set([...prev, ...nextShort]));
         setShortProductIds((prev) => {
           const next = new Set(prev);
           for (const id of setFromIdArray(data.shortProductIds)) next.add(id);
           return next;
         });
+        setShortYmdByBarcode((prev) => ({
+          ...prev,
+          ...nextShortYmdByBarcode,
+        }));
+        setShortYmdByProductId((prev) => ({
+          ...prev,
+          ...nextShortYmdByProductId,
+        }));
         setOverBarcodes((prev) => new Set([...prev, ...nextOver]));
         setOverProductIds((prev) => {
           const next = new Set(prev);
@@ -693,11 +749,18 @@ export function SayimTabContent({
           }
           if (!kind) continue;
           seenIds.add(item.id);
+          const pid = productIdForBarcode(item.barcode);
+          const shortYmd =
+            kind === "short"
+              ? nextShortYmdByBarcode[key] ||
+                (pid ? nextShortYmdByProductId[pid] : undefined)
+              : undefined;
           writes.push(
             saveExtraInboundCheck(item.id, {
               month,
               kind,
               checkedAt,
+              ...(shortYmd ? { shortYmd } : {}),
             }).catch((err: unknown) => {
               console.error("[sayim] sevkiyat kontrolü kaydedilemedi:", err);
             })
@@ -716,7 +779,7 @@ export function SayimTabContent({
     return () => controller.abort();
     // extraItems: extraBarcodesKey aynı render'daki fazla listesini kilitler; her snapshot'ta yeniden çekilmesin.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- extraBarcodesKey pending barkodları temsil eder
-  }, [warehouseId, extraBarcodesKey, inboundMonth]);
+  }, [warehouseId, extraBarcodesKey, inboundRangeKey]);
 
   const result = useMemo(() => {
     const lookup = (barcode: string) =>
@@ -893,10 +956,10 @@ export function SayimTabContent({
           disabled={shortageLoading && shortBarcodes.size === 0 && shortProductIds.size === 0}
           title={
             shortageLoading
-              ? "Bu ayın transfer teslimatları kontrol ediliyor"
+              ? "Son iki ayın transfer teslimatları kontrol ediliyor"
               : hideShortReceived
                 ? "Eksik alınan fazlaları tekrar önerilere dahil et"
-                : "Bu ay sevkiyatta eksik alınan fazlaları önerilerden çıkar"
+                : "Son iki ayda sevkiyatta eksik alınan fazlaları önerilerden çıkar"
           }
           className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
             hideShortReceived

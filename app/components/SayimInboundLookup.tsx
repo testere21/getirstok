@@ -5,6 +5,10 @@ import { AlertTriangle, Search, X } from "lucide-react";
 import type { CatalogProduct } from "@/app/lib/types";
 import {
   INBOUND_LOOKUP_MAX_BARCODES,
+  formatInboundRangeLabel,
+  formatIstanbulYmdLong,
+  formatShortReceivedAgoLabel,
+  latestShortHitYmd,
   parseInboundLookupBarcodes,
   type InboundLookupStatus,
 } from "@/app/lib/inboundShortReceived";
@@ -15,6 +19,7 @@ type LookupHit = {
   orderedCount: number | null;
   receivedCount: number | null;
   kind: "short" | "over" | "ok" | "unknown";
+  ymd?: string | null;
 };
 
 type LookupRow = {
@@ -24,53 +29,36 @@ type LookupRow = {
   hits: LookupHit[];
 };
 
-const MONTHS_TR = [
-  "Ocak",
-  "Şubat",
-  "Mart",
-  "Nisan",
-  "Mayıs",
-  "Haziran",
-  "Temmuz",
-  "Ağustos",
-  "Eylül",
-  "Ekim",
-  "Kasım",
-  "Aralık",
-];
-
-function formatInboundMonth(month: string): string {
-  const match = /^(\d{4})-(\d{2})$/.exec(month);
-  if (!match) return month;
-  const year = Number(match[1]);
-  const monthIndex = Number(match[2]) - 1;
-  const name = MONTHS_TR[monthIndex];
-  return name ? `${name} ${year}` : month;
-}
-
-function statusCopy(status: InboundLookupStatus): {
+function statusCopy(
+  status: InboundLookupStatus,
+  hits: LookupHit[] = []
+): {
   label: string;
   className: string;
 } {
   switch (status) {
-    case "short":
+    case "short": {
+      const ymd = latestShortHitYmd(hits);
       return {
-        label: "Bu ay sevkiyatta eksik alındı",
+        label:
+          (ymd && formatShortReceivedAgoLabel(ymd)) ||
+          "Son iki ayda sevkiyatta eksik alındı",
         className: "text-red-700 dark:text-red-300",
       };
+    }
     case "over":
       return {
-        label: "Bu ay sevkiyatta fazla alınmış",
+        label: "Son iki ayda sevkiyatta fazla alınmış",
         className: "text-amber-700 dark:text-amber-300",
       };
     case "ok":
       return {
-        label: "Bu ay teslimatlarda sipariş = alınan",
+        label: "Son iki ayda teslimatlarda sipariş = alınan",
         className: "text-emerald-700 dark:text-emerald-300",
       };
     case "none":
       return {
-        label: "Bu ay transfer teslimatı yok",
+        label: "Son iki ayda transfer teslimatı yok",
         className: "text-zinc-600 dark:text-zinc-300",
       };
     case "unresolved":
@@ -155,7 +143,15 @@ export function SayimInboundLookup({
           barcode: rec.barcode,
           productId: rec.productId ?? null,
           status: rec.status,
-          hits: Array.isArray(rec.hits) ? rec.hits : [],
+          hits: Array.isArray(rec.hits)
+            ? rec.hits.map((hit) => ({
+                ...hit,
+                ymd:
+                  hit && typeof hit === "object" && typeof hit.ymd === "string"
+                    ? hit.ymd
+                    : null,
+              }))
+            : [],
         });
       }
       setMonth(typeof data.month === "string" ? data.month : null);
@@ -187,7 +183,7 @@ export function SayimInboundLookup({
         }}
       >
         <label className="sr-only" htmlFor="sayim-inbound-barcode">
-          Barkod ile bu ay eksik alım sorgula
+          Barkod ile son iki ay eksik alım sorgula
         </label>
         <input
           id="sayim-inbound-barcode"
@@ -196,7 +192,7 @@ export function SayimInboundLookup({
           autoComplete="off"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Barkod yaz — bu ay eksik alındı mı?"
+          placeholder="Barkod yaz — son iki ayda eksik alındı mı?"
           className="min-w-[12rem] flex-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
         />
         <button
@@ -235,11 +231,11 @@ export function SayimInboundLookup({
         <ul className="mt-2 space-y-1.5">
           {month ? (
             <li className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              {formatInboundMonth(month)} Transfer Teslimat
+              {formatInboundRangeLabel(month)} Transfer Teslimat
             </li>
           ) : null}
           {rows.map((row) => {
-            const copy = statusCopy(row.status);
+            const copy = statusCopy(row.status, row.hits);
             const name = productName(row.barcode);
             return (
               <li
@@ -261,8 +257,11 @@ export function SayimInboundLookup({
                   <ul className="mt-1 space-y-0.5 font-mono text-[11px] tabular-nums text-zinc-600 dark:text-zinc-300">
                     {row.hits.map((hit) => (
                       <li key={`${hit.deliveryId}-${hit.kind}`}>
-                        {hitKindLabel(hit.kind)} ·{" "}
-                        {hit.transferOrderNumber || hit.deliveryId.slice(-6)} ·
+                        {hitKindLabel(hit.kind)}
+                        {hit.ymd && formatIstanbulYmdLong(hit.ymd)
+                          ? ` · ${formatIstanbulYmdLong(hit.ymd)}`
+                          : ""}{" "}
+                        · {hit.transferOrderNumber || hit.deliveryId.slice(-6)} ·
                         sipariş {hit.orderedCount ?? "—"} / alınan{" "}
                         {hit.receivedCount ?? "—"}
                       </li>

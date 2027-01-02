@@ -13,8 +13,10 @@ import { resolveProductIdsForBarcodes } from "./getirApiService";
 import {
   barcodesForProductIds,
   classifyInboundCounts,
+  createdAtToIstanbulYmd,
   inboundLookupStatusFromHits,
-  istanbulMonthCreatedAtRange,
+  istanbulLookbackMonthsCreatedAtRange,
+  latestShortHitYmd,
   parseInboundLookupBarcodes,
   INBOUND_LOOKUP_MAX_BARCODES,
   type InboundGoodCounts,
@@ -28,6 +30,7 @@ export type TransferListRow = {
   palletStatus: string | null;
   skuCount: number | null;
   palletCodes: string[];
+  createdAtYmd: string | null;
 };
 
 /** Palet kodu -> o paletteki adet. null = bilinmiyor (satır birden fazla palete ait). */
@@ -282,6 +285,7 @@ export function parseTransferListRows(payload: unknown): TransferListRow[] {
         "quantity",
       ]),
       palletCodes: [...palletCodes],
+      createdAtYmd: createdAtToIstanbulYmd(row.createdAt),
     };
   });
 }
@@ -1112,6 +1116,8 @@ export type ShortReceivedThisMonthResult = {
   month: string;
   shortBarcodes: string[];
   shortProductIds: string[];
+  shortYmdByBarcode: Record<string, string>;
+  shortYmdByProductId: Record<string, string>;
   overBarcodes: string[];
   overProductIds: string[];
   uncheckedBarcodes: string[];
@@ -1130,6 +1136,8 @@ function emptyShortReceivedResult(
     month,
     shortBarcodes: [],
     shortProductIds: [],
+    shortYmdByBarcode: {},
+    shortYmdByProductId: {},
     overBarcodes: [],
     overProductIds: [],
     uncheckedBarcodes: [],
@@ -1148,6 +1156,7 @@ export type InboundBarcodeLookupHit = {
   orderedCount: number | null;
   receivedCount: number | null;
   kind: "short" | "over" | "ok" | "unknown";
+  ymd: string | null;
 };
 
 export type InboundBarcodeLookupRow = {
@@ -1223,7 +1232,8 @@ async function inspectInboundThisMonth(
   warehouseId: string,
   barcodes: readonly string[]
 ): Promise<InboundInspectResult> {
-  const { month, startDate, endDate } = istanbulMonthCreatedAtRange();
+  const { rangeKey: month, startDate, endDate } =
+    istanbulLookbackMonthsCreatedAtRange();
   const uniqueBarcodes = parseInboundLookupBarcodes(barcodes.join("\n"));
   const empty: InboundInspectResult = {
     month,
@@ -1322,6 +1332,7 @@ async function inspectInboundThisMonth(
               orderedCount: g.orderedCount,
               receivedCount: g.receivedCount,
               kind,
+              ymd: row.createdAtYmd,
             });
           }
         } catch {
@@ -1349,8 +1360,27 @@ async function inspectInboundThisMonth(
   };
 }
 
+function shortYmdMapsFromInspected(inspected: InboundInspectResult): {
+  shortYmdByProductId: Record<string, string>;
+  shortYmdByBarcode: Record<string, string>;
+} {
+  const shortYmdByProductId: Record<string, string> = {};
+  for (const productId of inspected.shortIds) {
+    const ymd = latestShortHitYmd(
+      inspected.hits.filter((h) => h.productId === productId)
+    );
+    if (ymd) shortYmdByProductId[productId] = ymd;
+  }
+  const shortYmdByBarcode: Record<string, string> = {};
+  for (const [barcode, productId] of inspected.normalizedIdByBarcode) {
+    const ymd = shortYmdByProductId[productId];
+    if (ymd) shortYmdByBarcode[barcode] = ymd;
+  }
+  return { shortYmdByProductId, shortYmdByBarcode };
+}
+
 /**
- * Bu ay transfer teslimatlarında sipariş / alınan karşılaştırması.
+ * Son iki ayın transfer teslimatlarında sipariş / alınan karşılaştırması.
  * Liste `goodIds` ile süzülür; detayda orderedCount / receivedCount bakılır.
  */
 export async function findShortReceivedBarcodesThisMonth(
@@ -1381,6 +1411,9 @@ export async function findShortReceivedBarcodesThisMonth(
     if (inspected.failedGoodIds.has(gid)) uncheckedIds.add(gid);
   }
 
+  const { shortYmdByBarcode, shortYmdByProductId } =
+    shortYmdMapsFromInspected(inspected);
+
   return {
     month: inspected.month,
     shortBarcodes: barcodesForProductIds(
@@ -1388,6 +1421,8 @@ export async function findShortReceivedBarcodesThisMonth(
       inspected.shortIds
     ),
     shortProductIds: [...inspected.shortIds],
+    shortYmdByBarcode,
+    shortYmdByProductId,
     overBarcodes: barcodesForProductIds(
       inspected.normalizedIdByBarcode,
       inspected.overIds
@@ -1423,6 +1458,7 @@ export async function lookupInboundBarcodesThisMonth(
       orderedCount: hit.orderedCount,
       receivedCount: hit.receivedCount,
       kind: hit.kind,
+      ymd: hit.ymd,
     });
     hitsByProduct.set(hit.productId, list);
   }

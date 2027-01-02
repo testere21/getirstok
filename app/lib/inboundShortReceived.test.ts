@@ -4,11 +4,16 @@ import {
   barcodesForShortProductIds,
   classifyInboundCounts,
   classifyWantedGoods,
+  createdAtToIstanbulYmd,
   extraInboundCheckForMonth,
+  formatInboundRangeLabel,
+  formatShortReceivedAgoLabel,
   inboundLookupStatusFromHits,
+  istanbulLookbackMonthsCreatedAtRange,
   istanbulMonthCreatedAtRange,
   isOverReceivedCounts,
   isShortReceivedCounts,
+  latestShortHitYmd,
   parseExtraInboundCheck,
   parseInboundLookupBarcodes,
   shortProductIdsFromGoods,
@@ -67,6 +72,39 @@ test("Aralık 2026 ay aralığı İstanbul gün sınırları", () => {
   assert.equal(range.endDate, "2026-12-31T23:59:59.999+03:00");
 });
 
+test("son 2 ay: içinde bulunulan ay + önceki ay", () => {
+  const range = istanbulLookbackMonthsCreatedAtRange(
+    2,
+    new Date("2027-01-02T08:00:00.000+03:00")
+  );
+  assert.equal(range.month, "2027-01");
+  assert.equal(range.rangeKey, "2026-12/2027-01");
+  assert.equal(range.startDate, "2026-12-01T00:00:00.000+03:00");
+  assert.equal(range.endDate, "2027-01-31T23:59:59.999+03:00");
+  assert.equal(formatInboundRangeLabel(range.rangeKey), "Aralık 2026 – Ocak 2027");
+});
+
+test("eksik alım uyarısı gün önce + uzun tarih", () => {
+  const ref = new Date("2027-01-02T10:00:00.000+03:00");
+  assert.equal(
+    formatShortReceivedAgoLabel("2026-12-21", ref),
+    "12 gün önce (21 Aralık 2026) eksik alındı"
+  );
+  assert.equal(
+    formatShortReceivedAgoLabel("2027-01-02", ref),
+    "bugün (2 Ocak 2027) eksik alındı"
+  );
+  assert.equal(latestShortHitYmd([
+    { kind: "short", ymd: "2026-12-01" },
+    { kind: "ok", ymd: "2027-01-01" },
+    { kind: "short", ymd: "2026-12-21" },
+  ]), "2026-12-21");
+  assert.equal(
+    createdAtToIstanbulYmd("2026-12-21T08:15:00.000+03:00"),
+    "2026-12-21"
+  );
+});
+
 test("kısa ürün id'si ilgili barkodlara döner", () => {
   const map = new Map([
     ["111", "pid-a"],
@@ -77,15 +115,17 @@ test("kısa ürün id'si ilgili barkodlara döner", () => {
   assert.deepEqual(barcodes.sort(), ["111", "111-alt"]);
 });
 
-test("kayıtlı sevkiyat kontrolü yalnızca aynı ay için geçerli", () => {
+test("kayıtlı sevkiyat kontrolü yalnızca aynı aralık için geçerli", () => {
   const check = parseExtraInboundCheck({
-    month: "2026-12",
+    month: "2026-12/2027-01",
     kind: "short",
-    checkedAt: "2026-12-29T00:00:00.000Z",
+    checkedAt: "2027-01-02T00:00:00.000Z",
+    shortYmd: "2026-12-21",
   });
   assert.equal(check?.kind, "short");
-  assert.equal(extraInboundCheckForMonth(check, "2026-12")?.kind, "short");
-  assert.equal(extraInboundCheckForMonth(check, "2026-11"), null);
+  assert.equal(check?.shortYmd, "2026-12-21");
+  assert.equal(extraInboundCheckForMonth(check, "2026-12/2027-01")?.kind, "short");
+  assert.equal(extraInboundCheckForMonth(check, "2027-01"), null);
   assert.equal(parseExtraInboundCheck({ month: "2026-12", kind: "bad" }), null);
 });
 
